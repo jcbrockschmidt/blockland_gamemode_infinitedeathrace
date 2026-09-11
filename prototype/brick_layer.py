@@ -31,18 +31,25 @@ cell is finally classified, everything within BRICK_SIZE of it has been
 sitting in the placed set for a while, so there's nothing left "about to
 appear" that its shape decision could be judging on an incomplete picture.
 
-This stage never deletes or omits a brick because of an obstacle -- every
-cell the road's width would cover gets placed regardless of what obstacle,
-if any, occupies that stretch (see obstacle_gen.py, stage 2). Building the
-grid is itself split into two sub-stages, run back to back in update():
+This stage never deletes or omits a brick because of an obstacle on its
+own -- every cell the road's width would cover gets placed regardless of
+what obstacle, if any, occupies that stretch (see obstacle_gen.py, stage
+2). Building the grid is split into three sub-stages, run back to back in
+update():
 
   1. _place_node() -- place bricks for the base road, purely from geometry
      (position + width). This is unaware obstacles even exist.
   2. _tag_obstacle_cells() -- for the cells a sample's footprint just
      touched, ask obstacle_gen (stage 2's output) whether that sample's
      edge hosts an obstacle, and if so mark those cells with it. This never
-     changes *whether* a cell is placed or its shape -- only which color
-     brick_placer.py (stage 4) should draw it as.
+     changes *whether* a cell is placed or its shape by itself.
+  3. _run_pending_obstacle_manipulations() -- once every cell belonging to
+     an obstacle instance has been placed *and* classified (see below for
+     why classification has to be done first), hand that instance's own
+     Obstacle.modify_bricks() the chance to actually alter the grid --
+     delete cells, turn one into a ramp, etc. This is where an obstacle
+     *can* change what gets placed, on purpose, as opposed to stage 1/2
+     which never do. Only gap.Gap overrides this for now.
 
 A cell already tagged with an obstacle is never untagged by a later,
 plain-road touch: consecutive samples' width-footprints overlap when
@@ -54,6 +61,7 @@ plain one -- whichever order they arrive in, the obstacle tag should win.
 from __future__ import annotations
 
 import math
+from typing import Optional
 
 from obstacle_gen import ObstacleGenerator
 from obstacles import Obstacle
@@ -77,7 +85,7 @@ CLASSIFY_LAG_ARCLEN = CHUNK_LENGTH_MAX + BRICK_SIZE
 CONTROL_NODE_PLACEMENT_LOOKBACK = 4
 
 Cell = tuple[int, int]
-BrickShape = str  # 'square' or 'corner_cut_tl' / '_tr' / '_bl' / '_br'
+BrickShape = str  # 'square', 'ramp', or 'corner_cut_tl' / '_tr' / '_bl' / '_br'
 
 # Which corner gets cut away (the brick becomes a right triangle instead of a
 # square) for each "these two perpendicular neighbors are present, the other
@@ -109,6 +117,15 @@ class BrickLayer:
         self.obstacles: dict[Cell, Obstacle] = {}  # cell -> obstacle occupying it, if any
         self._last_placed_id: dict[int, int] = {}  # branch_id -> highest sample id already placed
         self._pending_classify: list[Cell] = []    # placed, shape not decided yet
+
+        # Obstacle instance -> edge ids of its own already seen (see
+        # _tag_obstacle_cells). Once an instance has seen `sections` distinct
+        # edges its full footprint is known, and it moves to
+        # _pending_manipulate to await every one of those cells being
+        # classified -- see _run_pending_obstacle_manipulations.
+        self._obstacle_edges_seen: dict[Obstacle, set[int]] = {}
+        self._pending_manipulate: list[Obstacle] = []
+
         self._max_placed_arclen = 0.0
 
     def update(self, gen: RoadGenerator, obstacle_gen: ObstacleGenerator, leader_arclen: float) -> None:
@@ -174,6 +191,8 @@ class BrickLayer:
                 still_pending.append(cell)
         self._pending_classify = still_pending
 
+        self._run_pending_obstacle_manipulations()
+
         self._prune(leader_arclen)
         self._forget_retired_branches(live_branch_ids)
 
@@ -204,13 +223,63 @@ class BrickLayer:
     def _tag_obstacle_cells(self, cells: list[Cell], branch_id: int, edge_id: int,
                              obstacle_gen: ObstacleGenerator) -> None:
         """Stage 2: mark which of the just-placed bricks belong to an
-        obstacle. Doesn't affect placement or shape -- only which color
-        brick_placer.py should draw a cell as."""
+        obstacle. Doesn't affect placement or shape by itself -- only which
+        color brick_placer.py should draw a cell as (and, once every edge of
+        this obstacle instance has been seen, queues it for stage 3 -- see
+        _run_pending_obstacle_manipulations)."""
         obstacle = obstacle_gen.obstacle_at(branch_id, edge_id)
         if obstacle is None:
             return
         for cell in cells:
             self.obstacles.setdefault(cell, obstacle)
+
+        seen_edges = self._obstacle_edges_seen.setdefault(obstacle, set())
+        if edge_id not in seen_edges:
+            seen_edges.add(edge_id)
+            if len(seen_edges) >= obstacle.sections:
+                self._pending_manipulate.append(obstacle)
+
+    def _run_pending_obstacle_manipulations(self) -> None:
+        """Stage 3: give each obstacle instance whose full footprint is now
+        placed *and* classified a chance to alter the grid (see
+        Obstacle.modify_bricks). Has to wait for classification, not just
+        placement, since deciding e.g. "is this a straight run of full
+        bricks" needs shapes that are already final."""
+        still_pending = []
+        for obstacle in self._pending_manipulate:
+            cells = {cell for cell, o in self.obstacles.items() if o is obstacle}
+            if not cells:
+                # Every cell of this obstacle was pruned before we ever got
+                # a chance to manipulate it (e.g. a very short-lived one
+                # right as the race starts) -- nothing left to do.
+                self._obstacle_edges_seen.pop(obstacle, None)
+                continue
+            if not all(cell in self.shapes for cell in cells):
+                still_pending.append(obstacle)
+                continue
+            obstacle.modify_bricks(cells, self)
+            self._obstacle_edges_seen.pop(obstacle, None)
+        self._pending_manipulate = still_pending
+
+    # -- public helpers for Obstacle.modify_bricks() --------------------------
+
+    def shape_of(self, cell: Cell) -> Optional[BrickShape]:
+        """The classified shape of `cell`, or None if it isn't placed (or
+        isn't classified yet -- though modify_bricks() is only ever called
+        once every cell it's given already is)."""
+        return self.shapes.get(cell)
+
+    def remove_cell(self, cell: Cell) -> None:
+        """Delete a brick outright. Safe to call on a cell that isn't
+        present."""
+        self.arclen.pop(cell, None)
+        self.shapes.pop(cell, None)
+        self.obstacles.pop(cell, None)
+
+    def set_ramp(self, cell: Cell) -> None:
+        """Turn an already-placed, already-classified cell into a ramp
+        brick."""
+        self.shapes[cell] = 'ramp'
 
     def _classify(self, cell: Cell) -> BrickShape:
         """Only a clean convex-corner neighbor pattern (exactly two adjacent

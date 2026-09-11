@@ -11,7 +11,9 @@ module reads from.
 A brick that brick_layer.py tagged as belonging to an obstacle (see its
 stage-2 obstacle-tagging pass) is drawn in that obstacle type's color
 instead of the plain road color -- its shape (square vs. corner wedge) is
-unaffected, this is purely a color swap at placement time.
+unaffected, this is purely a color swap at placement time. A brick an
+obstacle's modify_bricks() turned into a 'ramp' (stage 3, see gap.Gap) gets
+its own distinct color regardless of which obstacle tagged it.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ import brick_layer
 
 COLOR_BRICK = (120, 122, 130)
 COLOR_BRICK_CORNER = (150, 152, 162)
+COLOR_BRICK_RAMP = (235, 140, 40)
 COLOR_BRICK_EDGE = (70, 72, 78)
 
 
@@ -35,7 +38,10 @@ def place_bricks(surface, camera, layer: brick_layer.BrickLayer) -> None:
         br = camera.world_to_screen((gx + 1) * size, (gy + 1) * size)
 
         obstacle = layer.obstacles.get((gx, gy))
-        if shape == 'square':
+        if shape == 'ramp':
+            points = [tl, tr, br, bl]
+            color = COLOR_BRICK_RAMP
+        elif shape == 'square':
             points = [tl, tr, br, bl]
             color = obstacle.color if obstacle else COLOR_BRICK
         else:

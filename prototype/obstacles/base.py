@@ -10,6 +10,11 @@ only defines what an obstacle type *is*.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from brick_layer import BrickLayer, Cell
+
 
 class Obstacle:
     name: str = "obstacle"
@@ -30,3 +35,20 @@ class Obstacle:
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}(sections={self.sections})"
+
+    def modify_bricks(self, cells: set[Cell], layer: BrickLayer) -> None:
+        """Called once per obstacle instance, after every brick belonging to
+        it has been placed *and* had its shape classified (see
+        brick_layer.py's docstring on why that lag matters) but before
+        brick_placer.py places anything -- gives an obstacle type a chance
+        to alter the grid (delete cells, change a cell's shape, ...) before
+        it's ever drawn.
+
+        `cells` is the complete, final set of grid cells belonging to this
+        obstacle instance -- across every edge it spans. Mutate `layer`
+        through its public helpers (remove_cell, set_ramp, shape_of, ...);
+        don't reach into its private state.
+
+        Default: no-op. Most obstacle types don't need this.
+        """
+        return
