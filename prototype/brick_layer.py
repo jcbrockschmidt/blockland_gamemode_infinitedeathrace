@@ -1,7 +1,9 @@
 """
-Rasterizes the smooth road centerline (from road_gen.RoadGenerator) onto a
-fixed grid of "bricks" -- a stand-in for actual Blockland bricks, for this
-proof-of-concept layer. Each grid cell is either present (a brick) or empty.
+Stage 3 of road generation: rasterizes the smooth road centerline (from
+road_gen.RoadGenerator) onto a fixed grid of "bricks" -- a stand-in for
+actual Blockland bricks, for this proof-of-concept layer. Each grid cell is
+either present (a brick) or empty. This stage builds the grid only; nothing
+is actually placed/rendered until brick_placer.py (stage 4) consumes it.
 
 Bricks are placed once and only ever deleted, matching how this will actually
 work in Blockland: a brick's shape (square vs. a corner wedge) is decided
@@ -29,30 +31,37 @@ cell is finally classified, everything within BRICK_SIZE of it has been
 sitting in the placed set for a while, so there's nothing left "about to
 appear" that its shape decision could be judging on an incomplete picture.
 
-Bumps and pillars are deliberately NOT part of this grid: per the design,
-they aren't fixed to a grid at all -- they're discrete/freeform obstacles
-that sit on top of a normal, continuous brick floor rather than replacing
-it, so the renderer draws them at their true (non-grid-snapped) positions
-regardless of the brick layer. Only 'gap' and 'holes' subtract bricks.
+This stage never deletes or omits a brick because of an obstacle -- every
+cell the road's width would cover gets placed regardless of what obstacle,
+if any, occupies that stretch (see obstacle_gen.py, stage 2). Building the
+grid is itself split into two sub-stages, run back to back in update():
+
+  1. _place_node() -- place bricks for the base road, purely from geometry
+     (position + width). This is unaware obstacles even exist.
+  2. _tag_obstacle_cells() -- for the cells a sample's footprint just
+     touched, ask obstacle_gen (stage 2's output) whether that sample's
+     edge hosts an obstacle, and if so mark those cells with it. This never
+     changes *whether* a cell is placed or its shape -- only which color
+     brick_placer.py (stage 4) should draw it as.
+
+A cell already tagged with an obstacle is never untagged by a later,
+plain-road touch: consecutive samples' width-footprints overlap when
+BRICK_SIZE is larger than the sample spacing, so a cell right at an
+obstacle's boundary edge can get touched by both an obstacle sample and a
+plain one -- whichever order they arrive in, the obstacle tag should win.
 """
 
 from __future__ import annotations
 
 import math
 
+from obstacle_gen import ObstacleGenerator
+from obstacles import Obstacle
 from road_gen import CHUNK_LENGTH_MAX, Node, RoadGenerator, TRAIL_BEHIND
 
 # World units per brick edge (bricks are square: BRICK_SIZE x BRICK_SIZE).
 # Adjust this to change the grid resolution the road gets snapped to.
 BRICK_SIZE = 16.0
-
-# Fraction of a 'holes' obstacle's footprint that gets removed. Whether a
-# given cell is a hole is a fixed function of its grid coordinates (not of
-# which sample happens to visit it first) -- otherwise a neighboring
-# non-hole sample's fill pass could "fill back in" a cell an adjacent hole
-# sample had just removed, since consecutive fine samples' width-footprints
-# overlap when BRICK_SIZE is larger than the sample spacing.
-HOLES_REMOVE_FRACTION = 0.35
 
 # How far behind the current placement frontier (in world units of travel) a
 # cell must sit before its shape gets decided. Comfortably more than one
@@ -88,11 +97,6 @@ def cell_of(x: float, y: float) -> Cell:
     return (math.floor(x / BRICK_SIZE), math.floor(y / BRICK_SIZE))
 
 
-def _is_hole_cell(cell: Cell) -> bool:
-    h = hash(cell) & 0xFFFFFFFF
-    return (h / 0xFFFFFFFF) < HOLES_REMOVE_FRACTION
-
-
 class BrickLayer:
     """Persistent brick grid: bricks are placed once and deleted once they
     fall behind the trailing edge. Shape is decided once, lagged behind
@@ -102,11 +106,12 @@ class BrickLayer:
     def __init__(self):
         self.arclen: dict[Cell, float] = {}       # cell -> latest arclen that touched it
         self.shapes: dict[Cell, BrickShape] = {}  # cell -> shape, fixed once decided
+        self.obstacles: dict[Cell, Obstacle] = {}  # cell -> obstacle occupying it, if any
         self._last_placed_id: dict[int, int] = {}  # branch_id -> highest sample id already placed
         self._pending_classify: list[Cell] = []    # placed, shape not decided yet
         self._max_placed_arclen = 0.0
 
-    def update(self, gen: RoadGenerator, leader_arclen: float) -> None:
+    def update(self, gen: RoadGenerator, obstacle_gen: ObstacleGenerator, leader_arclen: float) -> None:
         live_branch_ids = set()
         control_nodes_by_branch = dict(gen.iter_control_nodes())
 
@@ -158,7 +163,8 @@ class BrickLayer:
             # it should have been.
             advances_frontier = not gen.is_branch_retired(branch_id)
             for n in new_samples:
-                self._place_node(n, advances_frontier)
+                touched_cells = self._place_node(n, advances_frontier)
+                self._tag_obstacle_cells(touched_cells, branch_id, n.edge_id, obstacle_gen)
 
         still_pending = []
         for cell in self._pending_classify:
@@ -171,20 +177,18 @@ class BrickLayer:
         self._prune(leader_arclen)
         self._forget_retired_branches(live_branch_ids)
 
-    def _place_node(self, n: Node, advances_frontier: bool) -> None:
-        if n.kind == 'gap':
-            return  # gaps subtract the entire width -- no bricks at all
-
+    def _place_node(self, n: Node, advances_frontier: bool) -> list[Cell]:
+        """Stage 1: place bricks for the base road, from geometry alone."""
         half = n.width / 2.0
         px, py = -math.sin(n.heading), math.cos(n.heading)
         # March across the road's width in half-brick steps so the
         # footprint's cross-section reliably covers every cell it touches.
         steps = max(1, math.ceil(n.width / (BRICK_SIZE / 2.0)))
+        touched: list[Cell] = []
         for i in range(steps + 1):
             offset = -half + (i / steps) * n.width
             cell = cell_of(n.x + px * offset, n.y + py * offset)
-            if n.kind == 'holes' and _is_hole_cell(cell):
-                continue  # holes subtract a scattered fraction of the width
+            touched.append(cell)
 
             if cell in self.arclen:
                 # Already placed (or touched again by a later sample in the
@@ -195,6 +199,18 @@ class BrickLayer:
                 self._pending_classify.append(cell)
             if advances_frontier:
                 self._max_placed_arclen = max(self._max_placed_arclen, n.arclen)
+        return touched
+
+    def _tag_obstacle_cells(self, cells: list[Cell], branch_id: int, edge_id: int,
+                             obstacle_gen: ObstacleGenerator) -> None:
+        """Stage 2: mark which of the just-placed bricks belong to an
+        obstacle. Doesn't affect placement or shape -- only which color
+        brick_placer.py should draw a cell as."""
+        obstacle = obstacle_gen.obstacle_at(branch_id, edge_id)
+        if obstacle is None:
+            return
+        for cell in cells:
+            self.obstacles.setdefault(cell, obstacle)
 
     def _classify(self, cell: Cell) -> BrickShape:
         """Only a clean convex-corner neighbor pattern (exactly two adjacent
@@ -224,6 +240,7 @@ class BrickLayer:
         for cell in gone:
             del self.arclen[cell]
             self.shapes.pop(cell, None)
+            self.obstacles.pop(cell, None)
         self._pending_classify = [c for c in self._pending_classify if c not in gone]
 
     def _forget_retired_branches(self, live_branch_ids: set[int]) -> None:

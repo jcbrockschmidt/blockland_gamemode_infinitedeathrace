@@ -30,10 +30,10 @@ Design notes (see rough-plan.txt for the original spec):
   which the branch runs its own independent random walk for a while, and then
   both main and the branch are steered -- gradually, over several chunks --
   toward a freshly chosen shared node where they merge back into one path.
-- Gaps + ramps: a chunk is occasionally chosen to be a gap instead of solid
-  road; the fine samples at each end of that chunk are flagged 'ramp' and the
-  middle ones 'gap', which downstream code (Blockland chunk placement, or
-  this prototype's renderer) uses to decide what to place.
+- Obstacles: this module has no notion of obstacles at all -- it only marks
+  each control node with whether obstacles are allowed to start on the edge
+  ending at it (False while a fork is diverging/converging). Obstacle
+  placement itself is a separate stage; see obstacle_gen.py.
 
 Why pruning makes the self-intersection guarantee cheap: once a section of
 road is deleted behind the leader, it no longer physically exists in the game
@@ -145,45 +145,6 @@ REJOIN_APPROACH_CHUNKS = 3            # chunks both paths spend curving into the
 FORK_ABRUPT_TURN_MIN = math.radians(45.0)
 FORK_ABRUPT_TURN_MAX = 1.3
 
-# --- Gaps, ramps, and other track obstacles ---
-#
-# A chunk is occasionally replaced with an obstacle instead of plain road.
-# These are mutually exclusive -- only one obstacle occupies any given chunk
-# -- enforced by a single shared OBSTACLE_COOLDOWN_CHUNKS cooldown that starts
-# whenever any of them triggers, and none of them can start while a fork is
-# diverging or converging (self.fork_state != 'none'), so an obstacle never
-# lands on the more complex geometry of a branching/rejoining section.
-OBSTACLE_COOLDOWN_CHUNKS = 5
-
-GAP_CHANCE = 0.05          # probability per chunk of the next chunk being a gap
-GAP_LENGTH_MIN = 14.0      # world-unit length of the gap chunk itself
-GAP_LENGTH_MAX = 24.0
-RAMP_SAMPLE_COUNT = 2      # fine samples at each end of a gap chunk flagged 'ramp'
-
-HOLES_CHANCE = 0.04        # a series of smaller holes dotting the road surface
-HOLES_LENGTH_MIN = 20.0
-HOLES_LENGTH_MAX = 40.0
-
-BUMPS_CHANCE = 0.04        # a stretch of bumps
-BUMPS_LENGTH_MIN = 20.0
-BUMPS_LENGTH_MAX = 45.0
-
-PILLARS_CHANCE = 0.04      # a stretch with pillars to dodge
-PILLARS_LENGTH_MIN = 25.0
-PILLARS_LENGTH_MAX = 50.0
-
-# (chance, length_min, length_max) per obstacle kind, in the order they're
-# rolled against a single dice throw -- see _Chain._extend_freely.
-_OBSTACLE_TABLE = (
-    ('gap', GAP_CHANCE, GAP_LENGTH_MIN, GAP_LENGTH_MAX),
-    ('holes', HOLES_CHANCE, HOLES_LENGTH_MIN, HOLES_LENGTH_MAX),
-    ('bumps', BUMPS_CHANCE, BUMPS_LENGTH_MIN, BUMPS_LENGTH_MAX),
-    ('pillars', PILLARS_CHANCE, PILLARS_LENGTH_MIN, PILLARS_LENGTH_MAX),
-)
-
-
-NodeKind = str  # one of: 'road', 'ramp', 'gap', 'holes', 'bumps', 'pillars'
-
 
 @dataclass
 class ControlNode:
@@ -194,6 +155,11 @@ class ControlNode:
     y: float
     width: float
     arclen: float  # approximate cumulative arc length at this node
+
+    # False for an edge (the segment ending at this node) created while a
+    # fork is diverging/converging -- see obstacle_gen.py, which is the only
+    # consumer of this field. road_gen itself never reads it.
+    obstacles_allowed: bool = False
 
 
 @dataclass
@@ -206,7 +172,7 @@ class Node:
     y: float
     heading: float  # radians
     width: float
-    kind: NodeKind
+    edge_id: int  # id of the ControlNode at the far end of this sample's segment
     branch: int  # 0 = main path, >0 = a fork branch's id
 
 
@@ -310,8 +276,6 @@ class _Chain:
         self._arclen = 0.0
         self._heading_hist: deque = deque()  # (arclen, heading) pairs
         self._sampled_index = 0              # first index not yet sampled
-        self._seg_kind: dict[int, NodeKind] = {}  # segment i -> chunk kind (see NodeKind)
-        self.obstacle_cooldown = rng.uniform(0, OBSTACLE_COOLDOWN_CHUNKS)
 
         # Set while converging toward a shared fork-merge node.
         self.target_node: Optional[ControlNode] = None
@@ -354,42 +318,27 @@ class _Chain:
 
     # -- chunk placement -------------------------------------------------------
 
-    def extend_chunk(self, alloc_control_id, allow_obstacles: bool) -> None:
+    def extend_chunk(self, alloc_control_id, obstacles_allowed: bool) -> None:
         """Place one new control node ahead of the chain's current front.
 
-        allow_obstacles is False while a fork is diverging or converging, so
-        an obstacle never lands on a branching/rejoining section.
+        obstacles_allowed is recorded on the new node for obstacle_gen.py to
+        consult -- it's False while a fork is diverging or converging, so an
+        obstacle never lands on a branching/rejoining section. road_gen
+        itself doesn't otherwise act on it.
         """
         prev = self.nodes[-1]
 
         if self.target_node is not None:
-            new_node, new_heading, seg_kind = self._extend_toward_target(prev, alloc_control_id)
+            new_node, new_heading = self._extend_toward_target(prev, alloc_control_id)
         else:
-            new_node, new_heading, seg_kind = self._extend_freely(prev, alloc_control_id, allow_obstacles)
+            new_node, new_heading = self._extend_freely(prev, alloc_control_id, obstacles_allowed)
 
         self.heading = new_heading
-        self._seg_kind[len(self.nodes) - 1] = seg_kind
         self.nodes.append(new_node)
         self.placed_nodes.append(new_node)
 
-    def _extend_freely(self, prev: ControlNode, alloc_control_id, allow_obstacles: bool):
-        seg_kind: NodeKind = 'road'
-        length_lo, length_hi = CHUNK_LENGTH_MIN, CHUNK_LENGTH_MAX
-
-        if self.obstacle_cooldown > 0:
-            self.obstacle_cooldown -= 1
-        elif allow_obstacles:
-            roll = self.rng.random()
-            threshold = 0.0
-            for kind, chance, lo, hi in _OBSTACLE_TABLE:
-                threshold += chance
-                if roll < threshold:
-                    seg_kind = kind
-                    length_lo, length_hi = lo, hi
-                    self.obstacle_cooldown = OBSTACLE_COOLDOWN_CHUNKS
-                    break
-
-        chunk_length = self.rng.uniform(length_lo, length_hi)
+    def _extend_freely(self, prev: ControlNode, alloc_control_id, obstacles_allowed: bool):
+        chunk_length = self.rng.uniform(CHUNK_LENGTH_MIN, CHUNK_LENGTH_MAX)
 
         # A branch's very first chunk (still sitting on just the single
         # control node it shares with its parent) is allowed to kink away
@@ -415,8 +364,9 @@ class _Chain:
         new_y = prev.y + math.sin(new_heading) * chunk_length
         new_width = max(MIN_WIDTH, min(MAX_WIDTH,
                                         prev.width + self.rng.uniform(-WIDTH_MAX_NODE_DELTA, WIDTH_MAX_NODE_DELTA)))
-        new_node = ControlNode(alloc_control_id(), new_x, new_y, new_width, prev.arclen + chunk_length)
-        return new_node, new_heading, seg_kind
+        new_node = ControlNode(alloc_control_id(), new_x, new_y, new_width,
+                                prev.arclen + chunk_length, obstacles_allowed=obstacles_allowed)
+        return new_node, new_heading
 
     def _extend_toward_target(self, prev: ControlNode, alloc_control_id):
         target = self.target_node
@@ -469,7 +419,7 @@ class _Chain:
             # agree beyond the geometry (x/y/width) they both converge on.
             arrival_node = ControlNode(target.id, target.x, target.y, target.width,
                                         prev.arclen + math.hypot(dx, dy))
-            return arrival_node, new_heading, 'road'
+            return arrival_node, new_heading
 
         # Same per-chunk turn cap as free extension -- without this, seeking
         # a target chosen when the chain had drifted far off-heading could
@@ -490,7 +440,7 @@ class _Chain:
                                         prev.width + self.rng.uniform(-WIDTH_MAX_NODE_DELTA, WIDTH_MAX_NODE_DELTA)))
         new_node = ControlNode(alloc_control_id(), new_x, new_y, new_width, prev.arclen + chunk_length)
         self.chunks_until_target = remaining - 1
-        return new_node, new_heading, 'road'
+        return new_node, new_heading
 
     # -- sampling into fine, renderable points --------------------------------
 
@@ -499,7 +449,7 @@ class _Chain:
             i = self._sampled_index
             p1, p2, p3 = self.nodes[i], self.nodes[i + 1], self.nodes[i + 2]
             p0 = self.nodes[i - 1] if i - 1 >= 0 else p1
-            self._sample_segment(p0, p1, p2, p3, self._seg_kind.get(i, 'road'), alloc_sample_id)
+            self._sample_segment(p0, p1, p2, p3, alloc_sample_id)
             self._sampled_index += 1
         self._trim_nodes()
 
@@ -511,14 +461,13 @@ class _Chain:
             p1, p2 = self.nodes[i], self.nodes[i + 1]
             p0 = self.nodes[i - 1] if i - 1 >= 0 else p1
             p3 = p2  # no real next point -- flatten the exit tangent
-            self._sample_segment(p0, p1, p2, p3, self._seg_kind.get(i, 'road'), alloc_sample_id)
+            self._sample_segment(p0, p1, p2, p3, alloc_sample_id)
             self._sampled_index += 1
         self._trim_nodes()
 
-    def _sample_segment(self, p0, p1, p2, p3, kind: NodeKind, alloc_sample_id) -> None:
+    def _sample_segment(self, p0, p1, p2, p3, alloc_sample_id) -> None:
         chunk_length = math.hypot(p2.x - p1.x, p2.y - p1.y)
         n = max(MIN_SAMPLES_PER_CHUNK, round(chunk_length / STEP_LENGTH))
-        ramp_count = RAMP_SAMPLE_COUNT if kind == 'gap' else 0
 
         p0t, p1t, p2t, p3t = (p0.x, p0.y), (p1.x, p1.y), (p2.x, p2.y), (p3.x, p3.y)
         knots = _centripetal_knots(p0t, p1t, p2t, p3t)
@@ -534,13 +483,7 @@ class _Chain:
             width = p1.width + (p2.width - p1.width) * _smoothstep(t)
             arclen = p1.arclen + (p2.arclen - p1.arclen) * t
 
-            sample_kind: NodeKind = 'road'
-            if kind == 'gap':
-                sample_kind = 'ramp' if (k <= ramp_count or k > n - ramp_count) else 'gap'
-            elif kind in ('holes', 'bumps', 'pillars'):
-                sample_kind = kind
-
-            self.samples.append(Node(alloc_sample_id(), arclen, x, y, heading, width, sample_kind, self.branch_id))
+            self.samples.append(Node(alloc_sample_id(), arclen, x, y, heading, width, p2.id, self.branch_id))
 
     def _trim_nodes(self) -> None:
         """Drop control nodes no longer needed for future tangent lookups,
@@ -549,7 +492,6 @@ class _Chain:
         if keep_from <= 0:
             return
         self.nodes = self.nodes[keep_from:]
-        self._seg_kind = {k - keep_from: v for k, v in self._seg_kind.items() if k - keep_from >= 0}
         self._sampled_index -= keep_from
 
 
@@ -666,17 +608,20 @@ class RoadGenerator:
         self._maybe_start_fork()
         self._maybe_start_rejoin()
 
-        # No obstacles while a fork is in progress -- keeps them off the more
-        # complex branching/rejoining geometry entirely, per the requirement
-        # that they never land on an intersecting/colliding section.
-        allow_obstacles = self.fork_state == 'none'
+        # Edges created while a fork is in progress are marked as not
+        # allowing obstacles (see ControlNode.obstacles_allowed) -- keeps
+        # them off the more complex branching/rejoining geometry entirely,
+        # per the requirement that an obstacle never lands on an
+        # intersecting/colliding section. Obstacle placement itself happens
+        # in a later stage (obstacle_gen.py); road_gen just records the fact.
+        obstacles_allowed = self.fork_state == 'none'
 
-        self.main.extend_chunk(self._alloc_control_id, allow_obstacles)
+        self.main.extend_chunk(self._alloc_control_id, obstacles_allowed)
         self.main.try_sample(self._alloc_sample_id)
         for branch in self.branches:
             if branch.retired or branch.awaiting_retirement:
                 continue
-            branch.extend_chunk(self._alloc_control_id, allow_obstacles)
+            branch.extend_chunk(self._alloc_control_id, obstacles_allowed)
             branch.try_sample(self._alloc_sample_id)
 
         self._check_fork_arrival()

@@ -1,6 +1,16 @@
 """
 Real-time visualizer for the Infinite Deathrace road generation algorithm.
 
+Drives all four generation stages each frame:
+    1. road_gen.RoadGenerator   -- the road itself (control nodes, width, branches)
+    2. obstacle_gen.ObstacleGenerator -- which control-node edges host an obstacle
+    3. brick_layer.BrickLayer   -- the brick grid rasterized from the road, then
+       tagged with which cells belong to an obstacle (see its docstring)
+    4. brick_placer.place_bricks -- "places" (here: draws) the graded bricks,
+       coloring the ones brick_layer tagged as an obstacle
+
+Obstacles are only visible in brick-grid view (B) -- see brick_placer.py.
+
 Run:
     pip install -r requirements.txt
     python visualize.py
@@ -23,6 +33,8 @@ import sys
 import pygame
 
 import brick_layer
+import brick_placer
+from obstacle_gen import ObstacleGenerator
 from road_gen import (
     RoadGenerator,
     GENERATE_AHEAD,
@@ -43,19 +55,10 @@ ZOOM_STEP = 1.50
 COLOR_BG = (24, 26, 30)
 COLOR_ROAD_MAIN = (150, 150, 158)
 COLOR_ROAD_BRANCH = (120, 150, 170)
-COLOR_RAMP = (235, 140, 40)
-COLOR_GAP_EDGE = (200, 60, 60)
-COLOR_HOLES_ROAD = (95, 92, 90)
-COLOR_HOLES_DOT = (18, 17, 16)
-COLOR_BUMPS_ROAD = (150, 132, 70)
-COLOR_PILLAR_MARK = (180, 95, 210)
 COLOR_LEADER = (250, 230, 60)
 COLOR_TEXT = (230, 230, 230)
 COLOR_GRID_DEBUG = (60, 90, 60)
 COLOR_CONTROL_NODE = (255, 215, 40)
-COLOR_BRICK = (120, 122, 130)
-COLOR_BRICK_CORNER = (150, 152, 162)
-COLOR_BRICK_EDGE = (70, 72, 78)
 
 
 def edge_points(node):
@@ -64,16 +67,6 @@ def edge_points(node):
     left = (node.x + px * half, node.y + py * half)
     right = (node.x - px * half, node.y - py * half)
     return left, right
-
-
-def road_color(branch: int, kind: str):
-    if kind == 'ramp':
-        return COLOR_RAMP
-    if kind == 'holes':
-        return COLOR_HOLES_ROAD
-    if kind == 'bumps':
-        return COLOR_BUMPS_ROAD
-    return COLOR_ROAD_MAIN if branch == 0 else COLOR_ROAD_BRANCH
 
 
 class Camera:
@@ -89,36 +82,13 @@ class Camera:
 
 
 def draw_path(surface, camera: Camera, branch_id: int, nodes, debug: bool):
+    color = COLOR_ROAD_MAIN if branch_id == 0 else COLOR_ROAD_BRANCH
     for prev, cur in zip(nodes, nodes[1:]):
-        if prev.kind == 'gap' or cur.kind == 'gap':
-            # Draw the void edges in red so the gap is visible, but don't
-            # fill any ground there.
-            pl, pr = edge_points(prev)
-            cl, cr = edge_points(cur)
-            pygame.draw.line(surface, COLOR_GAP_EDGE, camera.world_to_screen(*pl), camera.world_to_screen(*cl), 2)
-            pygame.draw.line(surface, COLOR_GAP_EDGE, camera.world_to_screen(*pr), camera.world_to_screen(*cr), 2)
-            continue
-
         pl, pr = edge_points(prev)
         cl, cr = edge_points(cur)
         poly = [camera.world_to_screen(*pl), camera.world_to_screen(*cl),
                 camera.world_to_screen(*cr), camera.world_to_screen(*pr)]
-        pygame.draw.polygon(surface, road_color(branch_id, cur.kind), poly)
-
-        if cur.kind in ('holes', 'pillars'):
-            # Deterministic pseudo-random lateral offset (from the sample id)
-            # so markers look scattered across the road width rather than
-            # running in a perfectly straight line down the center.
-            frac = ((cur.id * 37) % 100) / 100.0 - 0.5
-            px, py = -math.sin(cur.heading), math.cos(cur.heading)
-            mx = cur.x + px * frac * cur.width
-            my = cur.y + py * frac * cur.width
-            if cur.kind == 'holes':
-                pygame.draw.circle(surface, COLOR_HOLES_DOT, camera.world_to_screen(mx, my),
-                                    max(2, int(2 * camera.zoom / 5)))
-            else:
-                pygame.draw.circle(surface, COLOR_PILLAR_MARK, camera.world_to_screen(mx, my),
-                                    max(3, int(3 * camera.zoom / 5)))
+        pygame.draw.polygon(surface, color, poly)
 
     if debug:
         for n in nodes:
@@ -132,43 +102,6 @@ def draw_control_nodes(surface, camera: Camera, control_nodes) -> None:
         pygame.draw.rect(surface, COLOR_CONTROL_NODE, (sx - size, sy - size, size * 2, size * 2), 1)
 
 
-def draw_bricks(surface, camera: Camera, shapes) -> None:
-    size = brick_layer.BRICK_SIZE
-    for (gx, gy), shape in shapes.items():
-        tl = camera.world_to_screen(gx * size, gy * size)
-        tr = camera.world_to_screen((gx + 1) * size, gy * size)
-        bl = camera.world_to_screen(gx * size, (gy + 1) * size)
-        br = camera.world_to_screen((gx + 1) * size, (gy + 1) * size)
-
-        if shape == 'square':
-            points = [tl, tr, br, bl]
-            color = COLOR_BRICK
-        else:
-            cut_corner = shape.rsplit('_', 1)[-1]  # tl / tr / bl / br
-            corners = {'tl': tl, 'tr': tr, 'bl': bl, 'br': br}
-            points = [pt for key, pt in corners.items() if key != cut_corner]
-            color = COLOR_BRICK_CORNER
-
-        pygame.draw.polygon(surface, color, points)
-        pygame.draw.polygon(surface, COLOR_BRICK_EDGE, points, 1)
-
-
-def draw_pillar_markers(surface, camera: Camera, nodes) -> None:
-    """Bumps/pillars aren't grid-snapped (see brick_layer.py), so in brick
-    view they're drawn as a separate overlay on top of the brick floor.
-    Holes need no such overlay there -- they're already visible as missing
-    bricks in the grid itself."""
-    for n in nodes:
-        if n.kind != 'pillars':
-            continue
-        frac = ((n.id * 37) % 100) / 100.0 - 0.5
-        px, py = -math.sin(n.heading), math.cos(n.heading)
-        mx = n.x + px * frac * n.width
-        my = n.y + py * frac * n.width
-        pygame.draw.circle(surface, COLOR_PILLAR_MARK, camera.world_to_screen(mx, my),
-                            max(3, int(3 * camera.zoom / 5)))
-
-
 def main():
     pygame.init()
     pygame.display.set_caption("Infinite Deathrace - road generation prototype")
@@ -178,6 +111,7 @@ def main():
 
     seed = 1
     gen = RoadGenerator(seed=seed)
+    obstacle_gen = ObstacleGenerator(seed=seed)
     bricks = brick_layer.BrickLayer()
     camera = Camera()
 
@@ -214,13 +148,15 @@ def main():
                 elif event.key == pygame.K_r:
                     seed += 1
                     gen = RoadGenerator(seed=seed)
+                    obstacle_gen = ObstacleGenerator(seed=seed)
                     bricks = brick_layer.BrickLayer()
                     leader_arclen = 0.0
 
         if not paused:
             leader_arclen += leader_speed * dt
             gen.update(leader_arclen)
-            bricks.update(gen, leader_arclen)
+            obstacle_gen.update(gen)
+            bricks.update(gen, obstacle_gen, leader_arclen)
 
         lx, ly, lheading = gen.leader_position(leader_arclen)
         camera.x, camera.y = lx, ly
@@ -228,9 +164,7 @@ def main():
         screen.fill(COLOR_BG)
 
         if brick_view:
-            draw_bricks(screen, camera, bricks.shapes)
-            for _branch_id, nodes in gen.iter_paths():
-                draw_pillar_markers(screen, camera, nodes)
+            brick_placer.place_bricks(screen, camera, bricks)
         else:
             for branch_id, nodes in gen.iter_paths():
                 if len(nodes) >= 2:
