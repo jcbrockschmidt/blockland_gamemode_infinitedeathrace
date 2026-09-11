@@ -1,0 +1,234 @@
+"""
+Rasterizes the smooth road centerline (from road_gen.RoadGenerator) onto a
+fixed grid of "bricks" -- a stand-in for actual Blockland bricks, for this
+proof-of-concept layer. Each grid cell is either present (a brick) or empty.
+
+Bricks are placed once and only ever deleted, matching how this will actually
+work in Blockland: a brick's shape (square vs. a corner wedge) is decided
+once, using a snapshot of its neighbors that's guaranteed to already be
+final, and is never revisited afterward.
+
+Getting that "guaranteed final" part right took two attempts:
+
+  1. Classify a cell the instant it's placed. This flickered: a cell right at
+     the leading edge of generation would often get classified as a corner
+     wedge (because the chunk ahead of it didn't exist yet at that instant)
+     even though it should have ended up a plain square once that chunk
+     appeared a moment later -- but by then the shape was already locked in.
+  2. Hold *placement* itself back by an extra chunk, reasoning that would
+     give classification enough lead time. It didn't: the cells sitting
+     exactly at that (still moving) placement boundary have the exact same
+     problem one tick later -- pushing the boundary back doesn't remove it,
+     it just relocates it.
+
+What actually works: separate "placed" (the cell exists, and is visible as a
+neighbor to other cells' classification) from "classified" (its shape is
+decided), and let classification lag placement by a further CLASSIFY_LAG_ARCLEN
+of travel -- comfortably more than one chunk plus one brick. By the time a
+cell is finally classified, everything within BRICK_SIZE of it has been
+sitting in the placed set for a while, so there's nothing left "about to
+appear" that its shape decision could be judging on an incomplete picture.
+
+Bumps and pillars are deliberately NOT part of this grid: per the design,
+they aren't fixed to a grid at all -- they're discrete/freeform obstacles
+that sit on top of a normal, continuous brick floor rather than replacing
+it, so the renderer draws them at their true (non-grid-snapped) positions
+regardless of the brick layer. Only 'gap' and 'holes' subtract bricks.
+"""
+
+from __future__ import annotations
+
+import math
+
+from road_gen import CHUNK_LENGTH_MAX, Node, RoadGenerator, TRAIL_BEHIND
+
+# World units per brick edge (bricks are square: BRICK_SIZE x BRICK_SIZE).
+# Adjust this to change the grid resolution the road gets snapped to.
+BRICK_SIZE = 16.0
+
+# Fraction of a 'holes' obstacle's footprint that gets removed. Whether a
+# given cell is a hole is a fixed function of its grid coordinates (not of
+# which sample happens to visit it first) -- otherwise a neighboring
+# non-hole sample's fill pass could "fill back in" a cell an adjacent hole
+# sample had just removed, since consecutive fine samples' width-footprints
+# overlap when BRICK_SIZE is larger than the sample spacing.
+HOLES_REMOVE_FRACTION = 0.35
+
+# How far behind the current placement frontier (in world units of travel) a
+# cell must sit before its shape gets decided. Comfortably more than one
+# chunk plus one brick, so anything that could still affect its neighbor
+# pattern has already been placed by classification time.
+CLASSIFY_LAG_ARCLEN = CHUNK_LENGTH_MAX + BRICK_SIZE
+
+# How many control nodes behind the most recent one a live branch's bricks
+# are placed up to (see the safe_arclen comment below). road_gen.py never has
+# more than the second-most-recent node's worth of sample data ready anyway,
+# so 2 is the minimum usable value; raising it adds extra placement lag on
+# top of that.
+CONTROL_NODE_PLACEMENT_LOOKBACK = 4
+
+Cell = tuple[int, int]
+BrickShape = str  # 'square' or 'corner_cut_tl' / '_tr' / '_bl' / '_br'
+
+# Which corner gets cut away (the brick becomes a right triangle instead of a
+# square) for each "these two perpendicular neighbors are present, the other
+# two aren't" pattern. The cut corner is always the one diagonally opposite
+# the filled pair -- e.g. if the neighbors to the North and East are present
+# but South and West aren't, this cell is the outer/convex corner of a turn
+# hugging the NE direction, so the SW corner is the one that should be empty.
+_CORNER_CUTS = {
+    frozenset({'N', 'E'}): 'bl',
+    frozenset({'E', 'S'}): 'tl',
+    frozenset({'S', 'W'}): 'tr',
+    frozenset({'W', 'N'}): 'br',
+}
+
+
+def cell_of(x: float, y: float) -> Cell:
+    return (math.floor(x / BRICK_SIZE), math.floor(y / BRICK_SIZE))
+
+
+def _is_hole_cell(cell: Cell) -> bool:
+    h = hash(cell) & 0xFFFFFFFF
+    return (h / 0xFFFFFFFF) < HOLES_REMOVE_FRACTION
+
+
+class BrickLayer:
+    """Persistent brick grid: bricks are placed once and deleted once they
+    fall behind the trailing edge. Shape is decided once, lagged behind
+    placement (see module docstring). Call update() once per tick/frame
+    after RoadGenerator.update()."""
+
+    def __init__(self):
+        self.arclen: dict[Cell, float] = {}       # cell -> latest arclen that touched it
+        self.shapes: dict[Cell, BrickShape] = {}  # cell -> shape, fixed once decided
+        self._last_placed_id: dict[int, int] = {}  # branch_id -> highest sample id already placed
+        self._pending_classify: list[Cell] = []    # placed, shape not decided yet
+        self._max_placed_arclen = 0.0
+
+    def update(self, gen: RoadGenerator, leader_arclen: float) -> None:
+        live_branch_ids = set()
+        control_nodes_by_branch = dict(gen.iter_control_nodes())
+
+        for branch_id, samples in gen.iter_paths():
+            live_branch_ids.add(branch_id)
+
+            # road_gen.py already samples one full chunk behind control-node
+            # placement (a segment isn't sampled until the *next* node exists,
+            # for Catmull-Rom tangent context), so the newest available
+            # sample is always exactly at the second-most-recent control
+            # node. Placing everything available would place right up to
+            # that point -- still leaving the classification problem this
+            # file's docstring describes. Placement itself doesn't need extra
+            # caution beyond that, though: it's fine for a cell to *exist* as
+            # soon as it's sampled; it's only *classifying* it that needs to
+            # wait (see the lag applied below, after all new cells are in).
+            #
+            # A retired branch is the exception: once it's merged back into
+            # main it stops extending, so placed_nodes is frozen and [-2]
+            # never catches up to the trailing few samples finalize_sampling()
+            # added right at the merge point -- those bricks would simply
+            # never clear the cutoff. Nothing more is ever coming from a
+            # retired branch, so there's no future chunk to reserve margin
+            # against; go all the way to its last node.
+            control_nodes = control_nodes_by_branch.get(branch_id, [])
+            if gen.is_branch_retired(branch_id):
+                if len(control_nodes) < 1:
+                    continue
+                safe_arclen = control_nodes[-1].arclen
+            else:
+                if len(control_nodes) < CONTROL_NODE_PLACEMENT_LOOKBACK:
+                    continue  # not enough of this branch generated yet
+                safe_arclen = control_nodes[-CONTROL_NODE_PLACEMENT_LOOKBACK].arclen
+
+            last_placed = self._last_placed_id.get(branch_id, 0)
+            new_samples = [s for s in samples if s.id > last_placed and s.arclen <= safe_arclen]
+            if not new_samples:
+                continue
+            self._last_placed_id[branch_id] = new_samples[-1].id
+            # A retired branch's final samples come from finalize_sampling(),
+            # which (unlike normal sampling) doesn't wait a chunk for tangent
+            # context -- it grabs the merge-point segment immediately, so its
+            # arclen can briefly be *ahead* of the genuinely-advancing chains'
+            # own frontier. Letting that count toward _max_placed_arclen would
+            # tell the classify-lag check "we've already looked far enough
+            # ahead" when really nothing has -- main still has to catch up for
+            # real -- which is exactly what left the last stretch of a merged
+            # branch stuck unclassified (and thus invisible) far longer than
+            # it should have been.
+            advances_frontier = not gen.is_branch_retired(branch_id)
+            for n in new_samples:
+                self._place_node(n, advances_frontier)
+
+        still_pending = []
+        for cell in self._pending_classify:
+            if self._max_placed_arclen - self.arclen[cell] >= CLASSIFY_LAG_ARCLEN:
+                self.shapes[cell] = self._classify(cell)
+            else:
+                still_pending.append(cell)
+        self._pending_classify = still_pending
+
+        self._prune(leader_arclen)
+        self._forget_retired_branches(live_branch_ids)
+
+    def _place_node(self, n: Node, advances_frontier: bool) -> None:
+        if n.kind == 'gap':
+            return  # gaps subtract the entire width -- no bricks at all
+
+        half = n.width / 2.0
+        px, py = -math.sin(n.heading), math.cos(n.heading)
+        # March across the road's width in half-brick steps so the
+        # footprint's cross-section reliably covers every cell it touches.
+        steps = max(1, math.ceil(n.width / (BRICK_SIZE / 2.0)))
+        for i in range(steps + 1):
+            offset = -half + (i / steps) * n.width
+            cell = cell_of(n.x + px * offset, n.y + py * offset)
+            if n.kind == 'holes' and _is_hole_cell(cell):
+                continue  # holes subtract a scattered fraction of the width
+
+            if cell in self.arclen:
+                # Already placed (or touched again by a later sample in the
+                # same pass) -- keep it alive longer; shape is handled below.
+                self.arclen[cell] = max(self.arclen[cell], n.arclen)
+            else:
+                self.arclen[cell] = n.arclen
+                self._pending_classify.append(cell)
+            if advances_frontier:
+                self._max_placed_arclen = max(self._max_placed_arclen, n.arclen)
+
+    def _classify(self, cell: Cell) -> BrickShape:
+        """Only a clean convex-corner neighbor pattern (exactly two adjacent
+        orthogonal neighbors present) becomes a triangle. Everything else --
+        straight runs, concave inner corners, isolated cells -- stays a plain
+        square. Getting concave corners and true partial coverage exactly
+        right would need real polygon-vs-cell area computation; this
+        neighbor-pattern heuristic is the right amount of effort for a
+        proof-of-concept brick layer.
+        """
+        gx, gy = cell
+        neighbors = {
+            'N': (gx, gy - 1) in self.arclen,
+            'S': (gx, gy + 1) in self.arclen,
+            'E': (gx + 1, gy) in self.arclen,
+            'W': (gx - 1, gy) in self.arclen,
+        }
+        present = frozenset(d for d, ok in neighbors.items() if ok)
+        cut = _CORNER_CUTS.get(present) if len(present) == 2 else None
+        return f'corner_cut_{cut}' if cut else 'square'
+
+    def _prune(self, leader_arclen: float) -> None:
+        cutoff = leader_arclen - TRAIL_BEHIND
+        gone = {cell for cell, arclen in self.arclen.items() if arclen < cutoff}
+        if not gone:
+            return
+        for cell in gone:
+            del self.arclen[cell]
+            self.shapes.pop(cell, None)
+        self._pending_classify = [c for c in self._pending_classify if c not in gone]
+
+    def _forget_retired_branches(self, live_branch_ids: set[int]) -> None:
+        # Without this, _last_placed_id would grow by one tiny entry per fork
+        # ever created over the life of an "infinite" race.
+        for branch_id in list(self._last_placed_id.keys()):
+            if branch_id not in live_branch_ids:
+                del self._last_placed_id[branch_id]

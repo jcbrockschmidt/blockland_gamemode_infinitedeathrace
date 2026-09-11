@@ -1,0 +1,28 @@
+# Auto detect text files and normalize line endings to LF on checkin
+* text=auto eol=lf
+
+# Blockland scripts and data (plain text, verified against retail add-ons)
+*.cs text
+*.dml text
+*.gui text
+*.mis text
+*.bls text
+*.blb text
+*.json text
+*.txt text
+
+# Python
+*.py text diff=python
+
+# Blockland assets (binary, verified against retail add-ons)
+*.dts binary
+*.dsq binary
+*.dif binary
+*.ter binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.bmp binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
