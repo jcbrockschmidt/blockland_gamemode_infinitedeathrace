@@ -23,8 +23,9 @@ class Gap(Obstacle):
     name = "gap"
     min_sections = 1
     max_sections = 1
-    chance = 0.05
+    chance = 0.1
     color = (200, 60, 60)
+    modifies_bricks = True
 
     def modify_bricks(self, cells: set[Cell], layer: BrickLayer) -> None:
         """Cut an actual gap into this obstacle's bricks, with a ramp on
@@ -34,7 +35,7 @@ class Gap(Obstacle):
         (non-wedge) bricks running north-south -- e.g.
 
             ####        ####       but not   ####
-            ####   or      #                    ##
+            ####   or      #                   ###
             ####        ####                     ###
 
         (a straight-enough stretch to cut a clean gap into). If no such
@@ -42,27 +43,40 @@ class Gap(Obstacle):
         and is left alone entirely -- no gap, no ramp.
 
         Otherwise, the middle brick of that run gives a grid-y coordinate;
-        every one of this obstacle's bricks on that row (any column) gets
-        deleted, cutting a gap the full width of the road at that point.
-        Then every remaining full brick on this obstacle's southmost row
-        becomes a ramp, so there's something to jump from.
+        every brick on that row gets deleted, cutting a gap the full width
+        of the road at that point. That's not limited to this obstacle's
+        own bricks: starting from each of them, this walks east and west
+        along the row, deleting whatever brick it finds, for as long as
+        there is one -- the road's width-footprint doesn't always reach
+        exactly to the true edge brick (see e.g. brick_layer.py's note on a
+        cell already claimed by a different chain), which would otherwise
+        leave a sliver of road hanging over the gap on one or both sides.
+        Then every full brick immediately south of (adjacent to) that now-
+        deleted row becomes a ramp, so there's something to jump from right
+        at the gap's edge -- not some other, further-south row of this same
+        obstacle, which could be a brick or two further back.
         """
         middle_gy = self._find_gap_row(cells, layer)
         if middle_gy is None:
             return
 
         gap_row = [cell for cell in cells if cell[1] == middle_gy]
-        for cell in gap_row:
+        to_delete = set(gap_row)
+        frontier = list(gap_row)
+        while frontier:
+            gx, gy = frontier.pop()
+            for neighbor in ((gx - 1, gy), (gx + 1, gy)):
+                if neighbor not in to_delete and neighbor in layer.arclen:
+                    to_delete.add(neighbor)
+                    frontier.append(neighbor)
+        for cell in to_delete:
             layer.remove_cell(cell)
 
-        remaining_full = [cell for cell in cells
-                           if cell[1] != middle_gy and layer.shape_of(cell) == 'square']
-        if not remaining_full:
-            return
-        south_gy = max(gy for _gx, gy in remaining_full)
-        for cell in remaining_full:
-            if cell[1] == south_gy:
-                layer.set_ramp(cell)
+        ramp_gy = middle_gy + 1  # south neighbor of the deleted row
+        ramp_row = [cell for cell in cells
+                    if cell[1] == ramp_gy and layer.shape_of(cell) == 'square']
+        for cell in ramp_row:
+            layer.set_ramp(cell)
 
     @staticmethod
     def _find_gap_row(cells: set[Cell], layer: BrickLayer):

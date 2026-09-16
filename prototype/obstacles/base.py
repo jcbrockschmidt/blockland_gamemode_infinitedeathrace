@@ -30,6 +30,16 @@ class Obstacle:
     # visualize.py for how it's drawn.
     color: tuple[int, int, int] = (255, 255, 255)
 
+    # True for an obstacle type that overrides modify_bricks() to actually
+    # change the grid (delete cells, reshape one, ...). brick_layer.py uses
+    # this to decide whether it needs to hold this instance's cells back
+    # from self.shapes (and thus from ever being rendered/placed) until the
+    # whole instance is classified and modify_bricks() has run -- see its
+    # docstring. Leave False (the default) for an obstacle that's purely a
+    # color/label; holding its cells back would only add needless latency
+    # before they're ever shown.
+    modifies_bricks: bool = False
+
     def __init__(self, sections: int):
         self.sections = sections
 
