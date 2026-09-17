@@ -16,8 +16,8 @@ Run:
     python visualize.py
 
 Controls:
-    Up/Down      spezooed up / slow down the simulated leader
-    +/-          m in / out
+    Up/Down      speed up / slow down the simulated leader
+    +/-          zoom in / out
     Space        pause / resume
     B            toggle brick-grid view (see brick_layer.py)
     D            toggle debug overlay (fine sample dots)
@@ -61,14 +61,6 @@ COLOR_GRID_DEBUG = (60, 90, 60)
 COLOR_CONTROL_NODE = (255, 215, 40)
 
 
-def edge_points(node):
-    half = node.width / 2.0
-    px, py = -math.sin(node.heading), math.cos(node.heading)
-    left = (node.x + px * half, node.y + py * half)
-    right = (node.x - px * half, node.y - py * half)
-    return left, right
-
-
 class Camera:
     def __init__(self):
         self.zoom = ZOOM_DEFAULT
@@ -84,8 +76,8 @@ class Camera:
 def draw_path(surface, camera: Camera, branch_id: int, nodes, debug: bool):
     color = COLOR_ROAD_MAIN if branch_id == 0 else COLOR_ROAD_BRANCH
     for prev, cur in zip(nodes, nodes[1:]):
-        pl, pr = edge_points(prev)
-        cl, cr = edge_points(cur)
+        pl, pr = prev.left_right()
+        cl, cr = cur.left_right()
         poly = [camera.world_to_screen(*pl), camera.world_to_screen(*cl),
                 camera.world_to_screen(*cr), camera.world_to_screen(*pr)]
         pygame.draw.polygon(surface, color, poly)

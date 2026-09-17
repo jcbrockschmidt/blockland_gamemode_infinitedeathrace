@@ -55,7 +55,7 @@ A cell only ever becomes visible to brick_placer.py once it's a key in
 self.shapes -- that's the one and only channel; existing in self.arclen
 or self.obstacles isn't enough. For an obstacle whose Obstacle.modifies_bricks
 is True, a cell's classified shape is therefore *withheld* from self.shapes
-(kept in _pending_obstacle_shapes instead) until every other cell of that
+(kept in _ObstacleStaging instead) until every other cell of that
 same obstacle instance is classified too, at which point they're all
 committed to self.shapes and modify_bricks() runs, together, in the same
 update() call. Without this, cells within one obstacle finish their
@@ -126,6 +126,76 @@ def cell_of(x: float, y: float) -> Cell:
     return (math.floor(x / BRICK_SIZE), math.floor(y / BRICK_SIZE))
 
 
+class _ObstacleStaging:
+    """Tracks, per Obstacle instance, whether its full footprint has been
+    seen yet, and (for a modifies_bricks obstacle) holds its classified but
+    not-yet-committed shapes until every cell of that instance is ready --
+    see BrickLayer's module docstring for why this exists."""
+
+    def __init__(self) -> None:
+        # Obstacle instance -> edge ids of its own seen so far. Once an
+        # instance has seen `obstacle.sections` distinct edges, its full
+        # footprint is known and it's queued in _ready.
+        self._edges_seen: dict[Obstacle, set[int]] = {}
+        self._ready: list[Obstacle] = []
+        # Classified-but-withheld shapes for a modifies_bricks obstacle's
+        # cells, keyed by obstacle then cell.
+        self._held_shapes: dict[Obstacle, dict[Cell, BrickShape]] = {}
+
+    def record_edge(self, obstacle: Obstacle, edge_id: int) -> None:
+        """Record that `edge_id` has been tagged for `obstacle`. Once every
+        edge of its footprint has been seen, queues the instance to be
+        returned by the next drain_ready()."""
+        seen = self._edges_seen.setdefault(obstacle, set())
+        if edge_id in seen:
+            return
+        seen.add(edge_id)
+        if len(seen) >= obstacle.sections:
+            self._ready.append(obstacle)
+
+    def hold_shape(self, obstacle: Obstacle, cell: Cell, shape: BrickShape) -> None:
+        """Withhold a just-classified shape for a modifies_bricks obstacle's
+        cell instead of it going straight to BrickLayer.shapes."""
+        self._held_shapes.setdefault(obstacle, {})[cell] = shape
+
+    def held_shapes_if_complete(self, obstacle: Obstacle, cells: set[Cell]) -> Optional[dict[Cell, BrickShape]]:
+        """The held shapes for `obstacle`, if every one of `cells` has
+        already been classified and held -- otherwise None. Does not clear
+        anything; call clear_held_shapes() once committed."""
+        held = self._held_shapes.get(obstacle, {})
+        return held if all(cell in held for cell in cells) else None
+
+    def clear_held_shapes(self, obstacle: Obstacle) -> None:
+        self._held_shapes.pop(obstacle, None)
+
+    def drain_ready(self) -> list[Obstacle]:
+        """Every instance whose full footprint has been seen since the last
+        drain, removing them from the ready queue. Call requeue() for any
+        that aren't actually ready to run this tick."""
+        ready, self._ready = self._ready, []
+        return ready
+
+    def requeue(self, obstacle: Obstacle) -> None:
+        """Put `obstacle` back for the next drain_ready() -- its footprint
+        is fully seen, but its cells aren't all classified (or, for a
+        modifies_bricks obstacle, held) yet."""
+        self._ready.append(obstacle)
+
+    def discard(self, obstacle: Obstacle) -> None:
+        """Forget `obstacle` entirely -- either it's already been handed to
+        modify_bricks, or every one of its cells was pruned before that
+        ever happened."""
+        self._edges_seen.pop(obstacle, None)
+        self._held_shapes.pop(obstacle, None)
+
+    def purge_cell(self, cell: Cell) -> None:
+        """A cell was deleted from the grid (BrickLayer.remove_cell /
+        _prune) -- drop any held shape for it so a stale entry can't crash
+        the next classify pass or resurface via a later commit."""
+        for held in self._held_shapes.values():
+            held.pop(cell, None)
+
+
 class BrickLayer:
     """Persistent brick grid: bricks are placed once and deleted once they
     fall behind the trailing edge. Shape is decided once, lagged behind
@@ -138,19 +208,7 @@ class BrickLayer:
         self.obstacles: dict[Cell, Obstacle] = {}  # cell -> obstacle occupying it, if any
         self._last_placed_id: dict[int, int] = {}  # branch_id -> highest sample id already placed
         self._pending_classify: list[Cell] = []    # placed, shape not decided yet
-
-        # Obstacle instance -> edge ids of its own already seen (see
-        # _tag_obstacle_cells). Once an instance has seen `sections` distinct
-        # edges its full footprint is known, and it moves to
-        # _pending_manipulate to await every one of those cells being
-        # classified -- see _run_pending_obstacle_manipulations.
-        self._obstacle_edges_seen: dict[Obstacle, set[int]] = {}
-        self._pending_manipulate: list[Obstacle] = []
-
-        # Classified-but-not-yet-committed shapes for a modifies_bricks
-        # obstacle's cells -- held here instead of self.shapes until every
-        # cell of that instance is in here too (see module docstring).
-        self._pending_obstacle_shapes: dict[Obstacle, dict[Cell, BrickShape]] = {}
+        self._obstacle_staging = _ObstacleStaging()
 
         self._max_placed_arclen = 0.0
 
@@ -217,7 +275,7 @@ class BrickLayer:
                 if obstacle is not None and obstacle.modifies_bricks:
                     # Held back -- not committed to self.shapes (and thus
                     # not renderable) until modify_bricks() has had its say.
-                    self._pending_obstacle_shapes.setdefault(obstacle, {})[cell] = shape
+                    self._obstacle_staging.hold_shape(obstacle, cell, shape)
                 else:
                     self.shapes[cell] = shape
             else:
@@ -232,14 +290,13 @@ class BrickLayer:
     def _place_node(self, n: Node, advances_frontier: bool) -> list[Cell]:
         """Stage 1: place bricks for the base road, from geometry alone."""
         half = n.width / 2.0
-        px, py = -math.sin(n.heading), math.cos(n.heading)
         # March across the road's width in half-brick steps so the
         # footprint's cross-section reliably covers every cell it touches.
         steps = max(1, math.ceil(n.width / (BRICK_SIZE / 2.0)))
         touched: list[Cell] = []
         for i in range(steps + 1):
             offset = -half + (i / steps) * n.width
-            cell = cell_of(n.x + px * offset, n.y + py * offset)
+            cell = cell_of(*n.point_at_offset(offset))
             touched.append(cell)
 
             if cell in self.arclen:
@@ -274,11 +331,7 @@ class BrickLayer:
                 continue
             self.obstacles.setdefault(cell, obstacle)
 
-        seen_edges = self._obstacle_edges_seen.setdefault(obstacle, set())
-        if edge_id not in seen_edges:
-            seen_edges.add(edge_id)
-            if len(seen_edges) >= obstacle.sections:
-                self._pending_manipulate.append(obstacle)
+        self._obstacle_staging.record_edge(obstacle, edge_id)
 
     def _run_pending_obstacle_manipulations(self) -> None:
         """Stage 3: give each obstacle instance whose full footprint is now
@@ -290,35 +343,32 @@ class BrickLayer:
         For a modifies_bricks obstacle, this is also the only place its
         cells' classified shapes ever reach self.shapes -- see the module
         docstring for why they're withheld until this point."""
-        still_pending = []
-        for obstacle in self._pending_manipulate:
+        for obstacle in self._obstacle_staging.drain_ready():
             cells = {cell for cell, o in self.obstacles.items() if o is obstacle}
             if not cells:
                 # Every cell of this obstacle was pruned before we ever got
                 # a chance to manipulate it (e.g. a very short-lived one
                 # right as the race starts) -- nothing left to do.
-                self._obstacle_edges_seen.pop(obstacle, None)
-                self._pending_obstacle_shapes.pop(obstacle, None)
+                self._obstacle_staging.discard(obstacle)
                 continue
 
             if obstacle.modifies_bricks:
-                pending_shapes = self._pending_obstacle_shapes.get(obstacle, {})
-                if not all(cell in pending_shapes for cell in cells):
-                    still_pending.append(obstacle)
+                held = self._obstacle_staging.held_shapes_if_complete(obstacle, cells)
+                if held is None:
+                    self._obstacle_staging.requeue(obstacle)
                     continue
                 # Commit every one of this obstacle's cells at once, then
                 # let it modify the now-final grid -- all in this same call,
                 # before place_bricks() ever runs again. Nothing belonging
                 # to this obstacle has been in self.shapes until this line.
-                self.shapes.update(pending_shapes)
-                self._pending_obstacle_shapes.pop(obstacle, None)
+                self.shapes.update(held)
+                self._obstacle_staging.clear_held_shapes(obstacle)
             elif not all(cell in self.shapes for cell in cells):
-                still_pending.append(obstacle)
+                self._obstacle_staging.requeue(obstacle)
                 continue
 
             obstacle.modify_bricks(cells, self)
-            self._obstacle_edges_seen.pop(obstacle, None)
-        self._pending_manipulate = still_pending
+            self._obstacle_staging.discard(obstacle)
 
     # -- public helpers for Obstacle.modify_bricks() --------------------------
 
@@ -334,17 +384,16 @@ class BrickLayer:
         an obstacle like gap.Gap can flood-fill outward and reach a
         neighboring cell that belongs to a not-yet-classified, unrelated
         edge), which is why this also has to purge _pending_classify and
-        any other obstacle's _pending_obstacle_shapes: leaving a stale entry
-        there would otherwise crash the next classify pass on a KeyError
-        (self.arclen[cell], already gone) or let a dead cell resurface via
-        another obstacle's eventual commit."""
+        any other obstacle's held shapes: leaving a stale entry there would
+        otherwise crash the next classify pass on a KeyError (self.arclen
+        [cell], already gone) or let a dead cell resurface via another
+        obstacle's eventual commit."""
         self.arclen.pop(cell, None)
         self.shapes.pop(cell, None)
         self.obstacles.pop(cell, None)
         if cell in self._pending_classify:
             self._pending_classify.remove(cell)
-        for pending_shapes in self._pending_obstacle_shapes.values():
-            pending_shapes.pop(cell, None)
+        self._obstacle_staging.purge_cell(cell)
 
     def set_ramp(self, cell: Cell) -> None:
         """Turn an already-placed, already-classified cell into a ramp
@@ -381,9 +430,8 @@ class BrickLayer:
             self.shapes.pop(cell, None)
             self.obstacles.pop(cell, None)
         self._pending_classify = [c for c in self._pending_classify if c not in gone]
-        for pending_shapes in self._pending_obstacle_shapes.values():
-            for cell in gone:
-                pending_shapes.pop(cell, None)
+        for cell in gone:
+            self._obstacle_staging.purge_cell(cell)
 
     def _forget_retired_branches(self, live_branch_ids: set[int]) -> None:
         # Without this, _last_placed_id would grow by one tiny entry per fork

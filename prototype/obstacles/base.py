@@ -10,10 +10,26 @@ only defines what an obstacle type *is*.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from brick_layer import BrickLayer, Cell
+    from collections.abc import Mapping
+
+    from brick_layer import BrickShape, Cell
+
+
+class BrickGrid(Protocol):
+    """Structural contract for what Obstacle.modify_bricks() may do to the
+    grid -- exactly the BrickLayer surface gap.py (the only obstacle
+    overriding modify_bricks so far) uses. A Protocol instead of importing
+    the concrete BrickLayer, so this module documents the boundary without
+    depending on brick_layer.py even for type checking."""
+
+    arclen: "Mapping[Cell, float]"
+
+    def remove_cell(self, cell: "Cell") -> None: ...
+    def set_ramp(self, cell: "Cell") -> None: ...
+    def shape_of(self, cell: "Cell") -> "BrickShape | None": ...
 
 
 class Obstacle:
@@ -46,7 +62,7 @@ class Obstacle:
     def __repr__(self) -> str:
         return f"{type(self).__name__}(sections={self.sections})"
 
-    def modify_bricks(self, cells: set[Cell], layer: BrickLayer) -> None:
+    def modify_bricks(self, cells: set[Cell], layer: BrickGrid) -> None:
         """Called once per obstacle instance, after every brick belonging to
         it has been placed *and* had its shape classified (see
         brick_layer.py's docstring on why that lag matters) but before

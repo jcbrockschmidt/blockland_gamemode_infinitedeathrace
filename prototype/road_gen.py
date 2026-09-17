@@ -61,8 +61,8 @@ STEP_LENGTH = 4.0          # target world-unit spacing between fine curve sample
 MIN_SAMPLES_PER_CHUNK = 4  # floor on samples per chunk, even for very short chunks
 
 # --- Generation window (drives the "infinite" behaviour) ---
-GENERATE_AHEAD = 500.0     # keep this much road generated in front of the leader
-TRAIL_BEHIND = 500.0       # delete road once it falls this far behind the leader
+GENERATE_AHEAD = 2000.0     # keep this much road generated in front of the leader
+TRAIL_BEHIND = 1000.0       # delete road once it falls this far behind the leader
 
 # --- Chunk placement (control-node spacing) ---
 CHUNK_LENGTH_MIN = 30.0
@@ -174,6 +174,21 @@ class Node:
     width: float
     edge_id: int  # id of the ControlNode at the far end of this sample's segment
     branch: int  # 0 = main path, >0 = a fork branch's id
+
+    def point_at_offset(self, offset: float) -> tuple[float, float]:
+        """A point offset laterally (perpendicular to heading) from this
+        node's centerline -- positive offset is to the left of travel. The
+        shared primitive behind both the road's edges (offset = +-width/2,
+        see left_right()) and marching across its width to rasterize it
+        (see brick_layer._place_node)."""
+        px, py = -math.sin(self.heading), math.cos(self.heading)
+        return (self.x + px * offset, self.y + py * offset)
+
+    def left_right(self) -> tuple[tuple[float, float], tuple[float, float]]:
+        """(left, right) edge points of the road at this node, at its
+        current width."""
+        half = self.width / 2.0
+        return self.point_at_offset(half), self.point_at_offset(-half)
 
 
 def _wrap_angle(angle: float) -> float:

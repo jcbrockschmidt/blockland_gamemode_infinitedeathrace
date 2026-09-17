@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .base import Obstacle
+from .base import BrickGrid, Obstacle
 
 if TYPE_CHECKING:
-    from brick_layer import BrickLayer, Cell
+    from brick_layer import Cell
 
 # Grid-y decreases going north (see road_gen.NORTH_HEADING) -- so a "run" of
 # 3 consecutive grid-y values is 3 bricks stacked north-south regardless of
@@ -27,7 +27,7 @@ class Gap(Obstacle):
     color = (200, 60, 60)
     modifies_bricks = True
 
-    def modify_bricks(self, cells: set[Cell], layer: BrickLayer) -> None:
+    def modify_bricks(self, cells: set[Cell], layer: BrickGrid) -> None:
         """Cut an actual gap into this obstacle's bricks, with a ramp on
         the south (near) side.
 
@@ -79,7 +79,7 @@ class Gap(Obstacle):
             layer.set_ramp(cell)
 
     @staticmethod
-    def _find_gap_row(cells: set[Cell], layer: BrickLayer):
+    def _find_gap_row(cells: set[Cell], layer: BrickGrid):
         """Return the grid-y of the middle brick of the first (lowest
         grid-x) run of _RUN_LENGTH consecutive, full, north-south-adjacent
         bricks found within `cells` -- or None if no such run exists."""
