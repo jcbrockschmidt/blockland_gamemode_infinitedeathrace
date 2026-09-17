@@ -1,2 +1,1 @@
-Infinite Deathrace.
-An infinitely-generating deathrace.
+An infinitely-generating deathrace!
