@@ -168,4 +168,4 @@ $MiniGame::EnableWand 0
 $MiniGame::EnableBuilding 0
 $MiniGame::EnablePainting 0
 
-$MiniGame::PlayerDataBlockName Standard Player
+$MiniGame::PlayerDataBlockName No-Jet Player
