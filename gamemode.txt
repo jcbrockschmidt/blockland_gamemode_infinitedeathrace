@@ -118,9 +118,11 @@ $EnvGuiServer::GroundColor 0 76 0 255
 // units tall (z 0..4). Thus, a water height of 2 hides the ground but stays
 // below the road surface. Anything that drops from the road or into a gap lands
 // in the water. scripts/gameplay/hazards.cs makes ANY liquid explode vehicles
-// and kill players immediately. Thus, you can change the look here (for
-// example, to Add-Ons/Water_Lava/lava.water) without a change in behavior. The
-// gamemode loader clamps WaterHeight to a minimum of 1.
+// and kill players immediately. Players who are not in the default minigame are
+// safe. Thus, you can change the look here (for example, to
+// Add-Ons/Water_Lava/lava.water) without a change in behavior for members. (The
+// base game lava damage still applies to non-members.) The gamemode loader
+// clamps WaterHeight to a minimum of 1.
 $EnvGuiServer::WaterFile Add-Ons/Water_Default/default.water
 $EnvGuiServer::WaterHeight 2
 $EnvGuiServer::WaterColor 0.733645 0.895449 1.000000 0.523364

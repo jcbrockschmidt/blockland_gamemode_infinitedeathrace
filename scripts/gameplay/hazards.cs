@@ -8,8 +8,13 @@
 //   - A vehicle that touches the liquid explodes immediately, and its riders
 //     die.
 //   - A player who touches the liquid dies immediately.
+// Exception: the liquid does not kill a player who is not in the default
+// minigame. A vehicle does not explode if it carries such a player and no
+// member. An empty vehicle always explodes. If a vehicle carries members and
+// non-members, it explodes and only the members die.
 // The handlers of the base game still run first (for lava, a slow lavaDamage).
-// This file kills before that damage becomes important.
+// This file kills before that damage becomes important. A non-member gets only
+// the damage of the base game. Thus, lava can still kill a non-member slowly.
 //
 // Suicide (/suicide, or the suicide key):
 //   - The DRIVER of a vehicle that works: the code destroys the vehicle
@@ -19,6 +24,33 @@
 //   - The driver of a destroyed vehicle, a passenger, or a player who is not in
 //     a vehicle: a normal suicide.
 //-----------------------------------------------------------------------------
+
+// Returns true if the liquid must not kill %player: the player has a client
+// that is not in the default minigame. A body with no client (a bot) is not
+// safe.
+// Do not use getMiniGameFromObject() here. If an object has no minigame, that
+// function returns $DefaultMiniGame.
+function IDRHazards::isSafe(%player)
+{
+	return isObject(%player.client) && !IDRVehicleSpawn::isMember(%player.client);
+}
+
+// Returns true if %vehicle carries at least one safe player and no member of
+// the default minigame.
+function IDRHazards::isVehicleSafe(%vehicle)
+{
+	%safe = false;
+	for (%i = 0; %i < %vehicle.getMountedObjectCount(); %i++)
+	{
+		%client = %vehicle.getMountedObject(%i).client;
+		if (!isObject(%client))
+			continue;
+		if (IDRVehicleSpawn::isMember(%client))
+			return false;
+		%safe = true;
+	}
+	return %safe;
+}
 
 // Kills a player immediately, also through spawn protection (as in SpeedKart).
 function IDRHazards::killPlayer(%player)
@@ -30,8 +62,8 @@ function IDRHazards::killPlayer(%player)
 	%player.damage(%player, %player.getPosition(), 10000, $DamageType::Default);
 }
 
-// Explodes a vehicle immediately and kills all of its riders. The final
-// explosion deletes the vehicle.
+// Explodes a vehicle immediately and kills all of its riders that are not safe.
+// The final explosion deletes the vehicle.
 function IDRHazards::explodeVehicle(%vehicle)
 {
 	// finalExplosion() unmounts every rider and deletes the vehicle. Thus,
@@ -52,7 +84,10 @@ function IDRHazards::explodeVehicle(%vehicle)
 	%vehicle.finalExplosion();
 
 	for (%i = 0; %i < %riders; %i++)
-		IDRHazards::killPlayer(%rider[%i]);
+	{
+		if (!IDRHazards::isSafe(%rider[%i]))
+			IDRHazards::killPlayer(%rider[%i]);
+	}
 }
 
 package IDRHazards
@@ -60,14 +95,15 @@ package IDRHazards
 	function VehicleData::onEnterLiquid(%data, %obj, %coverage, %type)
 	{
 		Parent::onEnterLiquid(%data, %obj, %coverage, %type);
-		if (isObject(%obj))
+		if (isObject(%obj) && !IDRHazards::isVehicleSafe(%obj))
 			IDRHazards::explodeVehicle(%obj);
 	}
 
 	function Armor::onEnterLiquid(%data, %obj, %coverage, %type)
 	{
 		Parent::onEnterLiquid(%data, %obj, %coverage, %type);
-		IDRHazards::killPlayer(%obj);
+		if (isObject(%obj) && !IDRHazards::isSafe(%obj))
+			IDRHazards::killPlayer(%obj);
 	}
 
 	function serverCmdSuicide(%client)
