@@ -122,8 +122,8 @@ $IDR::Obstacle::ColorID["Gap"] = 20;       // Soft sand, the same as the plain r
 $IDR::Obstacle::ModifiesBricks["Gap"] = 1;
 
 $IDR::Obstacle::Chance["Holes"] = 0.04;
-$IDR::Obstacle::MinSections["Holes"] = 1;
-$IDR::Obstacle::MaxSections["Holes"] = 5;
+$IDR::Obstacle::MinSections["Holes"] = 3;
+$IDR::Obstacle::MaxSections["Holes"] = 10;
 $IDR::Obstacle::ColorID["Holes"] = 20;     // Soft sand, the same as the plain road
 $IDR::Obstacle::ModifiesBricks["Holes"] = 1;
 // PerSection = 1: the code holds the cells of a Holes instance until all of its
