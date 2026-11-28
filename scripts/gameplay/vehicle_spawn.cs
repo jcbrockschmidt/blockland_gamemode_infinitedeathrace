@@ -198,6 +198,24 @@ function IDRVehicleSpawn::headingRotation(%heading)
 	return "0 0 1" SPC IDRMath::wrapAngle($piOver2 - %heading);
 }
 
+// A random opaque color from the server's paint colorset, as "r g b a".
+// Unused colorset slots have alpha 0, so the alpha test also skips them.
+function IDRVehicleSpawn::randomColor()
+{
+	%count = 0;
+	for (%id = 0; %id < 64; %id++)
+	{
+		%color = getColorIDTable(%id);
+		if (getWord(%color, 3) < 1)
+			continue;
+		%opaque[%count] = %color;
+		%count++;
+	}
+	if (%count == 0)
+		return "1 1 1 1";
+	return %opaque[getRandom(0, %count - 1)];
+}
+
 // Deletes %client's previous spawned vehicle if nobody else is in it.
 function IDRVehicleSpawn::releaseOldVehicle(%client)
 {
@@ -262,6 +280,10 @@ function IDRVehicleSpawn::spawnClient(%client)
 	MissionCleanup.add(%vehicle);
 	$IDR::Vehicles.add(%vehicle);
 
+	// Same calls as fxDTSBrick::colorVehicle in the base game.
+	%vehicle.color = IDRVehicleSpawn::randomColor();
+	%vehicle.setNodeColor("ALL", %vehicle.color);
+
 	%vehicle.setTransform(%pos SPC %rot);
 	%vehicle.setVelocity("0 0 0");
 	%vehicle.idrOwner = %client;
@@ -279,7 +301,7 @@ function IDRVehicleSpawn::spawnClient(%client)
 	%player.setVelocity("0 0 0");
 	%vehicle.mountObject(%player, 0);
 
-	echo("Infinite Deathrace: spawned" SPC %client.getPlayerName() SPC "in" SPC %dataBlock SPC %vehicle SPC "at" SPC %pos SPC "rot" SPC %rot SPC "-- mounted=" @ (%player.getObjectMount() == %vehicle) SPC "vehicles=" @ $IDR::Vehicles.getCount());
+	echo("Infinite Deathrace: spawned" SPC %client.getPlayerName() SPC "in" SPC %dataBlock SPC %vehicle SPC "at" SPC %pos SPC "rot" SPC %rot SPC "-- mounted=" @ (%player.getObjectMount() == %vehicle) SPC "color=" @ %vehicle.color SPC "vehicles=" @ $IDR::Vehicles.getCount());
 	return %vehicle;
 }
 
