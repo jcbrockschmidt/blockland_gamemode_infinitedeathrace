@@ -362,15 +362,17 @@ $IDR::Spawn::SearchNodes = 6;
 // gives ~1 degree of noise at |coordinates| in the hundreds. A value of 0.01
 // (~0.5 units) keeps the noise near 0.1 degree, with no visible curve bias.
 $IDR::Spawn::TangentStep = 0.01;
+// The projectile of the spawn effect around a new player or bot vehicle
+// (IDRVehicleSpawn::spawnEffect). spawnProjectile is the effect of a vehicle
+// spawn brick in the base game. "" turns the effect off.
+$IDR::Spawn::EffectProjectile = "spawnProjectile";
+// The size of the spawn effect. 1.0 is the size of the base game effect.
+$IDR::Spawn::EffectScale = 2.5;
 // The public owner of vehicles that no player owns (bot jeeps): one hidden brick
 // in BrickGroup_888888, the same public owner as the road bricks (see
 // IDRVehicleSpawn::publicOwnerBrick). It is not planted, and it does not render,
 // collide or take raycasts. Thus, its datablock and position have no effect on
 // the game.
-// The projectile of the spawn effect around a new player or bot vehicle
-// (IDRVehicleSpawn::spawnEffect). spawnProjectile is the effect of a vehicle
-// spawn brick in the base game. "" turns the effect off.
-$IDR::Spawn::EffectProjectile = "spawnProjectile";
 $IDR::Spawn::PublicOwnerDatablock = "brick1x1fData";   // "1x1F" plate
 $IDR::Spawn::PublicOwnerPosition = "0 0 -50";
 
@@ -398,6 +400,12 @@ $IDR::Bot::SpawnSpread = 60.0;
 // SpawnAhead + SpawnSpread, else a new bot can be deleted immediately
 // (IDRBots::init writes an error if it is not).
 $IDR::Bot::DespawnAhead = 500.0;
+// The health of a new bot jeep, as a fraction (0 to 1) of the full health of
+// the vehicle datablock.
+$IDR::Bot::VehicleHealthFraction = 0.2;
+// How long the jeep of a dead bot stays, in milliseconds, if no player gets in
+// it. It does not count toward $IDR::Bot::Count.
+$IDR::Bot::VehicleLingerMS = 10000;
 // The minimum time between two bot spawns, in milliseconds. Thus, bots do not
 // all spawn at the same time.
 $IDR::Bot::SpawnStaggerMS = 3000;

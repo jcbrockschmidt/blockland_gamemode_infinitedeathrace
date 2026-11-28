@@ -304,8 +304,12 @@ function IDRVehicleSpawn::spawnEffect(%vehicle)
 		sourceObject = %vehicle;
 		sourceSlot = 0;
 	};
-	if (isObject(%p))
-		MissionCleanup.add(%p);
+	if (!isObject(%p))
+		return;
+	// The explosion of the projectile takes the scale of the projectile.
+	%scale = $IDR::Spawn::EffectScale;
+	%p.setScale(%scale SPC %scale SPC %scale);
+	MissionCleanup.add(%p);
 }
 
 // Deletes the previous spawned vehicle of %client, if no other player is in it.
