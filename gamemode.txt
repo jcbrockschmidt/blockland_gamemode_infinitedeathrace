@@ -169,3 +169,6 @@ $MiniGame::EnableBuilding 0
 $MiniGame::EnablePainting 0
 
 $MiniGame::PlayerDataBlockName No-Jet Player
+
+// Start equipment: slot 0 of 5. The value is the UI name of the item.
+$MiniGame::StartEquipName0 Guns Akimbo
