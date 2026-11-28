@@ -39,7 +39,8 @@
 // the moment of the destruction. The update loop does it for every other way to
 // lose the jeep (the jeep is deleted, or the bot is not in its seat). The bot
 // takes no damage until the jeep exploded, never gets into a vehicle again, and
-// still dies in water.
+// still dies in water. A vehicle can run over and kill a bot on foot, the same
+// as a player.
 //
 // A bot is removed (and later replaced) when it dies or is more than
 // $IDR::Bot::DespawnAhead ahead of the leader (no player moves forward). There is intentionally no rule for a bot that is far
@@ -251,10 +252,6 @@ function IDRBots::bail(%bot)
 	// Control its own body again, not the jeep.
 	%bot.setControlObject(%bot);
 	%bot.playThread(0, "root");
-	// The base game lets a body mount a vehicle that it touches only when
-	// MinMountTime passed since lastMountTime. A time far in the future stops
-	// the bot from getting into any vehicle again.
-	%bot.lastMountTime = getSimTime() + 100000000;
 
 	%bot.setMoveSpeed($IDR::Bot::FootMoveSpeed);
 	// A new move command, now for the body. A waiting bot gets one at its next
@@ -573,15 +570,34 @@ function IDRBots::spawn()
 // Hook
 //-----------------------------------------------------------------------------
 
-// Makes a bot hop out at the moment its jeep is destroyed, before the first
-// explosion of the jeep does damage.
 package IDRBotsPackage
 {
+	// Makes a bot hop out at the moment its jeep is destroyed, before the first
+	// explosion of the jeep does damage.
 	function WheeledVehicleData::Damage(%this, %obj, %sourceObject, %position, %damage, %damageType)
 	{
 		Parent::Damage(%this, %obj, %sourceObject, %position, %damage, %damageType);
 		if (isObject(%obj) && isObject(%obj.idrBot) && %obj.getDamageState() !$= "Enabled")
 			IDRBots::bail(%obj.idrBot);
+	}
+
+	// A bot on foot never gets into a vehicle, but a vehicle can run it over.
+	// The base game seats a body only if the vehicle datablock is rideAble. If
+	// it is not, the base code goes directly to its run-over damage. Thus,
+	// turn rideAble off for this one collision. Do NOT use lastMountTime to
+	// stop the mount: while MinMountTime has not passed since that time, the
+	// base code also skips the run-over damage.
+	function WheeledVehicleData::onCollision(%this, %obj, %col, %vec, %speed)
+	{
+		if (!%col.idrOnFoot)
+		{
+			Parent::onCollision(%this, %obj, %col, %vec, %speed);
+			return;
+		}
+		%rideAble = %this.rideAble;
+		%this.rideAble = 0;
+		Parent::onCollision(%this, %obj, %col, %vec, %speed);
+		%this.rideAble = %rideAble;
 	}
 };
 activatePackage(IDRBotsPackage);
