@@ -1,0 +1,40 @@
+//-----------------------------------------------------------------------------
+// Infinite Deathrace -- Stage 2 (road generation).
+//
+// Thin loader only. Every real file lives under scripts/, split by concern:
+//
+//   scripts/road_generation/path/*        -- stage 1: the road's centerline
+//   scripts/road_generation/obstacles/*   -- stage 2: where obstacles go
+//   scripts/road_generation/bricks/*      -- stage 3+4: brick grid + spawn
+//   scripts/road_generation/generation_loop.cs -- orchestrator wiring 1-4
+//   scripts/debug/debug_harness.cs        -- TEMPORARY Stage 2 test harness
+//   scripts/hooks.cs                      -- fires the pipeline on map load
+//
+// Load order matters: config before everything; util/math before anything
+// that does trig; path before obstacles (obstacles reference IDRControlNode);
+// brick_spawner before brick_grid (brick_grid calls into the spawner);
+// generation_loop after all four stages (it wires them together); hooks.cs
+// last, since it's what actually fires the whole pipeline.
+//-----------------------------------------------------------------------------
+
+forceRequiredAddOn("Brick_ModTer_BasicPack");
+
+exec("./scripts/config.cs");
+exec("./scripts/util/math.cs");
+
+exec("./scripts/road_generation/path/control_node.cs");
+exec("./scripts/road_generation/path/chain.cs");
+exec("./scripts/road_generation/path/path_generator.cs");
+
+exec("./scripts/road_generation/obstacles/obstacle_base.cs");
+exec("./scripts/road_generation/obstacles/obstacle_gap.cs");
+exec("./scripts/road_generation/obstacles/obstacle_generator.cs");
+
+exec("./scripts/road_generation/bricks/brick_spawner.cs");
+exec("./scripts/road_generation/bricks/brick_grid.cs");
+
+exec("./scripts/road_generation/generation_loop.cs");
+
+exec("./scripts/debug/debug_harness.cs");
+
+exec("./scripts/hooks.cs");

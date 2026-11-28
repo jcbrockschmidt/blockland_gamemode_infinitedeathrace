@@ -105,6 +105,13 @@ CLASSIFY_LAG_ARCLEN = CHUNK_LENGTH_MAX + BRICK_SIZE
 # top of that.
 CONTROL_NODE_PLACEMENT_LOOKBACK = 4
 
+# After a merging branch retires, how much further main's *placed* road must
+# advance before the last of the shape decisions held for that merge are
+# released. Main bends sharply through the merge node, so its road just past
+# the node can touch its own approach later than CLASSIFY_LAG_ARCLEN allows
+# for. See BrickLayer._merge_hold_from.
+MERGE_HOLD_PAST_MERGE = CLASSIFY_LAG_ARCLEN
+
 Cell = tuple[int, int]
 BrickShape = str  # 'square', 'ramp', or 'corner_cut_tl' / '_tr' / '_bl' / '_br'
 
@@ -211,8 +218,23 @@ class BrickLayer:
         self._obstacle_staging = _ObstacleStaging()
 
         self._max_placed_arclen = 0.0
+        # branch_id -> highest arclen of a sample placed so far (that chain's
+        # own placement front; arclens of different chains don't line up).
+        self._placed_front: dict[int, float] = {}
+        # The one merge hold (see _open_merge_hold / _merge_hold_from). Holds
+        # never overlap: a new fork needs FORK_COOLDOWN_CHUNKS plus
+        # FORK_MIN_CHUNKS_BEFORE_REJOIN of main road before it can merge,
+        # far more than the MERGE_HOLD_PAST_MERGE a hold outlives its
+        # branch's retirement by.
+        self._merge_hold_branch: Optional[int] = None   # branch id, None = no hold
+        self._merge_hold_start = 0.0                    # lowest held arclen while converging
+        self._merge_hold_retire_front: Optional[float] = None  # main's placed front at retirement
 
     def update(self, gen: RoadGenerator, obstacle_gen: ObstacleGenerator, leader_arclen: float) -> None:
+        # Before this tick's samples are placed, so a new hold starts from
+        # what was placed *before* the rejoin was decided.
+        self._open_merge_hold(gen)
+
         live_branch_ids = set()
         control_nodes_by_branch = dict(gen.iter_control_nodes())
 
@@ -252,6 +274,8 @@ class BrickLayer:
             if not new_samples:
                 continue
             self._last_placed_id[branch_id] = new_samples[-1].id
+            self._placed_front[branch_id] = max(self._placed_front.get(branch_id, 0.0),
+                                                max(n.arclen for n in new_samples))
             # A retired branch's final samples come from finalize_sampling(),
             # which (unlike normal sampling) doesn't wait a chunk for tangent
             # context -- it grabs the merge-point segment immediately, so its
@@ -267,9 +291,15 @@ class BrickLayer:
                 touched_cells = self._place_node(n, advances_frontier)
                 self._tag_obstacle_cells(touched_cells, branch_id, n.edge_id, obstacle_gen)
 
+        # Held for a merge: see _merge_hold_from. Checked after placement,
+        # so a branch that retired this tick has its tail placed before its
+        # hold can be released.
+        merge_hold = self._merge_hold_from(gen)
+
         still_pending = []
         for cell in self._pending_classify:
-            if self._max_placed_arclen - self.arclen[cell] >= CLASSIFY_LAG_ARCLEN:
+            held_for_merge = merge_hold is not None and self.arclen[cell] >= merge_hold
+            if not held_for_merge and self._max_placed_arclen - self.arclen[cell] >= CLASSIFY_LAG_ARCLEN:
                 shape = self._classify(cell)
                 obstacle = self.obstacles.get(cell)
                 if obstacle is not None and obstacle.modifies_bricks:
@@ -286,6 +316,55 @@ class BrickLayer:
 
         self._prune(leader_arclen)
         self._forget_retired_branches(live_branch_ids)
+
+    def _open_merge_hold(self, gen: RoadGenerator) -> None:
+        """Start holding shape decisions for a fork that has just started
+        to merge back into main (see RoadGenerator.merging_branch_id).
+
+        The hold starts at the lower of main's and the branch's *placed*
+        fronts at that moment -- not their control-node fronts: each chain
+        places bricks several control nodes behind its front, and the
+        branch's unplaced stretch can lie right next to main road that is
+        already placed. Anything from there on can still gain a neighbor
+        once the two chains close in and the branch's tail is placed."""
+        branch_id = gen.merging_branch_id()
+        if branch_id is None or branch_id == self._merge_hold_branch:
+            return
+        main_front = self._placed_front.get(0, 0.0)
+        self._merge_hold_branch = branch_id
+        self._merge_hold_start = min(main_front, self._placed_front.get(branch_id, main_front))
+        self._merge_hold_retire_front = None
+
+    def _merge_hold_from(self, gen: RoadGenerator) -> Optional[float]:
+        """The lowest arclen currently held for a merge, or None.
+
+        No cell at or past the returned arclen gets a shape yet. Deciding
+        early is what left corner pieces stranded in the middle of merged
+        road, with the other chain filling in around them afterwards. A hold
+        has two phases:
+
+          1. While the branch is converging: hold everything from where the
+             hold started (see _open_merge_hold). The branch's last segment
+             is only placed once it retires.
+          2. After it retires (its tail is placed by then): hold only main's
+             road from CLASSIFY_LAG_ARCLEN behind its placed front at that
+             moment, until that front has moved MERGE_HOLD_PAST_MERGE further.
+             Main bends sharply through the merge node, so its road just past
+             the node can touch its own approach later than
+             CLASSIFY_LAG_ARCLEN allows for. Releasing everything else at
+             retirement keeps held road from falling behind the leader.
+        """
+        if self._merge_hold_branch is None:
+            return None
+        if gen.merging_branch_id() == self._merge_hold_branch:
+            return self._merge_hold_start
+        main_front = self._placed_front.get(0, 0.0)
+        if self._merge_hold_retire_front is None:
+            self._merge_hold_retire_front = main_front
+        if main_front >= self._merge_hold_retire_front + MERGE_HOLD_PAST_MERGE:
+            self._merge_hold_branch = None
+            return None
+        return max(self._merge_hold_start, self._merge_hold_retire_front - CLASSIFY_LAG_ARCLEN)
 
     def _place_node(self, n: Node, advances_frontier: bool) -> list[Cell]:
         """Stage 1: place bricks for the base road, from geometry alone."""
@@ -439,3 +518,4 @@ class BrickLayer:
         for branch_id in list(self._last_placed_id.keys()):
             if branch_id not in live_branch_ids:
                 del self._last_placed_id[branch_id]
+                self._placed_front.pop(branch_id, None)

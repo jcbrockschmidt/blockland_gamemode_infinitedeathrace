@@ -610,6 +610,16 @@ class RoadGenerator:
                 return branch.retired
         return True  # not found at all -- already fully drained and gone
 
+    def merging_branch_id(self) -> Optional[int]:
+        """The branch currently merging back into main -- from the rejoin
+        decision until it retires -- else None.
+
+        Until it retires, the merged stretch is not final: the branch's last
+        segment is only sampled at retirement, and both chains bend sharply
+        into the shared node. brick_layer.py uses this to hold back shape
+        decisions there (see BrickLayer._merge_hold_from)."""
+        return self.fork_branch.branch_id if self.fork_state == 'converging' and self.fork_branch else None
+
     def stats(self) -> dict:
         return {
             'main_nodes': len(self.main.samples),
