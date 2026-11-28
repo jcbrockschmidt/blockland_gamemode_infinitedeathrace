@@ -1,20 +1,21 @@
 //-----------------------------------------------------------------------------
-// IDRPathGenerator -- owns the main chain, at most one active fork branch,
-// and control-node id lifecycle. Direct port of prototype/road_gen.py's
-// RoadGenerator class.
+// IDRPathGenerator: owns the main chain, one active fork branch at most, and
+// the life cycle of control node ids. A direct port of the RoadGenerator class
+// in prototype/road_gen.py.
 //
-// Implemented as a singleton module (plain $IDR::Road::* globals, namespace
-// functions with no %this) rather than a ScriptObject instance, since there
-// is exactly one of these per server session -- see the Stage 2 plan.
+// This is a singleton module (plain $IDR::Road::* globals and namespace
+// functions with no %this), not a ScriptObject instance. The reason: each
+// server session has exactly one (see the Stage 2 plan).
 //
-// chain.cs calls IDRPipeline::onNewEdge/onNewSample directly by literal
-// name (see chain.cs's header comment on why the earlier dynamically-
-// dispatched hook design was abandoned) -- this file has no part in that.
-// $IDR::Road::Branches remains a plain SimSet: every use of it here is
-// either a full linear scan (search by branchId) or a backward "keep or
-// discard" removal pass, both safe regardless of SimSet's actual removal
-// ordering semantics -- unlike chain.cs's node/placed/heading windows,
-// nothing here needs "index 0 = oldest" positional semantics.
+// chain.cs calls IDRPipeline::onNewEdge/onNewSample directly by their literal
+// names. This file has no part in that. For why the earlier design with dynamic
+// hook dispatch was removed, see the header comment in chain.cs.
+//
+// $IDR::Road::Branches stays a plain SimSet. Each use of it here is a full
+// linear scan (search by branchId) or a removal pass in reverse that keeps or
+// discards each entry. Both are safe for any removal order of a SimSet. Unlike
+// the node, placed, and heading windows in chain.cs, nothing here needs
+// "index 0 = oldest" positions.
 //-----------------------------------------------------------------------------
 
 function IDRPathGenerator::allocControlId()
@@ -33,11 +34,10 @@ function IDRPathGenerator::init()
 	$IDR::Road::Main = IDRChain(0);
 	%startWidth = ($IDR::MinWidth + $IDR::MaxWidth) / 2.0;
 
-	// A synthetic point behind the true start, seeded directly into the
-	// tangent-context window (bypassing extendChunk) purely for spline
-	// tangent context -- like the prototype, this is deliberately NEVER
-	// added to the placed-node window, so it's never visible to obstacle
-	// consideration or brick placement.
+	// A synthetic point behind the true start. It goes directly into the
+	// tangent window (without extendChunk), only to give the spline a tangent.
+	// As in the prototype, it is intentionally NEVER added to the window of
+	// placed nodes. Thus, obstacle selection and brick placement never see it.
 	%prior = IDRControlNode(IDRPathGenerator::allocControlId(), -$IDR::StepLength, 0.0, %startWidth, -$IDR::StepLength, 0);
 	%start = IDRControlNode(IDRPathGenerator::allocControlId(), 0.0, 0.0, %startWidth, 0.0, 0);
 	$IDR::Road::Main.seedNode(%prior);
@@ -56,14 +56,14 @@ function IDRPathGenerator::init()
 	echo("Infinite Deathrace: IDRPathGenerator::init() done. frontArclen=" @ IDRPathGenerator::frontArclen() SPC "placedNodes=" @ $IDR::Road::Main.placedCount());
 }
 
-// Generate an initial window immediately at startup, so the very first
-// track segment exists as soon as the pipeline is triggered -- see
-// hooks.cs. Capped so any stall in the generation loop becomes a
-// diagnosable console error instead of a silent, indefinite freeze -- a
-// real such stall is currently being debugged (2026-09-16), so this cap is
-// TEMPORARILY lowered to 200 (from a normal-operation value of ~40 needed
-// to reach GenerateAhead) for fast iteration; restore to a generous
-// production value (e.g. 10000) once fixed.
+// Makes an initial window of road immediately at startup, so that the very
+// first track segment exists as soon as the pipeline starts (see hooks.cs). A
+// tick limit changes a stall in the generation loop into a console error that
+// you can diagnose, not a silent freeze with no end. A real stall of this type
+// is under investigation (2026-09-16). Thus, the limit is TEMPORARILY lowered
+// to 200 (from a normal-operation value of ~40 needed to reach GenerateAhead),
+// for fast iteration. After the fix, set a large production value again (for
+// example, 10000).
 function IDRPathGenerator::seedStart()
 {
 	%guard = 0;
@@ -79,9 +79,9 @@ function IDRPathGenerator::seedStart()
 	}
 }
 
-// Mirrors Python's samples[-1].arclen without retaining a samples list --
-// see chain.cs's lastSampleArclen field. Guards against being called before
-// IDRPathGenerator::init() has run -- returns 0 rather than a script error.
+// Mirrors samples[-1].arclen in Python, but keeps no sample list (see the
+// lastSampleArclen field in chain.cs). If a caller uses it before
+// IDRPathGenerator::init() runs, it returns 0 and no script error occurs.
 function IDRPathGenerator::frontArclen()
 {
 	if (!isObject($IDR::Road::Main))
@@ -93,9 +93,9 @@ function IDRPathGenerator::frontArclen()
 // Public API
 //-----------------------------------------------------------------------------
 
-// Run %iterations generator iterations. Each iteration extends every live
-// chain by one chunk and is one track section: every control node it makes
-// gets .sectionId = that iteration's number (see tick()). Checkpoints
+// Runs %iterations generator iterations. Each iteration extends every live
+// chain by one chunk and is one track section. tick() gives every new control
+// node a .sectionId equal to the number of the iteration. Checkpoints
 // (scripts/progress/checkpoints.cs) decide when to call this.
 function IDRPathGenerator::advance(%iterations)
 {
@@ -108,14 +108,14 @@ function IDRPathGenerator::advance(%iterations)
 		IDRPathGenerator::tick();
 }
 
-// The number of the last generator iteration (= the newest section id).
+// Returns the number of the last generator iteration (= the newest section id).
 function IDRPathGenerator::iteration()
 {
 	return $IDR::Road::Iteration;
 }
 
-// The chain object for a branch id (0 = main), or 0 if that branch no longer
-// exists (fully drained and gone).
+// Returns the chain object for a branch id (0 = main), or 0 if that branch no
+// longer exists (fully drained and deleted).
 function IDRPathGenerator::getChain(%branchId)
 {
 	if (%branchId == 0)
@@ -129,10 +129,10 @@ function IDRPathGenerator::getChain(%branchId)
 	return 0;
 }
 
-// True once a branch has merged back into main and stopped extending -- its
-// placed-node window is frozen from then on (nothing more will ever be
-// appended), which matters to brick_grid.cs, which otherwise assumes "more
-// is still coming."
+// Returns true after a branch merges into main and stops its extension. From
+// then on, its window of placed nodes does not change (nothing more is added).
+// This is important to brick_grid.cs, which otherwise assumes that more data
+// will come.
 function IDRPathGenerator::isBranchRetired(%branchId)
 {
 	if (%branchId == 0)
@@ -143,15 +143,15 @@ function IDRPathGenerator::isBranchRetired(%branchId)
 		if (%branch.branchId == %branchId)
 			return %branch.retired;
 	}
-	return true;  // not found at all -- already fully drained and gone
+	return true;  // not found: already fully drained and deleted
 }
 
-// The branchId of the fork currently merging back into main -- from the
-// rejoin decision until it retires -- or "" when none is. Until it retires
-// the merged stretch is not final: the branch's last segment is only sampled
-// at retirement, and both chains bend sharply into the shared node.
-// brick_grid.cs uses this to hold back shape decisions there (see
-// BrickGrid::mergeHoldFrom). Port of road_gen.py's merging_branch_id().
+// Returns the branchId of the fork that merges into main now, or "" if there is
+// none. A fork counts from the rejoin decision until its branch retires. Until
+// then, the merged part of the road is not final. The code samples the last
+// segment of the branch only at retirement, and both chains bend sharply into
+// the shared node. brick_grid.cs uses this to delay shape decisions there (see
+// BrickGrid::mergeHoldFrom). A port of merging_branch_id() in road_gen.py.
 function IDRPathGenerator::mergingBranchId()
 {
 	if ($IDR::Road::ForkState $= "converging" && isObject($IDR::Road::ForkBranch))
@@ -159,10 +159,10 @@ function IDRPathGenerator::mergingBranchId()
 	return "";
 }
 
-// The main chain's control node at the middle of its currently active
-// window -- used by /dtele. Branches are deliberately excluded: the main
-// chain is what a player would consider "the track." Returns 0 if the main
-// chain has no placed nodes yet.
+// Returns the control node at the middle of the active window of the main
+// chain, for /dtele. This intentionally excludes branches, because a player
+// considers the main chain to be "the track." Returns 0 if the main chain has
+// no placed nodes yet.
 function IDRPathGenerator::midControlNode()
 {
 	if (!isObject($IDR::Road::Main))
@@ -183,9 +183,9 @@ function IDRPathGenerator::tick()
 	IDRPathGenerator::maybeStartFork();
 	IDRPathGenerator::maybeStartRejoin();
 
-	// Edges created while a fork is in progress never allow obstacles (see
-	// ControlNode.obstaclesAllowed) -- keeps them off the more complex
-	// branching/rejoining geometry entirely.
+	// Edges that are made during a fork never allow obstacles (see
+	// ControlNode.obstaclesAllowed). This keeps obstacles fully off the more
+	// complex geometry of the fork and the rejoin.
 	%obstaclesAllowed = ($IDR::Road::ForkState $= "none");
 
 	%main = $IDR::Road::Main;
@@ -221,12 +221,12 @@ function IDRPathGenerator::maybeStartFork()
 	%branch = IDRChain($IDR::Road::NextBranchId);
 	$IDR::Road::NextBranchId++;
 
-	// Share the main chain's last control node directly -- the branch
-	// starts at the exact same point (no offset jump), heading matched to
-	// main's, with its first chunk then free to kink away abruptly (see
-	// extendFreely's isForkKickoff case). Deliberately seeded with only
-	// ONE node -- see prototype/road_gen.py's comment on why seeding with
-	// two would defeat the intended abrupt-entry tangent flattening.
+	// Share the last control node of the main chain directly. The branch starts
+	// at exactly the same point (no offset jump), with the same heading as
+	// main. Its first chunk can then turn away sharply (see the isForkKickoff
+	// case in extendFreely). The branch intentionally gets only ONE seed node.
+	// For why two seed nodes would defeat the intended flat tangent at the
+	// abrupt entry, see the comment in prototype/road_gen.py.
 	%lastMainNode = %main.nodeAt(%main.nodeCount() - 1);
 	%branch.seedNode(%lastMainNode);
 	%branch.heading = %main.heading;
@@ -261,13 +261,13 @@ function IDRPathGenerator::maybeStartRejoin()
 	%targetX = %midX + mCos(%heading) * %approachLen;
 	%targetY = %midY + mSin(%heading) * %approachLen;
 	%targetWidth = (%mainFront.width + %branchFront.width) / 2.0;
-	// (target arclen intentionally not tracked -- see extendToTarget()'s
-	// comment: nothing ever reads it off the shared target, only off each
-	// chain's own freshly-computed arrival node.)
+	// (The code intentionally does not track a target arclen. See the comment
+	// in extendToTarget(): nothing ever reads it from the shared target, only
+	// from the arrival node that each chain calculates.)
 
-	// How many chunks each chain spends closing in on the shared target is
-	// NOT fixed at RejoinApproachChunks -- it's however many that chain
-	// needs so no single chunk turns more sharply than MaxChunkTurn.
+	// The number of chunks that each chain uses to reach the shared target is
+	// NOT fixed at RejoinApproachChunks. Each chain uses as many chunks as it
+	// needs, so that no chunk turns more sharply than MaxChunkTurn.
 	%main.hasTarget = 1;
 	%main.targetNodeId = %targetId;
 	%main.targetX = %targetX;
@@ -301,7 +301,7 @@ function IDRPathGenerator::checkForkArrival()
 	%main = $IDR::Road::Main;
 	%branch = $IDR::Road::ForkBranch;
 	if (%main.hasTarget || %branch.hasTarget)
-		return;  // still en route
+		return;  // not yet at the target
 
 	%branch.finalizeSampling();
 	%branch.retired = 1;
@@ -315,17 +315,17 @@ function IDRPathGenerator::prune(%leaderArclen)
 	%cutoff = %leaderArclen - $IDR::TrailBehind;
 	$IDR::Road::Main.prune(%cutoff);
 
-	// Iterate backwards so removing an entry never shifts the index of one
-	// not yet visited.
+	// Iterate in reverse, so that the removal of an entry never moves the index
+	// of an entry that the loop did not visit yet.
 	for (%i = $IDR::Road::Branches.getCount() - 1; %i >= 0; %i--)
 	{
 		%branch = $IDR::Road::Branches.getObject(%i);
 		%branch.prune(%cutoff);
 		if (%branch.retired && %branch.placedCount() == 0)
 		{
-			// Fully drained -- drop and delete it. Without this, branch
-			// bookkeeping would grow by one small entry per fork ever
-			// created over the life of an "infinite" race.
+			// The branch is fully drained: remove and delete it. Without this,
+			// branch records would grow by one small entry for each fork during
+			// an "infinite" race.
 			$IDR::Road::Branches.remove(%branch);
 			%branch.delete();
 		}

@@ -1,11 +1,11 @@
 """
 Base class for track obstacles.
 
-An obstacle occupies a contiguous run of control-node edges along one
-chain (main or a branch) -- how many edges is chosen once, per instance,
-from [min_sections, max_sections]. See obstacle_gen.py (stage 2 of road
-generation) for how instances actually get placed onto edges; this module
-only defines what an obstacle type *is*.
+An obstacle occupies a contiguous run of control node edges on one chain (main
+or a branch). The number of edges is selected once for each instance, from
+[min_sections, max_sections]. See obstacle_gen.py (stage 2 of road generation)
+for how instances are placed onto edges. This module only defines what an
+obstacle type *is*.
 """
 
 from __future__ import annotations
@@ -19,11 +19,12 @@ if TYPE_CHECKING:
 
 
 class BrickGrid(Protocol):
-    """Structural contract for what Obstacle.modify_bricks() may do to the
-    grid -- exactly the BrickLayer surface gap.py (the only obstacle
-    overriding modify_bricks so far) uses. A Protocol instead of importing
-    the concrete BrickLayer, so this module documents the boundary without
-    depending on brick_layer.py even for type checking."""
+    """Structural contract for what Obstacle.modify_bricks() can do to the
+    grid. It is exactly the part of the BrickLayer interface that gap.py uses.
+    gap.py is the only obstacle that overrides modify_bricks so far. This is a
+    Protocol, and not an import of the concrete BrickLayer. Thus, this module
+    documents the boundary and does not depend on brick_layer.py, even for type
+    checks."""
 
     arclen: "Mapping[Cell, float]"
 
@@ -37,23 +38,23 @@ class Obstacle:
     min_sections: int = 1
     max_sections: int = 1
 
-    # Probability, per eligible edge, that this obstacle starts there. Rolled
-    # by obstacle_gen.py against a single dice throw shared by all obstacle
-    # types, so these should sum to comfortably less than 1.
+    # Probability, for each eligible edge, that this obstacle starts there.
+    # obstacle_gen.py compares it with one random roll that all obstacle types
+    # share, so the sum of the chances must be well below 1.
     chance: float = 0.0
 
-    # Placeholder look for this obstacle type -- see the module docstring in
-    # visualize.py for how it's drawn.
+    # Placeholder look for this obstacle type (see the module docstring in
+    # visualize.py for how it is drawn).
     color: tuple[int, int, int] = (255, 255, 255)
 
-    # True for an obstacle type that overrides modify_bricks() to actually
-    # change the grid (delete cells, reshape one, ...). brick_layer.py uses
-    # this to decide whether it needs to hold this instance's cells back
-    # from self.shapes (and thus from ever being rendered/placed) until the
-    # whole instance is classified and modify_bricks() has run -- see its
-    # docstring. Leave False (the default) for an obstacle that's purely a
-    # color/label; holding its cells back would only add needless latency
-    # before they're ever shown.
+    # True for an obstacle type that overrides modify_bricks() to really change
+    # the grid (delete cells, reshape one, and so on). brick_layer.py reads
+    # this flag. If it is True, brick_layer.py keeps the cells of the instance
+    # out of self.shapes, so that nothing renders or places them. It does this
+    # until the whole instance is classified and modify_bricks() is complete
+    # (see the docstring of brick_layer.py). Leave False (the default) for an
+    # obstacle that is only a color or label. A hold of its cells would only
+    # delay their first display, with no benefit.
     modifies_bricks: bool = False
 
     def __init__(self, sections: int):
@@ -63,18 +64,18 @@ class Obstacle:
         return f"{type(self).__name__}(sections={self.sections})"
 
     def modify_bricks(self, cells: set[Cell], layer: BrickGrid) -> None:
-        """Called once per obstacle instance, after every brick belonging to
-        it has been placed *and* had its shape classified (see
-        brick_layer.py's docstring on why that lag matters) but before
-        brick_placer.py places anything -- gives an obstacle type a chance
-        to alter the grid (delete cells, change a cell's shape, ...) before
-        it's ever drawn.
+        """Called once for each obstacle instance. At that time, every brick of
+        the instance is placed *and* has a classified shape, and
+        brick_placer.py did not place anything yet. The docstring of
+        brick_layer.py tells why that lag is important. The call lets an
+        obstacle type change the grid (delete cells, change the shape of a
+        cell, and so on) before it is ever drawn.
 
-        `cells` is the complete, final set of grid cells belonging to this
-        obstacle instance -- across every edge it spans. Mutate `layer`
-        through its public helpers (remove_cell, set_ramp, shape_of, ...);
-        don't reach into its private state.
+        `cells` is the complete, final set of grid cells of this obstacle
+        instance, across every edge that it spans. Change `layer` only through
+        its public helpers (remove_cell, set_ramp, shape_of, and so on). Do not
+        access its private state.
 
-        Default: no-op. Most obstacle types don't need this.
+        Default: does nothing. Most obstacle types do not need this.
         """
         return

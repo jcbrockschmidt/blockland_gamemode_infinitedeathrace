@@ -1,27 +1,29 @@
 """
-Real-time visualizer for the Infinite Deathrace road generation algorithm.
+Real-time visualizer for the road generation algorithm of Infinite Deathrace.
 
-Drives all four generation stages each frame:
-    1. road_gen.RoadGenerator   -- the road itself (control nodes, width, branches)
-    2. obstacle_gen.ObstacleGenerator -- which control-node edges host an obstacle
-    3. brick_layer.BrickLayer   -- the brick grid rasterized from the road, then
-       tagged with which cells belong to an obstacle (see its docstring)
-    4. brick_placer.place_bricks -- "places" (here: draws) the graded bricks,
-       coloring the ones brick_layer tagged as an obstacle
+It runs all four generation stages in each frame:
+    1. road_gen.RoadGenerator: the road itself (control nodes, width,
+       branches)
+    2. obstacle_gen.ObstacleGenerator: which control node edges have an
+       obstacle
+    3. brick_layer.BrickLayer: the brick grid, rasterized from the road, then
+       tagged to show which cells belong to an obstacle (see its docstring)
+    4. brick_placer.place_bricks: "places" (here: draws) the classified bricks,
+       and colors the ones that brick_layer tagged as an obstacle
 
-Obstacles are only visible in brick-grid view (B) -- see brick_placer.py.
+Obstacles are visible only in the brick grid view (B). See brick_placer.py.
 
 Run:
     pip install -r requirements.txt
     python visualize.py
 
 Controls:
-    Up/Down      speed up / slow down the simulated leader
-    +/-          zoom in / out
-    Space        pause / resume
-    B            toggle brick-grid view (see brick_layer.py)
-    D            toggle debug overlay (fine sample dots)
-    R            reseed / restart with a new random track
+    Up/Down      increase or decrease the speed of the simulated leader
+    +/-          zoom in or out
+    Space        pause or resume
+    B            show or hide the brick grid view (see brick_layer.py)
+    D            show or hide the debug overlay (fine sample dots)
+    R            reseed: restart with a new random track
     Esc / close  quit
 """
 

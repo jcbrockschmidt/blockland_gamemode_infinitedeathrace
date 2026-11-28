@@ -1,8 +1,9 @@
 //-----------------------------------------------------------------------------
-// Retired isolated test (wedge/ramp angleID orientation). Its answer now
-// lives in config.cs (WedgeAngleID/RampAngleID, measured 2026-11-27).
+// A retired isolated test (the direction of the wedge and ramp angleID). Its
+// result is now in config.cs (WedgeAngleID/RampAngleID, measured 2026-11-27).
 //
-// Kept as a comment-only stub on purpose -- do NOT delete this file:
-// Blockland re-attempts loading a once-exec'd add-on file on the next boot,
-// and a missing one flags the whole add-on as containing syntax errors.
+// This file is intentionally a stub with only comments. Do NOT delete it. After
+// Blockland runs an add-on file with exec(), it tries to load the file again on
+// the next boot. If the file is missing, Blockland reports that the whole
+// add-on contains syntax errors.
 //-----------------------------------------------------------------------------

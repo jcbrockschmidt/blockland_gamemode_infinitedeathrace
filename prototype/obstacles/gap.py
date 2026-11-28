@@ -7,18 +7,18 @@ from .base import BrickGrid, Obstacle
 if TYPE_CHECKING:
     from brick_layer import Cell
 
-# Grid-y decreases going north (see road_gen.NORTH_HEADING) -- so a "run" of
-# 3 consecutive grid-y values is 3 bricks stacked north-south regardless of
-# which end of the run is more north.
+# Grid y decreases to the north (see road_gen.NORTH_HEADING). Thus, a "run" of
+# 3 consecutive grid y values is 3 bricks in a north-south line. This is true
+# whichever end of the run is farther north.
 _RUN_LENGTH = 3
 
 
 class Gap(Obstacle):
-    """A missing stretch of road. Unlike the other obstacle types this
-    always occupies exactly one control edge -- see min/max_sections.
+    """A missing part of the road. Unlike the other obstacle types, it always
+    occupies exactly one control edge (see min_sections and max_sections).
 
-    Also the only obstacle type (for now) that manipulates the brick grid
-    -- see modify_bricks()."""
+    It is also the only obstacle type (for now) that manipulates the brick grid
+    (see modify_bricks())."""
 
     name = "gap"
     min_sections = 1
@@ -28,33 +28,34 @@ class Gap(Obstacle):
     modifies_bricks = True
 
     def modify_bricks(self, cells: set[Cell], layer: BrickGrid) -> None:
-        """Cut an actual gap into this obstacle's bricks, with a ramp on
+        """Cut a real gap into the bricks of this obstacle, with a ramp on
         the south (near) side.
 
-        First look for a column (fixed grid-x) with 3 consecutive full
-        (non-wedge) bricks running north-south -- e.g.
+        First find a column (fixed grid x) with 3 consecutive full (not wedge)
+        bricks in a north-south line, for example:
 
             ####        ####       but not   ####
             ####   or      #                   ###
             ####        ####                     ###
 
-        (a straight-enough stretch to cut a clean gap into). If no such
-        column exists anywhere in this obstacle, it's too curved/irregular
-        and is left alone entirely -- no gap, no ramp.
+        Such a part is sufficiently straight for a clean gap. If the obstacle
+        has no such column, it is too curved or irregular. Then nothing
+        changes: no gap and no ramp.
 
-        Otherwise, the middle brick of that run gives a grid-y coordinate;
-        every brick on that row gets deleted, cutting a gap the full width
-        of the road at that point. That's not limited to this obstacle's
-        own bricks: starting from each of them, this walks east and west
-        along the row, deleting whatever brick it finds, for as long as
-        there is one -- the road's width-footprint doesn't always reach
-        exactly to the true edge brick (see e.g. brick_layer.py's note on a
-        cell already claimed by a different chain), which would otherwise
-        leave a sliver of road hanging over the gap on one or both sides.
-        Then every full brick immediately south of (adjacent to) that now-
-        deleted row becomes a ramp, so there's something to jump from right
-        at the gap's edge -- not some other, further-south row of this same
-        obstacle, which could be a brick or two further back.
+        Otherwise, the middle brick of that run gives a grid y coordinate.
+        Delete every brick on that row, to cut a gap across the full road width
+        at that point. This is not limited to the bricks of this obstacle. From
+        each of them, walk east and west along the row, and delete each brick,
+        as long as there is one. The width footprint of the road does not
+        always reach exactly to the true edge brick. For an example, see the
+        note in brick_layer.py about a cell that a different chain already
+        claimed. Without this walk, a narrow piece of road could stay over the
+        gap on one side or both sides.
+
+        Then change every full brick immediately south of (adjacent to) the
+        deleted row into a ramp. Thus, there is something to jump from exactly
+        at the edge of the gap. The ramp is not on a row of this obstacle that
+        is farther south (possibly a brick or two farther back).
         """
         middle_gy = self._find_gap_row(cells, layer)
         if middle_gy is None:
@@ -80,9 +81,9 @@ class Gap(Obstacle):
 
     @staticmethod
     def _find_gap_row(cells: set[Cell], layer: BrickGrid):
-        """Return the grid-y of the middle brick of the first (lowest
-        grid-x) run of _RUN_LENGTH consecutive, full, north-south-adjacent
-        bricks found within `cells` -- or None if no such run exists."""
+        """Find the first (lowest grid x) run of _RUN_LENGTH consecutive, full
+        bricks in `cells` that are adjacent north to south. Return the grid y
+        of its middle brick. Return None if there is no such run."""
         rows_by_column: dict[int, set[int]] = {}
         for gx, gy in cells:
             rows_by_column.setdefault(gx, set()).add(gy)

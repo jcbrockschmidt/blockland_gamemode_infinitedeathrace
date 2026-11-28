@@ -1,27 +1,31 @@
 //-----------------------------------------------------------------------------
-// IDRVehicleSpawn -- puts a player on the track in a vehicle.
+// IDRVehicleSpawn: puts a player on the track in a vehicle.
 //
-// The spawn point is the main chain's placed control node nearest to a point
-// BEHIND the leader: $IDR::Spawn::BehindLeaderFraction of the way from the
-// leader (IDRPipeline::leaderArclen, the start of the furthest-reached
-// section) back to the oldest end of the track (see config.cs). All road
-// behind the leader is already reached, so a (re)spawn never triggers a
-// checkpoint and never advances the track. The road spline passes through
-// every control node, so a node is always on the road's centerline. Players
-// spawned at the same node are spread across the road in lanes.
+// To find the spawn point, the code first sets a target BEHIND the leader. The
+// target is $IDR::Spawn::BehindLeaderFraction of the distance from the leader
+// back to the oldest end of the track (see config.cs). The leader is
+// IDRPipeline::leaderArclen, the start of the furthest-reached section. The
+// spawn point is the placed control node of the main chain that is nearest to
+// the target. All road behind the leader counts as reached. Thus, a spawn or
+// respawn never triggers a checkpoint and never advances the track. The road
+// spline goes through every control node, so a node is always on the road
+// centerline. The code puts players who spawn at the same node in different
+// lanes across the road.
 //
-// Every vehicle made here:
-//   - is in the $IDR::Vehicles SimSet, so a minigame reset can delete them
-//     all (IDRVehicleSpawn::clearAll, called from hooks.cs);
-//   - has .miniGame set, which getMiniGameFromObject() reads first, so the
-//     minigame's VehicleDamage rule applies to it;
-//   - has .lastDamageClient set to its owner. The base game's vehicle death
-//     code reads %obj.spawnBrick.getGroup().client when lastDamageClient is
-//     empty, and a script-made vehicle has no spawnBrick.
+// Every vehicle that this file makes:
+//   - is in the $IDR::Vehicles SimSet, so that a minigame reset can delete all
+//     of them (IDRVehicleSpawn::clearAll, which hooks.cs calls).
+//   - has .miniGame set. getMiniGameFromObject() reads this field first, so the
+//     VehicleDamage rule of the minigame applies to the vehicle.
+//   - has .lastDamageClient set to its owner. When lastDamageClient is empty,
+//     the vehicle death code of the base game reads
+//     %obj.spawnBrick.getGroup().client. A vehicle that a script makes has no
+//     spawnBrick.
 //
 // Hooks: hooks.cs calls spawnClient() after every GameConnection::spawnPlayer
-// (spawn and respawn), and clearAll()/placeAllMembers() around a reset.
-// Only members of the default minigame get a vehicle.
+// (spawn and respawn). It calls clearAll() before a reset and
+// placeAllMembers() after it. Only members of the default minigame get a
+// vehicle.
 //-----------------------------------------------------------------------------
 
 function IDRVehicleSpawn::init()
@@ -31,7 +35,7 @@ function IDRVehicleSpawn::init()
 	$IDR::Spawn::NextLane = 0;
 }
 
-// True once the road has bricks a player can be put on.
+// Returns true when the road has bricks that can hold a player.
 function IDRVehicleSpawn::isTrackReady()
 {
 	if (!isObject($IDR::Road::Main) || $IDR::Road::Main.placedCount() == 0)
@@ -39,10 +43,11 @@ function IDRVehicleSpawn::isTrackReady()
 	return isObject($IDR::Grid::BrickSet) && $IDR::Grid::BrickSet.getCount() > 0;
 }
 
-// World Z of the road surface under (x, y), or "" if no brick is there.
+// Returns the world Z of the road surface under (x, y), or "" if no brick is
+// there.
 function IDRVehicleSpawn::roadSurfaceZ(%x, %y)
 {
-	%top = $IDR::Grid::BaseZ * 2.0;  // BaseZ is the brick's center height
+	%top = $IDR::Grid::BaseZ * 2.0;  // BaseZ is the height of the brick center
 	%start = %x SPC %y SPC (%top + 5.0);
 	%end = %x SPC %y SPC -1.0;
 	%hit = containerRayCast(%start, %end, $TypeMasks::FxBrickObjectType);
@@ -51,17 +56,19 @@ function IDRVehicleSpawn::roadSurfaceZ(%x, %y)
 	return getWord(%hit, 3);
 }
 
-// Direction of travel at placed node %index of the main chain, in radians
-// from +X (the same convention as the path generator's headings).
+// Returns the direction of travel at placed node %index of the main chain. The
+// unit is radians from +X (the same convention as the headings of the path
+// generator).
 //
-// This is the tangent of the road's real curve at the node, not the chord to
-// the next node (nodes are 30-70 units apart, so on a curve the chord can be
-// far off). It uses the same centripetal Catmull-Rom spline and the same
-// mAtan of a small step along it as IDRChain::sampleSegment, which gives the
-// brick samples their headings. The node is the start (t = 0) of the
-// segment [node, node+1]; at the newest node, the end (t = 1) of
-// [node-1, node]. A missing outer neighbor is replaced by the segment's own
-// end point, as trySample/finalizeSampling do.
+// The result is the tangent of the real road curve at the node. It is not the
+// chord to the next node. Nodes are 30-70 units apart, so on a curve the chord
+// can be far from the tangent. The function uses the same centripetal
+// Catmull-Rom spline as IDRChain::sampleSegment. It also uses the same method:
+// mAtan of a small step along the spline. sampleSegment gives the brick samples
+// their headings in this way. The node is the start (t = 0) of the segment
+// [node, node+1]. For the newest node, it is the end (t = 1) of [node-1, node].
+// If an outer neighbor is missing, the end point of the segment replaces it, as
+// in trySample and finalizeSampling.
 function IDRVehicleSpawn::headingAt(%index)
 {
 	%main = $IDR::Road::Main;
@@ -96,12 +103,13 @@ function IDRVehicleSpawn::headingAt(%index)
 	%dx = getWord(%pb, 0) - getWord(%pa, 0);
 	%dy = getWord(%pb, 1) - getWord(%pa, 1);
 	if (%dx == 0 && %dy == 0)
-		return mAtan(%p2.y - %p1.y, %p2.x - %p1.x);  // degenerate -- fall back to the chord
+		return mAtan(%p2.y - %p1.y, %p2.x - %p1.x);  // degenerate case: use the chord instead
 	return mAtan(%dy, %dx);
 }
 
-// Lateral offset for the next player, cycling through LaneCount lanes
-// centered on the road (e.g. 0, -7, +7 for 3 lanes).
+// Returns the lateral offset for the next player. The offsets cycle through
+// LaneCount lanes with their center on the road (for example, 0, -7, +7 for 3
+// lanes).
 function IDRVehicleSpawn::nextLaneOffset(%width)
 {
 	%lane = $IDR::Spawn::NextLane % $IDR::Spawn::LaneCount;
@@ -120,8 +128,8 @@ function IDRVehicleSpawn::nextLaneOffset(%width)
 	return %offset;
 }
 
-// "x y z heading" for the next spawn, or "" when no placed node near the
-// target arclen has a brick under it.
+// Returns "x y z heading" for the next spawn. Returns "" when no placed node
+// near the target arclen has a brick under it.
 function IDRVehicleSpawn::findSpawnPoint()
 {
 	if (!IDRVehicleSpawn::isTrackReady())
@@ -131,11 +139,11 @@ function IDRVehicleSpawn::findSpawnPoint()
 	%count = %main.placedCount();
 	%tail = %main.placedAt(0).arclen;
 	%leader = IDRPipeline::leaderArclen();
-	// Before the first reach the leader (0) is behind the oldest placed node:
-	// spawn at that node.
+	// Before a player reaches the first checkpoint, the leader (0) is behind
+	// the oldest placed node. In that case, spawn at that node.
 	%target = getMax(%tail, %leader - $IDR::Spawn::BehindLeaderFraction * (%leader - %tail));
 
-	// Placed node nearest to the target arclen.
+	// Find the placed node nearest to the target arclen.
 	%best = 0;
 	%bestDist = -1;
 	for (%i = 0; %i < %count; %i++)
@@ -149,8 +157,8 @@ function IDRVehicleSpawn::findSpawnPoint()
 	}
 
 	// Try the nearest node first, then its neighbors (best, best+1, best-1,
-	// best+2, ...) -- a gap obstacle or not-yet-spawned bricks can leave a
-	// node with nothing under it.
+	// best+2, ...). A gap obstacle, or bricks that are not spawned yet, can
+	// leave nothing under a node.
 	for (%k = 0; %k <= 2 * $IDR::Spawn::SearchNodes; %k++)
 	{
 		%step = mCeil(%k / 2);
@@ -169,7 +177,7 @@ function IDRVehicleSpawn::findSpawnPoint()
 		%x = %node.x;
 		%y = %node.y;
 
-		// Move sideways into a lane, if there is road there too.
+		// Move sideways into a lane, if the lane also has road.
 		%offset = IDRVehicleSpawn::nextLaneOffset(%node.width);
 		if (%offset != 0)
 		{
@@ -192,20 +200,21 @@ function IDRVehicleSpawn::findSpawnPoint()
 	return "";
 }
 
-// Axis-angle rotation that turns a vehicle (which faces +Y at identity) to
-// face %heading (radians from +X).
+// Returns the axis-angle rotation that turns a vehicle to face %heading
+// (radians from +X). At the identity rotation, a vehicle faces +Y.
 //
-// A positive angle about +Z turns a model CLOCKWISE seen from above
-// (measured for bricks, see config.cs's angleID notes), so +Y turned by
-// theta faces (sin theta, cos theta). For that to equal (cos h, sin h):
+// A positive angle about +Z turns a model CLOCKWISE, seen from above (measured
+// for bricks, see the angleID notes in config.cs). Thus, +Y turned by theta
+// faces (sin theta, cos theta). For that to be equal to (cos h, sin h):
 // theta = pi/2 - h.
 function IDRVehicleSpawn::headingRotation(%heading)
 {
 	return "0 0 1" SPC IDRMath::wrapAngle($piOver2 - %heading);
 }
 
-// A random opaque color from the server's paint colorset, as "r g b a".
-// Unused colorset slots have alpha 0, so the alpha test also skips them.
+// Returns a random opaque color from the paint colorset of the server, as
+// "r g b a". Unused colorset slots have alpha 0, so the alpha test also skips
+// them.
 function IDRVehicleSpawn::randomColor()
 {
 	%count = 0;
@@ -222,7 +231,7 @@ function IDRVehicleSpawn::randomColor()
 	return %opaque[getRandom(0, %count - 1)];
 }
 
-// Deletes %client's previous spawned vehicle if nobody else is in it.
+// Deletes the previous spawned vehicle of %client, if no other player is in it.
 function IDRVehicleSpawn::releaseOldVehicle(%client)
 {
 	%old = %client.idrVehicle;
@@ -235,15 +244,15 @@ function IDRVehicleSpawn::releaseOldVehicle(%client)
 		%old.delete();
 }
 
-// True if %client is in the default minigame.
+// Returns true if %client is in the default minigame.
 function IDRVehicleSpawn::isMember(%client)
 {
 	return isObject($DefaultMiniGame) && %client.miniGame == $DefaultMiniGame;
 }
 
-// Puts %client's existing player body in a new vehicle on the track.
-// Only for members of the default minigame.
-// Returns the vehicle, or 0 if it could not.
+// Puts the current player body of %client in a new vehicle on the track. This
+// is only for members of the default minigame. Returns the vehicle, or 0 if the
+// function cannot do this.
 function IDRVehicleSpawn::spawnClient(%client)
 {
 	if (!IDRVehicleSpawn::isMember(%client))
@@ -278,8 +287,8 @@ function IDRVehicleSpawn::spawnClient(%client)
 		return 0;
 	}
 
-	// Same as GameConnection::createPlayer: make the object with no quota
-	// object current, then restore it.
+	// As in GameConnection::createPlayer: make the object with no current quota
+	// object, then restore the quota object.
 	%oldQuotaObject = getCurrentQuotaObject();
 	if (isObject(%oldQuotaObject))
 		clearCurrentQuotaObject();
@@ -300,7 +309,7 @@ function IDRVehicleSpawn::spawnClient(%client)
 	MissionCleanup.add(%vehicle);
 	$IDR::Vehicles.add(%vehicle);
 
-	// Same calls as fxDTSBrick::colorVehicle in the base game.
+	// These are the same calls as in fxDTSBrick::colorVehicle in the base game.
 	%vehicle.color = IDRVehicleSpawn::randomColor();
 	%vehicle.setNodeColor("ALL", %vehicle.color);
 
@@ -311,9 +320,8 @@ function IDRVehicleSpawn::spawnClient(%client)
 	%vehicle.miniGame = %client.miniGame;
 	%client.idrVehicle = %vehicle;
 
-	// Move the body to the vehicle first, then seat it as the driver
-	// (mount node 0). Armor::onMount gives the client control of the
-	// vehicle.
+	// First move the body to the vehicle. Then seat it as the driver (mount
+	// node 0). Armor::onMount gives the client control of the vehicle.
 	if (%player.isMounted())
 		%player.unmount();
 	%player.setTransform(%pos SPC %rot);
@@ -324,7 +332,7 @@ function IDRVehicleSpawn::spawnClient(%client)
 	return %vehicle;
 }
 
-// Deletes every vehicle this module made. Called on minigame reset.
+// Deletes every vehicle that this module made. A minigame reset calls this.
 function IDRVehicleSpawn::clearAll()
 {
 	if (!isObject($IDR::Vehicles))
@@ -336,9 +344,9 @@ function IDRVehicleSpawn::clearAll()
 	echo("Infinite Deathrace: IDRVehicleSpawn::clearAll() deleted" SPC %count SPC "vehicle(s).");
 }
 
-// After a reset: put every member of the default minigame on the new track.
-// A member with no body gets one; GameConnection::spawnPlayer (hooks.cs)
-// then calls spawnClient for it.
+// After a reset, puts every member of the default minigame on the new track. A
+// member with no body gets one. GameConnection::spawnPlayer (hooks.cs) then
+// calls spawnClient for that member.
 function IDRVehicleSpawn::placeAllMembers()
 {
 	%mg = $DefaultMiniGame;

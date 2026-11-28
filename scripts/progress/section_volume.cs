@@ -1,22 +1,22 @@
 //-----------------------------------------------------------------------------
-// IDRSectionVolume -- fits one oriented box (rotated about Z only) around a
-// stream of road cross-sections. Used to build a checkpoint for one section.
+// IDRSectionVolume: fits one oriented box (rotated about Z only) around a
+// stream of road cross-sections. It builds the checkpoint box for one section.
 //
-// Generator-agnostic: the input is only "box axis from point a to point b"
-// and then any number of cross-sections (center x/y, heading, width). Any
-// road generator that can describe its road as cross-sections can use it.
+// It works with any generator. The input is only the box axis ("from point a to
+// point b") and then any number of cross-sections (center x/y, heading, width).
+// Any road generator that can describe its road as cross-sections can use it.
 //
-// The box holds both edge points of every cross-section, plus padding:
-//   - lateral: $IDR::Checkpoint::Padding on each side. It must be at least
-//     one brick cell diagonal, because the brick grid fills every cell that
-//     a sample point touches, so a brick can reach that far past the point.
-//   - each end: halfWidth * |sin(angle between the end heading and the box
+// The box contains both edge points of every cross-section, plus padding:
+//   - Lateral: $IDR::Checkpoint::Padding on each side. It must be at least the
+//     diagonal of one brick cell. The brick grid fills every cell that a sample
+//     point touches, so a brick can extend that far past the point.
+//   - Each end: halfWidth * |sin(angle between the end heading and the box
 //     axis)| + $IDR::StepLength + $IDR::Checkpoint::Padding. At a turn, the
-//     next box is rotated, and the outside corner of the road between the
-//     two boxes would otherwise be in neither. This extension covers it.
+//     next box has a different rotation. Without this extension, the outer
+//     corner of the road between the two boxes would be in neither box.
 //
-// Only one box is built at a time (road sampling is synchronous), so the
-// state is in plain $IDR::Volume::* globals.
+// The code builds only one box at a time (road sampling is synchronous). Thus,
+// plain $IDR::Volume::* globals hold the state.
 //-----------------------------------------------------------------------------
 
 function IDRSectionVolume::begin(%ax, %ay, %bx, %by)
@@ -42,7 +42,7 @@ function IDRSectionVolume::begin(%ax, %ay, %bx, %by)
 	$IDR::Volume::LastPad = 0;
 }
 
-// (along, across) of a world point in the box frame, as "along across".
+// Returns the position of a world point in the box frame, as "along across".
 function IDRSectionVolume::toLocal(%x, %y)
 {
 	%dx = %x - $IDR::Volume::OriginX;
@@ -84,14 +84,16 @@ function IDRSectionVolume::addCrossSection(%x, %y, %heading, %width)
 	IDRSectionVolume::addPoint(getWord(%left, 0), getWord(%left, 1));
 	IDRSectionVolume::addPoint(getWord(%right, 0), getWord(%right, 1));
 
-	// End extension for a cross-section at this heading (see the header).
+	// Calculate the end extension for a cross-section at this heading (see the
+	// header).
 	%pad = %half * mAbs(mSin(IDRMath::wrapAngle(%heading - $IDR::Volume::Yaw)));
 	if (%isFirst)
 		$IDR::Volume::FirstPad = %pad;
 	$IDR::Volume::LastPad = %pad;
 }
 
-// Returns "cx cy yaw halfLen halfWid", or "" if no cross-section was added.
+// Returns "cx cy yaw halfLen halfWid", or "" if the caller added no
+// cross-section.
 function IDRSectionVolume::finish()
 {
 	if ($IDR::Volume::Count == 0)

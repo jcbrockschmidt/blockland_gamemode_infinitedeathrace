@@ -1,66 +1,67 @@
 //-----------------------------------------------------------------------------
-// BrickGrid -- stage 3: rasterizes the road's fine samples onto a fixed grid
-// of brick-sized cells, classifies each cell's shape once it's safe to do
-// so, and lets an obstacle manipulate its own footprint before anything is
-// ever spawned. Direct port of prototype/brick_layer.py's BrickLayer.
+// BrickGrid: stage 3. It rasterizes the fine road samples onto a fixed grid of
+// brick-sized cells. It classifies the shape of each cell when that is safe.
+// Then it lets an obstacle change its own footprint before any brick spawns. A
+// direct port of BrickLayer in prototype/brick_layer.py.
 //
-// A cell's shape is decided once, lagged behind placement by
-// $IDR::ClassifyLagArclen of travel, and never revisited -- see
-// prototype/brick_layer.py's module docstring for the two approaches that
-// were tried and failed (classify-on-placement flickered near the leading
-// edge; delaying placement alone just relocated the same problem) before
-// landing on separating "placed" from "classified".
+// The code decides the shape of a cell once, $IDR::ClassifyLagArclen of travel
+// after placement, and never changes it. Two earlier methods failed:
+//   - Classification at placement caused flicker near the leading edge.
+//   - A delay of placement alone only moved the same problem.
+// The solution separates "placed" from "classified". See the module docstring
+// of prototype/brick_layer.py.
 //
-// Data model (see the Stage 2 plan's leak-avoidance table):
-//   $IDR::Grid::CellObj[gx,gy]   the ONE spatial index -- holds either an
+// Data model (see the leak-avoidance table in the Stage 2 plan):
+//   $IDR::Grid::CellObj[gx,gy]   The ONE spatial index. An entry holds an
 //                                IDRPendingCell (not yet spawned) or a real
-//                                spawned fxDTSBrick (see brick_spawner.cs),
-//                                interchangeably: both carry the same
-//                                .gx/.gy/.shape/.classified/.arclen/
-//                                .obstacleHandle fields, so classification,
-//                                neighbor-presence checks (isPresent/
-//                                shapeOf), and obstacle footprint-complete
-//                                checks all work identically regardless of
-//                                which one currently occupies a cell.
-//   $IDR::Grid::Pending          SimSet of cells not yet spawned -- the only
-//                                collection that actually OWNS
+//                                spawned fxDTSBrick (see brick_spawner.cs). The
+//                                two are interchangeable, because both have the
+//                                same .gx/.gy/.shape/.classified/.arclen/
+//                                .obstacleHandle fields. Thus, these checks
+//                                work the same way for both types:
+//                                classification, neighbor presence
+//                                (isPresent/shapeOf), and complete obstacle
+//                                footprints.
+//   $IDR::Grid::Pending          SimSet of cells that are not yet spawned. It
+//                                is the only collection that OWNS
 //                                IDRPendingCell objects.
 //   $IDR::Grid::Ready            SimSet of obstacle instances whose full
-//                                footprint has been tagged (edgesSeenCount
-//                                >= sections) and is awaiting resolution.
-//   .work (optional)             a sample, and a pending cell that a sample
-//                                CREATED, may carry an IDRPendingWork token
-//                                (scripts/util/pending_work.cs). Each holds
-//                                the token while it exists and releases it
-//                                in onRemove -- so the token's owner learns
-//                                when every brick from its samples is
-//                                resolved (spawned, removed, or pruned).
-//                                This file never looks inside the token.
-//   $IDR::Grid::SampleQueue      small FIFO of not-yet-placed samples,
-//                                buffered by queueSample() (called from
-//                                IDRPipeline::onNewSample, itself called
-//                                directly by literal name from chain.cs) and
-//                                drained by flushPendingSamples() once per
-//                                generator iteration -- this replaces the
-//                                prototype's per-branch "safe to place yet"
-//                                filtering, which relied on batching all of
-//                                a tick's samples together before checking.
+//                                footprint is tagged (edgesSeenCount >=
+//                                sections) and that wait for resolution.
+//   .work (optional)             A sample, and a pending cell that a sample
+//                                CREATED, can carry an IDRPendingWork token
+//                                (scripts/util/pending_work.cs). Each one holds
+//                                the token while it exists and releases it in
+//                                onRemove. Thus, the owner of the token learns
+//                                when every brick from its samples is resolved
+//                                (spawned, removed, or pruned). This file never
+//                                looks inside the token.
+//   $IDR::Grid::SampleQueue      Small FIFO of samples that are not yet placed.
+//                                queueSample() puts the samples in it.
+//                                (IDRPipeline::onNewSample calls queueSample(),
+//                                and chain.cs calls onNewSample directly by its
+//                                literal name.) flushPendingSamples() empties
+//                                it once for each generator iteration. This
+//                                replaces the "safe to place yet" filter of the
+//                                prototype for each branch. That filter needed
+//                                all samples of a tick in one batch before the
+//                                check.
 //
-// An obstacle instance's memberCells (see obstacle_base.cs) holds tiny
-// {gx;gy;} coordinate markers, NOT direct references to cell objects -- so
-// a cell transitioning from pending to spawned (or being removed entirely)
-// never leaves a stale reference behind; every lookup re-resolves through
-// $IDR::Grid::CellObj fresh. BrickGrid::forgetCell() is the one centralized
-// place that purges an obstacle's marker when its cell goes away, called
-// from every deletion path (obstacle-driven removeCell, prune, and brick_
-// spawner.cs's pruneStaleBricks).
+// The memberCells set of an obstacle instance (see obstacle_base.cs) holds
+// small {gx;gy;} coordinate markers, NOT direct references to cell objects.
+// Thus, when a cell changes from pending to spawned (or is removed), no stale
+// reference stays. Every lookup resolves again through $IDR::Grid::CellObj.
+// BrickGrid::forgetCell() is the one central function that removes the obstacle
+// marker of a cell that goes away. Every deletion path calls it: removeCell
+// (from an obstacle), prune, and pruneStaleBricks in brick_spawner.cs.
 //-----------------------------------------------------------------------------
 
 function BrickGrid::init()
 {
-	// Datablock sizes are not world units: one brickSizeX stud is 0.5 units
-	// wide and one brickSizeZ plate is 0.2 units tall (the base game uses the
-	// same factors). A ground brick's center sits half its height above z=0.
+	// Datablock sizes are not world units. One brickSizeX stud is 0.5 units
+	// wide, and one brickSizeZ plate is 0.2 units tall (the base game uses the
+	// same factors). The center of a ground brick is half of its height above
+	// z=0.
 	%squareId = nameToID($IDR::Brick::SquareDatablock);
 	$IDR::Grid::BrickSize = %squareId.brickSizeX * 0.5;
 	$IDR::Grid::BaseZ = %squareId.brickSizeZ * 0.2 / 2.0;
@@ -68,7 +69,7 @@ function BrickGrid::init()
 	$IDR::ClassifyLagArclen = $IDR::ChunkLengthMax + $IDR::Grid::BrickSize;
 	$IDR::MergeHoldPastMerge = $IDR::ClassifyLagArclen;
 
-	// The one merge hold -- see BrickGrid::openMergeHold/mergeHoldFrom.
+	// The one merge hold (see BrickGrid::openMergeHold/mergeHoldFrom).
 	$IDR::Grid::MergeHoldBranch = "";
 	$IDR::Grid::MergeHoldStart = 0.0;
 	$IDR::Grid::MergeHoldRetireFront = "";
@@ -82,8 +83,8 @@ function BrickGrid::init()
 }
 
 //-----------------------------------------------------------------------------
-// Sample intake (see $IDR::Grid::SampleQueue above for why this is buffered
-// rather than placed immediately).
+// Sample intake (see $IDR::Grid::SampleQueue above for why the code puts
+// samples in a buffer and does not place them immediately).
 //-----------------------------------------------------------------------------
 
 function BrickGrid::queueSample(%branchId, %edgeId, %arclen, %x, %y, %heading, %width, %advancesFrontier, %obstacleHandle, %work)
@@ -107,27 +108,27 @@ function BrickGrid::queueSample(%branchId, %edgeId, %arclen, %x, %y, %heading, %
 	$IDR::Grid::SampleQueue.add(%s);
 }
 
-// A queued sample is deleted once placed, or discarded -- either way its
-// part of the work is done (cells it created hold the token on their own).
+// The code deletes a queued sample after it places or discards the sample. In
+// both cases, the work of this sample is done (the cells that it created hold
+// the token on their own).
 function IDRPendingSample::onRemove(%this)
 {
 	if (isObject(%this.work))
 		%this.work.release();
 }
 
-// A pending cell is deleted on every path: spawned (superseded by the real
-// brick), plant failure, removeCell, prune, and reset.
+// The code deletes a pending cell on every path: spawn (the real brick replaces
+// it), plant failure, removeCell, prune, and reset.
 function IDRPendingCell::onRemove(%this)
 {
 	if (isObject(%this.work))
 		%this.work.release();
 }
 
-// Called once per generator iteration (IDRPipeline::processBricks), after
-// IDRPathGenerator::tick() --
-// mirrors the granularity of the prototype's BrickLayer.update(), which
-// only ever sees a whole tick's worth of new samples at once, batched the
-// same way.
+// IDRPipeline::processBricks calls this once for each generator iteration,
+// after IDRPathGenerator::tick(). It has the same granularity as
+// BrickLayer.update() in the prototype, which always receives all new samples
+// of a tick in one batch.
 function BrickGrid::flushPendingSamples()
 {
 	for (%i = $IDR::Grid::SampleQueue.getCount() - 1; %i >= 0; %i--)
@@ -137,10 +138,12 @@ function BrickGrid::flushPendingSamples()
 		%chain = IDRPathGenerator::getChain(%s.branchId);
 		if (!isObject(%chain))
 		{
-			// Chain fully gone -- discard rather than leak. Should not
-			// normally happen (a branch is only ever deleted once fully
-			// drained of control nodes, long after all its samples were
-			// flushed -- see path_generator.cs's prune() timing notes).
+			// The chain no longer exists: discard the sample, so that it does
+			// not leak.
+			// This is not expected in normal operation. The code deletes a
+			// branch only after it has no more control nodes. That is long
+			// after the flush of all of its samples (see the timing notes for
+			// prune() in path_generator.cs).
 			$IDR::Grid::SampleQueue.remove(%s);
 			%s.delete();
 			continue;
@@ -148,11 +151,12 @@ function BrickGrid::flushPendingSamples()
 
 		%safeArclen = BrickGrid::safeArclenFor(%s.branchId);
 		if (%safeArclen $= "" || %s.arclen > %safeArclen)
-			continue;  // not safe to place yet -- retry next flush
+			continue;  // not yet safe to place: try again at the next flush
 
 		BrickGrid::placeAndTagSample(%s.branchId, %s.edgeId, %s.arclen, %s.x, %s.y, %s.heading, %s.width, %s.advancesFrontier, %s.obstacleHandle, %s.work);
-		// This chain's own placement front -- arclens of different chains
-		// don't line up, so each keeps its own (see BrickGrid::openMergeHold).
+		// The placement front of this chain. The arclens of different chains do
+		// not align, so each chain keeps its own front (see
+		// BrickGrid::openMergeHold).
 		if (%s.arclen > %chain.placedFront)
 			%chain.placedFront = %s.arclen;
 		$IDR::Grid::SampleQueue.remove(%s);
@@ -160,11 +164,11 @@ function BrickGrid::flushPendingSamples()
 	}
 }
 
-// How far behind a branch's control-node frontier brick placement stays --
-// $IDR::ControlNodePlacementLookback nodes for a live chain (road_gen.py
-// never has more than the second-most-recent node's sample data ready
-// anyway; this adds extra safety margin on top), or all the way to the
-// last node for a retired chain (nothing more is ever coming from it).
+// Returns the arclen up to which the code can place bricks on a branch. For a
+// live chain, placement stays $IDR::ControlNodePlacementLookback nodes behind
+// the control node frontier. (road_gen.py never has sample data ready past the
+// second-newest node. This lookback adds more safety margin.) For a retired
+// chain, placement goes to the last node, because nothing more comes from it.
 function BrickGrid::safeArclenFor(%branchId)
 {
 	%chain = IDRPathGenerator::getChain(%branchId);
@@ -186,17 +190,18 @@ function BrickGrid::safeArclenFor(%branchId)
 }
 
 //-----------------------------------------------------------------------------
-// Place + tag -- sub-stages 1 and 2. Unaware of shape classification; only
-// decides which cells exist and, for a tagged one, which obstacle owns it.
+// Place and tag: sub-stages 1 and 2. This part knows nothing about shape
+// classification. It only decides which cells exist and, for a tagged cell,
+// which obstacle owns it.
 //-----------------------------------------------------------------------------
 
 function BrickGrid::placeAndTagSample(%branchId, %edgeId, %arclen, %x, %y, %heading, %width, %advancesFrontier, %obstacleHandle, %work)
 {
 	%half = %width / 2.0;
-	// March across the road's width in half-brick steps so the footprint's
-	// cross-section reliably covers every cell it touches. Hard-capped
-	// regardless of BrickSize -- a bad (zero/tiny) BrickSize would otherwise
-	// turn this into an unbounded, silent infinite loop.
+	// Step across the road width in half-brick steps, so that the cross-section
+	// reliably includes every cell that it touches. A hard limit applies for
+	// every BrickSize. Without it, a bad (zero or very small) BrickSize would
+	// make an endless, silent loop.
 	%steps = getMax(1, mCeil(%width / ($IDR::Grid::BrickSize / 2.0)));
 	%steps = getMin(%steps, 256);
 
@@ -210,9 +215,9 @@ function BrickGrid::placeAndTagSample(%branchId, %edgeId, %arclen, %x, %y, %head
 		%cellObj = $IDR::Grid::CellObj[%gx, %gy];
 		if (isObject(%cellObj))
 		{
-			// Already placed (or touched again by a later sample in the
-			// same pass, possibly already a spawned brick) -- keep it
-			// alive longer.
+			// The cell is already placed, or a later sample in the same pass
+			// touched it again (it can already be a spawned brick). Keep it for
+			// a longer time.
 			%cellObj.arclen = getMax(%cellObj.arclen, %arclen);
 		}
 		else
@@ -247,15 +252,15 @@ function BrickGrid::tagObstacleCell(%cellObj, %obstacleHandle, %edgeId)
 	if (!%obstacleHandle)
 		return;
 
-	// Already spawned -- once a cell is exposed as a real brick it must
-	// never be touched again, obstacle or not, so this obstacle simply
-	// doesn't get to claim it.
+	// The cell is already spawned. After a cell is visible as a real brick,
+	// nothing can change it, obstacle or not. Thus, this obstacle cannot claim
+	// it.
 	if (%cellObj.isSpawned)
 		return;
 
-	// First tag wins -- a cell already tagged by an earlier obstacle keeps
-	// that tag even if a different chain's road happens to cross the same
-	// grid cell and try to tag it again.
+	// The first tag wins. A cell that an earlier obstacle tagged keeps that
+	// tag. This is true even if the road of a different chain crosses the same
+	// grid cell and tries to tag it again.
 	if (!%cellObj.obstacleHandle)
 	{
 		%cellObj.obstacleHandle = %obstacleHandle;
@@ -263,10 +268,9 @@ function BrickGrid::tagObstacleCell(%cellObj, %obstacleHandle, %edgeId)
 		%obstacleHandle.memberCells.add(%marker);
 	}
 
-	// Record this edge against the obstacle regardless of whether it
-	// actually claimed this specific cell -- an edge whose cells all
-	// happened to already belong to something else still counts toward
-	// this obstacle's own footprint completeness.
+	// Record this edge for the obstacle, even if the obstacle did not claim
+	// this cell. An edge whose cells all belonged to something else still
+	// counts toward the complete footprint of this obstacle.
 	if (!%obstacleHandle.edgeSeen[%edgeId])
 	{
 		%obstacleHandle.edgeSeen[%edgeId] = 1;
@@ -277,54 +281,56 @@ function BrickGrid::tagObstacleCell(%cellObj, %obstacleHandle, %edgeId)
 }
 
 //-----------------------------------------------------------------------------
-// Classify -- sub-stage 3a. Only a clean convex-corner neighbor pattern
-// (exactly two adjacent orthogonal neighbors present) becomes a wedge;
-// everything else stays a plain square.
+// Classify: sub-stage 3a. Only a clean convex corner pattern (exactly two
+// adjacent orthogonal neighbors are present) becomes a wedge. All other cells
+// stay plain squares.
 //-----------------------------------------------------------------------------
 
 function BrickGrid::runClassifyPass()
 {
-	// Called after this tick's samples are placed, so a branch that retired
-	// this tick has its tail placed before its merge hold can be released.
+	// This runs after the code places the samples of this tick. Thus, the tail
+	// of a branch that retired in this tick is placed before its merge hold can
+	// end.
 	%holdFrom = BrickGrid::mergeHoldFrom();
 
 	for (%i = $IDR::Grid::Pending.getCount() - 1; %i >= 0; %i--)
 	{
 		%cell = $IDR::Grid::Pending.getObject(%i);
 		if ($IDR::Grid::MaxPlacedArclen - %cell.arclen < $IDR::ClassifyLagArclen)
-			continue;  // not enough lead time yet -- try again next pass
+			continue;  // not enough lead yet: try again at the next pass
 		if (%holdFrom !$= "" && %cell.arclen >= %holdFrom)
-			continue;  // held for a merge -- see BrickGrid::mergeHoldFrom
+			continue;  // held for a merge, see BrickGrid::mergeHoldFrom
 
 		%cell.shape = BrickGrid::classify(%cell.gx, %cell.gy);
 		%cell.classified = 1;
 
 		%obstacle = %cell.obstacleHandle;
 		if (%obstacle && %obstacle.modifiesBricks)
-			continue;  // held -- not spawned until modifyBricks() has had its say
+			continue;  // held: the code does not spawn it until modifyBricks() runs
 
 		BrickGrid::resolveAndSpawn(%cell);
 	}
 }
 
 //-----------------------------------------------------------------------------
-// Merge hold -- port of brick_layer.py's _open_merge_hold/_merge_hold_from.
-// While a fork merges back into main, shape decisions near the merge are
-// held until the merged road is complete. Deciding early left corner pieces
-// stranded in the middle of the merged road, with the other chain filling in
-// around them -- and a placed brick is never swapped afterwards.
+// Merge hold: a port of _open_merge_hold and _merge_hold_from in
+// brick_layer.py. While a fork merges into main, the code delays shape
+// decisions near the merge until the merged road is complete. Early decisions
+// left corner pieces in the middle of the merged road, and the other chain then
+// filled the cells around them. The code never replaces a placed brick later.
 //
-// Only one hold exists at a time: a new fork needs ForkCooldownChunks plus
-// ForkMinChunksBeforeRejoin of main road before it can merge, far more than
-// the MergeHoldPastMerge a hold outlives its branch's retirement by.
+// Only one hold exists at a time. A new fork needs ForkCooldownChunks plus
+// ForkMinChunksBeforeRejoin of main road before it can merge. This is much more
+// than MergeHoldPastMerge, which is how long a hold continues after its branch
+// retires.
 //-----------------------------------------------------------------------------
 
-// Called once per iteration, after IDRPathGenerator::tick() and before this
-// tick's samples are placed, so a new hold starts from what was placed
-// *before* the rejoin was decided. The hold starts at the lower of main's
-// and the branch's PLACED fronts -- not their control-node fronts: each
-// chain places bricks several control nodes behind its front, and the
-// branch's unplaced stretch can lie right next to main road already placed.
+// Call this once for each iteration, after IDRPathGenerator::tick() and before
+// the code places the samples of this tick. Thus, a new hold starts from what
+// was placed *before* the rejoin decision. The hold starts at the lower of the
+// PLACED fronts of main and the branch, not at their control node fronts. Each
+// chain places bricks several control nodes behind its front. Thus, the
+// unplaced part of the branch can be directly beside placed main road.
 function BrickGrid::openMergeHold()
 {
 	%branchId = IDRPathGenerator::mergingBranchId();
@@ -342,16 +348,18 @@ function BrickGrid::openMergeHold()
 	$IDR::Grid::MergeHoldRetireFront = "";
 }
 
-// The lowest arclen currently held for a merge, or "" for none. No cell at
-// or past it gets a shape yet. Two phases:
-//   1. While the branch is converging: hold everything from MergeHoldStart.
-//      The branch's last segment is only placed once it retires.
-//   2. After it retires (its tail is placed by then): hold only main's road
-//      from ClassifyLagArclen behind its placed front at that moment, until
-//      that front has moved MergeHoldPastMerge further. Main bends sharply
-//      through the merge node, so its road just past the node can touch its
-//      own approach later than ClassifyLagArclen allows for. Releasing
-//      everything else at retirement keeps held road ahead of the leader.
+// Returns the lowest arclen that a merge holds now, or "" if there is no hold.
+// No cell at or past that arclen gets a shape yet. A hold has two phases:
+//   1. While the branch converges: hold everything from MergeHoldStart. The
+//      code places the last segment of the branch only after the branch
+//      retires.
+//   2. After the branch retires (its tail is placed by then): hold only part
+//      of the main road. That part starts ClassifyLagArclen behind the placed
+//      front of main at that moment. Continue until that front moves
+//      MergeHoldPastMerge farther. Main bends sharply through the merge node.
+//      Thus, its road just past the node can touch its own approach later than
+//      ClassifyLagArclen allows for. Because the code releases all other road
+//      at retirement, held road stays ahead of the leader.
 function BrickGrid::mergeHoldFrom()
 {
 	if ($IDR::Grid::MergeHoldBranch $= "")
@@ -395,9 +403,9 @@ function BrickGrid::classify(%gx, %gy)
 }
 
 //-----------------------------------------------------------------------------
-// Manipulate -- sub-stage 3b. Give each obstacle instance whose full
-// footprint is now placed *and* classified a chance to alter the grid
-// before any of its cells are ever spawned.
+// Manipulate: sub-stage 3b. When the full footprint of an obstacle instance is
+// placed *and* classified, let the instance change the grid before any of its
+// cells spawn.
 //-----------------------------------------------------------------------------
 
 function BrickGrid::runPendingObstacleManipulations()
@@ -409,9 +417,9 @@ function BrickGrid::runPendingObstacleManipulations()
 
 		if (%obstacle.memberCells.getCount() == 0)
 		{
-			// Every cell of this obstacle was pruned before we ever got a
-			// chance to manipulate it (e.g. a very short-lived one right
-			// as the race starts) -- nothing left to do.
+			// A prune removed every cell of this obstacle before the code
+			// could manipulate it. An example is a very short-lived obstacle
+			// at the start of the race. Nothing remains to do.
 			%obstacle.delete();
 			continue;
 		}
@@ -429,19 +437,19 @@ function BrickGrid::runPendingObstacleManipulations()
 		}
 		if (!%allClassified)
 		{
-			$IDR::Grid::Ready.add(%obstacle);  // requeue for the next pass
+			$IDR::Grid::Ready.add(%obstacle);  // add it to the queue again for the next pass
 			continue;
 		}
 
-		// Called even for a non-modifying (no-op) obstacle, matching the
-		// prototype exactly -- symmetry, and a hook point if a future
-		// obstacle type needs it.
+		// The code calls this also for an obstacle that changes nothing,
+		// exactly as the prototype does. This keeps symmetry and gives a hook
+		// point if a future obstacle type needs it.
 		%obstacle.modifyBricks(%obstacle.memberCells);
 
-		// Spawn whatever member cells are still pending -- for a
-		// modifies-bricks obstacle these were deliberately withheld until
-		// now; for any other obstacle they're typically already spawned
-		// (immediately, at classify time) and this loop finds nothing left.
+		// Spawn all member cells that are still pending. For an obstacle that
+		// modifies bricks, the code intentionally held them until now. For
+		// other obstacles, the cells usually spawned immediately at
+		// classification, so this loop finds none.
 		for (%j = 0; %j < %obstacle.memberCells.getCount(); %j++)
 		{
 			%m = %obstacle.memberCells.getObject(%j);
@@ -455,9 +463,9 @@ function BrickGrid::runPendingObstacleManipulations()
 }
 
 //-----------------------------------------------------------------------------
-// Public helpers -- the narrow interface obstacles (obstacle_gap.cs) are
-// allowed to call. Never reach into $IDR::Grid::Pending/CellObj directly
-// from outside this file.
+// Public helpers: the narrow interface that obstacles (obstacle_gap.cs) can
+// call. Code outside this file must never access $IDR::Grid::Pending or CellObj
+// directly.
 //-----------------------------------------------------------------------------
 
 function BrickGrid::isPresent(%gx, %gy)
@@ -473,12 +481,11 @@ function BrickGrid::shapeOf(%gx, %gy)
 	return %cellObj.shape;
 }
 
-// Delete a cell outright -- safe to call on an absent cell, or one that's
-// placed but not yet classified (an obstacle like Gap can flood-fill
-// outward into a neighboring, not-yet-classified cell). Also safe to call
-// on an already-spawned brick (a Blockland-specific extension the
-// prototype's own remove_cell never needed -- see obstacle_gap.cs's
-// comment on this).
+// Deletes a cell fully. It is safe to call this for an absent cell, or for a
+// cell that is placed but not yet classified. (An obstacle such as Gap can
+// flood fill into such a neighbor cell.) It is also safe to call this for a
+// spawned brick. This is an extension for Blockland, which remove_cell in the
+// prototype never needed (see the comment in obstacle_gap.cs).
 function BrickGrid::removeCell(%gx, %gy)
 {
 	%cellObj = $IDR::Grid::CellObj[%gx, %gy];
@@ -490,11 +497,11 @@ function BrickGrid::removeCell(%gx, %gy)
 	else
 		$IDR::Grid::Pending.remove(%cellObj);
 
-	BrickGrid::forgetCell(%gx, %gy);  // purge any obstacle-marker reference BEFORE the object is gone
+	BrickGrid::forgetCell(%gx, %gy);  // remove each obstacle marker reference BEFORE the object is deleted
 	%cellObj.delete();
 }
 
-// Turn an already-placed, already-classified cell into a ramp.
+// Changes a cell that is already placed and classified into a ramp.
 function BrickGrid::setRamp(%gx, %gy)
 {
 	%cellObj = $IDR::Grid::CellObj[%gx, %gy];
@@ -506,9 +513,9 @@ function BrickGrid::setRamp(%gx, %gy)
 // Spawn + prune
 //-----------------------------------------------------------------------------
 
-// Spawns the real brick for a resolved pending cell and retires the
-// tracking object -- the one place a cell transitions from "pending" to
-// "spawned" in $IDR::Grid::CellObj.
+// Spawns the real brick for a resolved pending cell and retires the tracking
+// object. This is the one place where a cell in $IDR::Grid::CellObj changes
+// from "pending" to "spawned".
 function BrickGrid::resolveAndSpawn(%cell)
 {
 	%colorId = $IDR::Grid::PlainRoadColorID;
@@ -520,24 +527,25 @@ function BrickGrid::resolveAndSpawn(%cell)
 
 	if (!isObject(%brick))
 	{
-		// plant() failed -- forget this cell entirely rather than leaving
-		// a permanently-stuck pending entry.
+		// plant() failed. Remove this cell fully, so that no pending entry
+		// stays stuck permanently.
 		BrickGrid::forgetCell(%cell.gx, %cell.gy);
 		%cell.delete();
 		return;
 	}
 
-	// Supersede the pending record with the real brick -- any obstacle
-	// marker for this coordinate keeps working unchanged, since markers
-	// are coordinate-based and re-resolve through this cache fresh.
+	// Replace the pending record with the real brick. Each obstacle marker for
+	// this coordinate continues to work, because markers use coordinates and
+	// resolve again through this cache.
 	$IDR::Grid::CellObj[%cell.gx, %cell.gy] = %brick;
 	%cell.delete();
 }
 
-// The single centralized place that stops tracking a cell, called from
-// every deletion path (removeCell, prune, IDRBrickSpawner::pruneStaleBricks)
-// -- purges any obstacle marker referencing it first, so a lookup through a
-// stale marker can never resurrect a dead cell or crash on a missing object.
+// The one central function that stops the tracking of a cell. Every deletion
+// path calls it (removeCell, prune, IDRBrickSpawner::pruneStaleBricks). It
+// first removes each obstacle marker that references the cell. Thus, a lookup
+// through a stale marker can never restore a dead cell or crash on a missing
+// object.
 function BrickGrid::forgetCell(%gx, %gy)
 {
 	%cellObj = $IDR::Grid::CellObj[%gx, %gy];
@@ -561,10 +569,10 @@ function BrickGrid::forgetCell(%gx, %gy)
 	$IDR::Grid::CellObj[%gx, %gy] = "";
 }
 
-// Prunes pending (not yet spawned) cells whose arclen has fallen more than
-// TrailBehind behind the leader. Spawned bricks are pruned independently by
-// IDRBrickSpawner::pruneStaleBricks using the same cutoff -- see that file's
-// comment for why these are two separate passes.
+// Prunes pending (not yet spawned) cells whose arclen is more than TrailBehind
+// behind the leader. IDRBrickSpawner::pruneStaleBricks prunes spawned bricks
+// independently, with the same cutoff. For why these are two separate passes,
+// see the comment in that file.
 function BrickGrid::prune(%cutoff)
 {
 	for (%i = $IDR::Grid::Pending.getCount() - 1; %i >= 0; %i--)

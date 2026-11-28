@@ -1,42 +1,44 @@
 //-----------------------------------------------------------------------------
-// IDRBrickSpawner -- stage 4: the ONLY file that ever calls new fxDTSBrick().
-// Real Blockland brick spawn/delete, replacing what prototype/brick_placer.py
-// stands in for (a colored-polygon renderer) with actual placed bricks.
+// IDRBrickSpawner: stage 4. This is the ONLY file that calls new fxDTSBrick().
+// It spawns and deletes real Blockland bricks. In the prototype,
+// prototype/brick_placer.py takes this role and only draws colored polygons.
 //
-// Spawned bricks are public bricks: no player owns them. Each one goes into
-// the base game's BrickGroup_888888 (a child of mainBrickGroup, created at
-// mission load) before .plant() (checking its documented error codes), then
-// gets .setTrusted(1). The retail client=888888-style fields (see
+// The spawned bricks are public bricks: no player owns them. Before .plant(),
+// the spawner adds each brick to the BrickGroup_888888 group of the base game
+// (a child of mainBrickGroup, which mission load creates). It checks the
+// documented error codes of .plant(), and then calls .setTrusted(1). It also
+// sets the retail fields in the client=888888 style (see
 // Blockland Archive/Add-ons/Retail/GameMode_EndlessMining and
-// Gamemode_Crumbling_Arena) are also set.
+// Gamemode_Crumbling_Arena).
 //
-// $IDR::Grid::BrickSet tracks the road's own bricks. It must be a SimSet: a
-// brick can be in only one SimGroup, and that is the ownership group. An
-// admin's /clearallbricks therefore deletes the road too -- the engine drops
-// deleted bricks from the set automatically.
+// $IDR::Grid::BrickSet tracks the road bricks. It must be a SimSet: a brick can
+// be in only one SimGroup, and that is the ownership group. Thus,
+// /clearallbricks from an admin also deletes the road. The engine automatically
+// removes deleted bricks from the set.
 //
-// Every spawned brick carries .gx/.gy/.shape/.branchId/.arclen/
-// .obstacleHandle/.classified/.isSpawned as dynamic fields -- this is what
-// lets brick_grid.cs treat a spawned brick and a not-yet-spawned
-// IDRPendingCell interchangeably through the same $IDR::Grid::CellObj cache
-// (see brick_grid.cs's module comment), and lets pruneStaleBricks below work
-// with no separate "list of spawned cells" to keep in sync.
+// Every spawned brick has these dynamic fields: .gx/.gy/.shape/.branchId/
+// .arclen/.obstacleHandle/.classified/.isSpawned. Because of them,
+// brick_grid.cs can use a spawned brick and an unspawned IDRPendingCell in the
+// same way. Both go through the same $IDR::Grid::CellObj cache (see the module
+// comment of brick_grid.cs). The fields also let pruneStaleBricks (below) work
+// without a separate list of spawned cells that must stay synchronized.
 //-----------------------------------------------------------------------------
 
 function IDRBrickSpawner::init()
 {
 	$IDR::Grid::BrickSet = new SimSet();
-	// TEMPORARY debug counters (Stage 2) -- cumulative for the whole server
-	// session, printed by IDRPipeline::advance()'s summary line.
+	// TEMPORARY debug counters (Stage 2). They are cumulative for the whole
+	// server session. The summary line of IDRPipeline::advance() prints them.
 	$IDR::Debug::SpawnSuccessCount = 0;
 	$IDR::Debug::SpawnFailureCount = 0;
 }
 
-// Axis-angle rotation for a brick angleID (0-3), exactly as the base game's
-// save loader builds it (ServerLoadSaveFile_Tick): 0 = identity, 1 = "0 0 1
-// pi/2", 2 = "0 0 1 pi", 3 = "0 0 -1 pi/2". What each angleID does to a
-// specific brick model (which wedge corner is cut, which way a ramp climbs)
-// is measured, not derived -- see config.cs's WedgeAngleID/RampAngleID.
+// Returns the axis-angle rotation for a brick angleID (0-3). It builds the
+// rotation exactly as the save loader of the base game does
+// (ServerLoadSaveFile_Tick). The values: 0 = identity, 1 = "0 0 1 pi/2", 2 =
+// "0 0 1 pi", 3 = "0 0 -1 pi/2". The effect of each angleID on a specific
+// brick model (the cut wedge corner, the climb direction of a ramp) is
+// measured, not derived. See WedgeAngleID/RampAngleID in config.cs.
 function IDRBrickSpawner::angleRotation(%angleID)
 {
 	if (%angleID == 1)
@@ -48,10 +50,10 @@ function IDRBrickSpawner::angleRotation(%angleID)
 	return "1 0 0 0";
 }
 
-// Spawns one real brick for a resolved (classified, obstacle-resolved) grid
-// cell. Returns the brick object, or 0 if planting failed (the caller is
-// responsible for forgetting the cell entirely in that case -- see
-// brick_grid.cs's resolveAndSpawn).
+// Spawns one real brick for a resolved grid cell (classified, with obstacle
+// changes applied). Returns the brick object, or 0 if the plant failed. In that
+// case, the caller must forget the cell fully (see resolveAndSpawn in
+// brick_grid.cs).
 function IDRBrickSpawner::spawnCell(%gx, %gy, %shape, %colorId, %branchId, %arclen, %obstacleHandle)
 {
 	%worldX = (%gx + 0.5) * $IDR::Grid::BrickSize;
@@ -86,16 +88,16 @@ function IDRBrickSpawner::spawnCell(%gx, %gy, %shape, %colorId, %branchId, %arcl
 		isPlanted = 1;
 		stackBL_ID = $IDR::Grid::ClientID;
 	};
-	// Ownership group first, then plant() -- the same order as the base
-	// game's save loader.
+	// First add the brick to the ownership group, then call plant(). The save
+	// loader of the base game uses the same sequence.
 	BrickGroup_888888.add(%brick);
 
-	// angleID alone does NOT rotate a brick -- confirmed live 2026-11-27:
-	// every wedge spawned with only angleID set came out with
-	// getAngleID()=0 and transform "... 1 0 0 0". The base game's own save
-	// loader (ServerLoadSaveFile_Tick in the decompiled allGameScripts.cs)
-	// sets angleID AND calls setTransform() with the matching Z rotation
-	// before plant(); this mirrors it.
+	// angleID alone does NOT rotate a brick (confirmed live 2026-11-27): every
+	// wedge that spawned with only angleID set had getAngleID()=0 and the
+	// transform "... 1 0 0 0". The save loader of the base game
+	// (ServerLoadSaveFile_Tick in the decompiled allGameScripts.cs) sets
+	// angleID AND calls setTransform() with the related Z rotation before
+	// plant(). This code does the same.
 	%brick.setTransform(%position SPC IDRBrickSpawner::angleRotation(%angleID));
 
 	%error = %brick.plant();
@@ -124,11 +126,11 @@ function IDRBrickSpawner::spawnCell(%gx, %gy, %shape, %colorId, %branchId, %arcl
 	return %brick;
 }
 
-// Deletes every spawned brick whose arclen has fallen more than TrailBehind
-// behind the leader. Called once per IDRPipeline::advance() with the same
-// cutoff BrickGrid::prune() uses for pending cells -- see the Stage 2 plan's
-// leak-avoidance table for why these are two independent passes rather than
-// one calling the other.
+// Deletes every spawned brick whose arclen is more than TrailBehind behind the
+// leader. IDRPipeline::advance() calls this once, with the same cutoff that
+// BrickGrid::prune() uses for pending cells. For why these are two independent
+// passes, and one does not call the other, see the leak-avoidance table in the
+// Stage 2 plan.
 function IDRBrickSpawner::pruneStaleBricks(%cutoff)
 {
 	for (%i = $IDR::Grid::BrickSet.getCount() - 1; %i >= 0; %i--)
@@ -142,7 +144,8 @@ function IDRBrickSpawner::pruneStaleBricks(%cutoff)
 	}
 }
 
-// Only ever called on full gamemode reset/server shutdown, never mid-race.
+// Only a full gamemode reset or a server shutdown calls this, never an active
+// race.
 function IDRBrickSpawner::shutdown()
 {
 	if (isObject($IDR::Grid::BrickSet))

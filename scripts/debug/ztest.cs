@@ -1,8 +1,8 @@
-// TEMPORARY -- intentionally left as an empty placeholder. Do NOT delete
-// this file: it was exec()'d live once during a debug session, and
-// Blockland appears to cache/remember that as part of this add-on's file
-// set, re-attempting to load it on the next full boot even though
-// server.cs never references it. Deleting it outright caused
-// "ADD-ON CONTAINS SYNTAX ERRORS" on the next restart (a missing-file
-// error, not an actual syntax error) which silently prevented hooks.cs's
-// activatePackage() from running at all. See feedback memory for details.
+// TEMPORARY: this file is intentionally an empty placeholder. Do NOT delete it.
+// A debug session ran it with exec() once, in a live game. Blockland appears to
+// cache this as part of the file set of this add-on. It then tries to load the
+// file again on the next full boot, although server.cs never references it.
+// After a deletion of the file, the next restart showed "ADD-ON CONTAINS SYNTAX
+// ERRORS". The cause was a missing file, not a real syntax error. As a silent
+// result, activatePackage() in hooks.cs did not run at all. See the feedback
+// memory for details.

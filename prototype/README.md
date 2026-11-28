@@ -1,122 +1,138 @@
 # Infinite Deathrace — road generation prototype
 
-A Python/pygame prototype for the procedural, infinitely-generating road used
-by the Blockland "Infinite Deathrace" gamemode. Each stage below only depends
-on the public surface of the stage before it — this is meant to be readable
-top-to-bottom without needing to hold the whole pipeline in your head at once.
+This is a Python/pygame prototype of the road for the Blockland "Infinite
+Deathrace" gamemode. The road is procedural and has no end. Each stage
+depends only on the public interface of the stage before it. Thus, you can read
+the code from top to bottom, one stage at a time.
 
 ```
 road_gen.py  →  obstacle_gen.py  →  brick_layer.py  →  brick_placer.py
  (the road)      (where obstacles      (grid: place,       (draw the
-                  go)                   classify, mutate)   graded bricks)
+                  go)                   classify,           classified
+                                        manipulate)         bricks)
 ```
 
-`visualize.py` drives all four stages once per frame and is the only entry
+`visualize.py` runs all four stages once in each frame. It is the only entry
 point that imports every module above.
 
 ## Stage 1 — `road_gen.py`: the road itself
 
-Owns `RoadGenerator`, which produces the road as a sparse sequence of
-`ControlNode`s (placed chunk by chunk, each a bounded-random step from the
-last) joined by a centripetal Catmull-Rom spline into fine `Node` samples
-(position, heading, width) — the spline gives smooth, flowing curves with no
-extra tangent bookkeeping needed.
+This module owns `RoadGenerator`, which makes the road in two levels:
+
+- A sparse sequence of `ControlNode`s. The generator places them chunk by chunk.
+  Each node is a random step, with limits, from the last one.
+- Fine `Node` samples (position, heading, width). A centripetal Catmull-Rom
+  spline through the control nodes gives these samples. The spline makes smooth,
+  continuous curves and needs no extra tangent data.
 
 Key properties:
-- **Infinite + lightweight**: generation stays a fixed distance ahead of a
-  "leader" (the first-place player, simulated for now) and prunes anything
-  that falls far enough behind — memory and cost stay flat forever.
-- **Never self-intersects**: every chain's heading is clamped to a bounded
-  *range* over its trailing window of travel, not just a bounded rate — see
-  the long comment above `TURN_LIMIT_RADIANS` for why simpler approaches
-  weren't enough.
-- **Forks + merges**: a second "branch" chain can peel off the main path
-  (sharing its exact starting node), wander independently for a while, then
-  both chains curve gradually into a freshly-chosen shared node and merge
-  back into one.
 
-This stage has no idea obstacles exist beyond exposing one flag,
-`ControlNode.obstacles_allowed` (false while a fork is diverging/converging,
-so obstacle placement stays off that more complex geometry) — the decision
-of *where* an obstacle actually goes belongs entirely to stage 2.
+- **Infinite and lightweight**: generation stays a fixed distance ahead of a
+  "leader" (the first-place player, simulated for now). It also prunes
+  everything that is sufficiently far behind the leader. Thus, memory use and
+  cost stay constant for a race of any length.
+- **No self-intersection**: the generator clamps the heading of every chain.
+  Over a recent window of travel, the heading must stay in a limited *range*. A
+  limit on the rate of change alone is not sufficient. For why simpler methods
+  failed, see the long comment above `TURN_LIMIT_RADIANS`.
+- **Forks and merges**: a second "branch" chain can split from the main path, at
+  exactly the same node. The branch moves independently for a time. Then both
+  chains gradually curve into a new shared node and merge into one chain.
+
+This stage knows nothing about obstacles. It only supplies one flag,
+`ControlNode.obstacles_allowed`. The flag is false while a fork diverges or
+converges, so that obstacles stay off that more complex geometry. Stage 2 alone
+decides *where* an obstacle goes.
 
 ## Stage 2 — `obstacle_gen.py`: where obstacles go
 
-`ObstacleGenerator` walks the control nodes stage 1 hands out and decides
-which spans of control-node *edges* (the segment between one node and the
-next) get occupied by an obstacle, using the types registered in the
-`obstacles` package (`OBSTACLE_CLASSES`). Each obstacle type owns its own
-placement odds and size range (`chance`, `min_sections`/`max_sections`) —
-this stage doesn't hardcode per-type constants, it just rolls one shared
-dice throw against whatever's registered. Obstacles never overlap, and a
-per-chain cooldown keeps a run of plain road between one obstacle and the
-next.
+`ObstacleGenerator` reads the control nodes from stage 1. An *edge* is the
+segment between one control node and the next. The generator decides which spans
+of edges get an obstacle. It uses the types in the `obstacles` package
+(`OBSTACLE_CLASSES`).
 
-This stage never mutates the road or the brick grid — it only answers one
-query, `obstacle_at(branch_id, edge_id)`, for stage 3 to consult.
+- Each obstacle type sets its own probability and size range (`chance`,
+  `min_sections`/`max_sections`).
+- This stage hardcodes no constants for a specific type. It compares one shared
+  random roll with all registered types.
+- Obstacles never overlap.
+- A cooldown for each chain keeps a length of plain road between obstacles.
+
+This stage never changes the road or the brick grid. It only answers one query,
+`obstacle_at(branch_id, edge_id)`, for stage 3.
 
 ## Stage 3 — `brick_layer.py`: the brick grid
 
-`BrickLayer` rasterizes the road's fine samples onto a fixed grid of
-`BRICK_SIZE`-sized cells — the stand-in for actual Blockland bricks. Building
-the grid is three sub-stages, run back to back every tick:
+`BrickLayer` rasterizes the fine road samples onto a fixed grid of cells. Each
+cell is `BRICK_SIZE` wide and replaces a real Blockland brick. The grid has
+three sub-stages, which run one immediately after the other on every tick:
 
-1. **Place** (`_place_node`) — from geometry alone (position + width), with
-   no awareness obstacles exist.
-2. **Tag** (`_tag_obstacle_cells`) — ask stage 2 whether the edge a just-placed
-   cell belongs to hosts an obstacle, and if so mark the cell with it. Never
-   changes *whether* a cell is placed, only what it's tagged with.
-3. **Manipulate** (`_run_pending_obstacle_manipulations`) — once every cell of
-   an obstacle instance is placed *and* classified, hand that instance's own
-   `Obstacle.modify_bricks()` the chance to actually change the grid (delete
-   cells, turn one into a ramp, ...). Only `gap.Gap` does this today; every
-   other obstacle type is a pure color tag.
+1. **Place** (`_place_node`): uses only geometry (position and width). It does
+   not know that obstacles exist.
+2. **Tag** (`_tag_obstacle_cells`): asks stage 2 whether the edge of a newly
+   placed cell has an obstacle. If so, it marks the cell with that obstacle. It
+   never changes *whether* a cell is placed. It only changes the tag.
+3. **Manipulate** (`_run_pending_obstacle_manipulations`): runs after every cell
+   of an obstacle instance is placed *and* classified. It lets
+   `Obstacle.modify_bricks()` of that instance change the grid (delete cells,
+   change one into a ramp, ...). Only `gap.Gap` does this today. Every other
+   obstacle type only adds a color tag.
 
-A cell's *shape* (plain square vs. a corner wedge) is decided once, lagged
-behind placement by `CLASSIFY_LAG_ARCLEN` of travel so the decision is never
-made on a neighbor pattern that's still incomplete — see the module
-docstring for the two approaches that were tried and didn't work before
-landing on this one. The bookkeeping for "has this obstacle's full footprint
-been seen, and is it ready to be manipulated" lives in a small internal
-helper, `_ObstacleStaging`, kept separate from the placement/classification
-logic it sits alongside.
+The code decides the *shape* of a cell (plain square or corner wedge) only once.
+This decision stays `CLASSIFY_LAG_ARCLEN` of travel behind placement. Thus, the
+neighbor pattern is always complete at the time of the decision. The module
+docstring describes two earlier methods that failed.
 
-A cell only ever becomes visible to stage 4 by appearing in `self.shapes` —
-existing in `self.arclen` or `self.obstacles` alone isn't enough. This is
-what lets a `modify_bricks`-capable obstacle (like `Gap`) hold a cell back
-until it's ready to cut/reshape it, so a brick is never seen on screen for
-even one frame before an obstacle that's about to delete or ramp it gets the
-chance to.
+A small internal helper, `_ObstacleStaging`, tracks whether the full footprint
+of an obstacle was seen and is ready to be manipulated. The helper is separate
+from the placement and classification logic next to it.
+
+A cell becomes visible to stage 4 only when it is in `self.shapes`. An entry in
+`self.arclen` or `self.obstacles` alone is not sufficient. Because of this, an
+obstacle that overrides `modify_bricks` (such as `Gap`) can hold a cell until
+the obstacle is ready to cut or reshape it. A brick that the obstacle will
+delete or change into a ramp is thus never visible, not even for one frame.
 
 ### The `obstacles` package
 
-`obstacles/base.py` defines the `Obstacle` interface: a handful of class
-attributes (`name`, `min_sections`/`max_sections`, `chance`, `color`,
-`modifies_bricks`) plus one overridable hook, `modify_bricks(cells, layer)`
-(no-op by default). `holes.py`, `bumps.py`, `pillars.py` are pure data —
-~10 lines each, no behavior. `gap.py` is the only type that overrides
-`modify_bricks`, and does so purely through the grid's public surface
-(`remove_cell`, `set_ramp`, `shape_of`, `arclen`) — captured explicitly as
-the `BrickGrid` Protocol in `base.py`, so an obstacle's allowed surface is
-documented in one place without needing a runtime dependency on
-`brick_layer.py`.
+`obstacles/base.py` defines the `Obstacle` interface:
 
-## Stage 4 — `brick_placer.py`: placing (drawing) the bricks
+- A few class attributes: `name`, `min_sections`/`max_sections`, `chance`,
+  `color`, and `modifies_bricks`.
+- One hook that a subclass can override: `modify_bricks(cells, layer)`. By
+  default, it does nothing.
 
-`place_bricks()` is a pure renderer: it only reads `BrickLayer.shapes` and
-`.obstacles`, and knows nothing about how either was decided. In this
-prototype "placing" a brick means drawing a colored polygon; a real
-Blockland integration would swap this stage out for code that spawns an
-actual `Brick` per grid cell, using the exact same grid the other three
-stages already built.
+`holes.py`, `bumps.py`, and `pillars.py` are only data (~10 lines each, with no
+behavior). `gap.py` is the only type that overrides `modify_bricks`. It uses only
+the public interface of the grid (`remove_cell`, `set_ramp`, `shape_of`,
+`arclen`). The `BrickGrid` Protocol in `base.py` states this interface
+explicitly. Thus, one place documents what an obstacle can use, with no runtime
+dependency on `brick_layer.py`.
 
-## Running it
+## Stage 4 — `brick_placer.py`: place (draw) the bricks
+
+`place_bricks()` only renders. It only reads `BrickLayer.shapes` and
+`.obstacles`, and knows nothing about how the earlier stages decided them. In
+this prototype, to "place" a brick is to draw a colored polygon. A real
+Blockland integration would replace this stage with code that spawns a real
+`Brick` for each grid cell. That code would use exactly the same grid that the
+other three stages built.
+
+## How to run it
 
 ```
 pip install -r requirements.txt
 python visualize.py
 ```
 
-Controls: `Up`/`Down` change the simulated leader's speed, `+`/`-` zoom,
-`Space` pauses, `B` toggles the brick-grid view (obstacles are only visible
-here), `D` toggles a fine-sample debug overlay, `R` reseeds, `Esc` quits.
+Controls:
+
+| Key | Action |
+| --- | --- |
+| `Up`/`Down` | Change the speed of the simulated leader |
+| `+`/`-` | Zoom |
+| `Space` | Pause |
+| `B` | Show or hide the brick grid view (obstacles are visible only here) |
+| `D` | Show or hide the debug overlay of fine samples |
+| `R` | Reseed |
+| `Esc` | Quit |

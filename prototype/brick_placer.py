@@ -1,19 +1,19 @@
 """
-Stage 4 of road generation: takes the brick grid built by brick_layer.py
-(stage 3) and places the actual bricks.
+Stage 4 of road generation: takes the brick grid that brick_layer.py (stage 3)
+builds, and places the real bricks.
 
-In this prototype, "placing" a brick means drawing it on screen -- there's
-no Blockland world to spawn a Brick object into yet. A real integration
-would replace place_bricks() with code that spawns a Brick per grid cell
-(square vs. corner wedge per BrickLayer.shapes), using the same grid this
-module reads from.
+In this prototype, to "place" a brick is to draw it on screen. There is no
+Blockland world yet in which to spawn a Brick object. A real integration would
+replace place_bricks() with code that spawns one Brick for each grid cell
+(square or corner wedge, as in BrickLayer.shapes). That code would use the same
+grid that this module reads.
 
-A brick that brick_layer.py tagged as belonging to an obstacle (see its
-stage-2 obstacle-tagging pass) is drawn in that obstacle type's color
-instead of the plain road color -- its shape (square vs. corner wedge) is
-unaffected, this is purely a color swap at placement time. A brick an
-obstacle's modify_bricks() turned into a 'ramp' (stage 3, see gap.Gap) gets
-its own distinct color regardless of which obstacle tagged it.
+brick_layer.py tags some bricks as part of an obstacle (see its stage 2 tag
+pass). This module draws such a brick in the color of the obstacle type, not in
+the plain road color. The tag does not change the shape (square or corner
+wedge): it is only a color change at placement time. modify_bricks() of an
+obstacle can change a brick into a 'ramp' (stage 3, see gap.Gap). A ramp always
+has its own color, whichever obstacle tagged it.
 """
 
 from __future__ import annotations

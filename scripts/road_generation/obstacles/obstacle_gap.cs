@@ -1,42 +1,43 @@
 //-----------------------------------------------------------------------------
-// Gap obstacle behavior -- a missing stretch of road, with a ramp on the
-// near side. Direct port of prototype/obstacles/gap.py's Gap. The only
-// obstacle type with real grid-mutating behavior -- Holes/Bumps/Pillars are
-// pure data (see config.cs's Obstacle Types section) and never match a
-// dispatch function, so IDRObstacle::modifyBricks() no-ops for them.
+// Behavior of the Gap obstacle: a missing part of the road, with a ramp on the
+// near side. A direct port of the Gap class in prototype/obstacles/gap.py. It
+// is the only obstacle type that really changes the grid. Holes, Bumps, and
+// Pillars are only data (see the Obstacle types section in config.cs) and never
+// match a dispatch function. Thus, IDRObstacle::modifyBricks() does nothing for
+// them.
 //
-// Plain global functions, not class-namespaced methods -- see
-// obstacle_base.cs's comment on why dispatch here is by isFunction()+call()
-// on a type-named function rather than a class/superClass chain.
+// These are plain global functions, not methods in a class namespace. For why
+// dispatch uses isFunction() and call() on a function whose name contains the
+// type, and not a class/superClass chain, see obstacle_base.cs.
 //
-// Only ever touches the grid through its narrow public interface:
-// BrickGrid::isPresent/shapeOf/removeCell/setRamp -- never reaches into its
-// internal state.
+// This file uses the grid only through its narrow public interface:
+// BrickGrid::isPresent/shapeOf/removeCell/setRamp. It never accesses the
+// internal state of the grid.
 //-----------------------------------------------------------------------------
 
-// Cut an actual gap into this obstacle's bricks, with a ramp on the south
-// (near) side.
+// Cuts a real gap into the bricks of this obstacle, with a ramp on the south
+// (near) side:
 //
-// First look for a column (fixed grid-x) with RunLength consecutive full
-// (non-wedge) bricks running north-south -- a straight-enough stretch to cut
-// a clean gap into. If no such column exists anywhere in this obstacle, it's
-// too curved/irregular and is left alone entirely -- no gap, no ramp.
-//
-// Otherwise, the middle brick of that run gives a grid-y coordinate; every
-// brick on that row gets deleted, cutting a gap the full width of the road
-// at that point -- not limited to this obstacle's own bricks: flood-fills
-// east/west from each of them, deleting whatever brick (pending or already
-// spawned) it finds, so no sliver of road is left hanging over the gap.
-// Then every full brick immediately south of (adjacent to) that now-deleted
-// row becomes a ramp.
+//   1. Find a column (fixed grid x) with RunLength consecutive full (not wedge)
+//      bricks in a north-south line. Such a part is sufficiently straight for a
+//      clean gap. If the obstacle has no such column, it is too curved or
+//      irregular. In that case, change nothing: no gap and no ramp.
+//   2. The middle brick of that run gives a grid y coordinate. Delete every
+//      brick on that row, to cut a gap across the full road width at that
+//      point. This is not limited to the bricks of this obstacle. From each of
+//      them, a flood fill goes east and west and deletes each brick that it
+//      finds (pending or spawned). Thus, no narrow piece of road stays over the
+//      gap.
+//   3. Change every full brick immediately south of (adjacent to) the deleted
+//      row into a ramp.
 function IDRObstacleModifyBricks_Gap(%obstacle, %cellSet)
 {
 	%middleGy = IDRGapObstacle_findGapRow(%cellSet);
 	if (%middleGy == $IDR::NoRow)
 		return;
 
-	%toDelete = new SimSet();  // scratch: {gx;gy;} markers this call owns and deletes below
-	%frontier = new SimSet();  // scratch: stack of the same markers still to expand
+	%toDelete = new SimSet();  // temporary: {gx;gy;} markers that this call owns and deletes below
+	%frontier = new SimSet();  // temporary: stack of the same markers that are not yet expanded
 
 	for (%i = 0; %i < %cellSet.getCount(); %i++)
 	{
@@ -71,7 +72,7 @@ function IDRObstacleModifyBricks_Gap(%obstacle, %cellSet)
 	}
 	%toDelete.deleteAll();
 	%toDelete.delete();
-	%frontier.delete();  // already emptied by the loop above -- nothing left to delete
+	%frontier.delete();  // the loop above already emptied it: nothing remains to delete
 
 	%rampGy = %middleGy + 1;  // south neighbor of the deleted row
 	for (%i = 0; %i < %cellSet.getCount(); %i++)
@@ -84,9 +85,10 @@ function IDRObstacleModifyBricks_Gap(%obstacle, %cellSet)
 	}
 }
 
-// Return the grid-y of the middle brick of the first (lowest grid-x, then
-// lowest grid-y) run of RunLength consecutive, full, north-south-adjacent
-// bricks found within %cellSet -- or $IDR::NoRow if no such run exists.
+// Finds the first run (lowest grid x, then lowest grid y) of RunLength
+// consecutive full bricks in %cellSet that are adjacent north to south.
+// Returns the grid y of its middle brick. Returns $IDR::NoRow if there is no
+// such run.
 function IDRGapObstacle_findGapRow(%cellSet)
 {
 	%count = %cellSet.getCount();

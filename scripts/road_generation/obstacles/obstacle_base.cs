@@ -1,42 +1,43 @@
 //-----------------------------------------------------------------------------
-// IDRObstacle -- base "class" for track obstacle types. Direct port of
-// prototype/obstacles/base.py's Obstacle.
+// IDRObstacle: the base "class" for track obstacle types. A direct port of the
+// Obstacle class in prototype/obstacles/base.py.
 //
-// An obstacle occupies a contiguous run of control-node edges along one
-// chain -- how many, chosen once per instance from [minSections,
-// maxSections]. See obstacle_generator.cs for how instances get placed onto
-// edges; this file only defines what an obstacle type *is*.
+// An obstacle occupies a contiguous run of control node edges on one chain. The
+// number of edges is selected once for each instance, from [minSections,
+// maxSections]. obstacle_generator.cs puts instances on edges. This file only
+// defines what an obstacle type *is*.
 //
-// Dispatch note: every instance uses the SAME class="IDRObstacle" -- there
-// is deliberately no per-type "class"/"superClass" namespace-inheritance
-// chain here. That mechanism isn't confirmed anywhere in this project's
-// reference material, and every real add-on's ScriptObject "class" usage
-// found during research (e.g. Blockland Archive/temp/zamb's Node/NodeGroup)
-// uses a single flat class with no inheritance -- so this port doesn't
-// depend on it either. Instead, modifyBricks() below dispatches by
-// isFunction()+call() on a plain, type-named global function -- a
-// confirmed, documented TorqueScript idiom (see TORQUESCRIPT_GUIDE.md's
-// note on isFunction()-gated dynamic dispatch, and the real example at
-// Blockland Archive/Add-ons/Pre-v9/Bots/AddOn_SpaceBots.cs:
-// call("SBotBehaviour" @ %string, %this, %obj, %i)). Only Gap defines one
-// (see obstacle_gap.cs); Holes/Bumps/Pillars are pure data and simply have
-// no matching function, so the call is skipped -- zero per-type boilerplate
-// needed for them.
+// Dispatch note: every instance uses the SAME class="IDRObstacle". There is
+// intentionally no "class"/"superClass" namespace inheritance for each type.
+// Nothing in the reference material of this project confirms that mechanism.
+// Every real use of the ScriptObject "class" field that the research found (for
+// example, Node/NodeGroup in Blockland Archive/temp/zamb) is one flat class
+// without inheritance. Thus, this port does not depend on inheritance either.
 //
-// edgesSeenCount/memberCells below are bookkeeping OWNED AND DRIVEN by
-// brick_grid.cs (this file only reserves the storage) -- see
-// BrickGrid::placeAndTagSample / runPendingObstacleManipulations. This
-// mirrors the prototype exactly: Obstacle itself never tracks "have all my
-// edges been seen yet" in obstacles/base.py either -- BrickLayer's
-// _ObstacleStaging does.
+// Instead, modifyBricks() below looks for a plain global function whose name
+// contains the type. It checks with isFunction() and then uses call(). This is
+// a confirmed, documented TorqueScript idiom. See the note in
+// TORQUESCRIPT_GUIDE.md about dynamic dispatch with an isFunction() guard. For
+// a real example, see Blockland Archive/Add-ons/Pre-v9/Bots/AddOn_SpaceBots.cs:
+// call("SBotBehaviour" @ %string, %this, %obj, %i). Only Gap defines such a
+// function (see obstacle_gap.cs). Holes, Bumps, and Pillars are only data. They
+// have no related function, so the code skips the call. They need no code for
+// each type.
+//
+// brick_grid.cs OWNS AND CONTROLS the data in edgesSeenCount and memberCells
+// below. This file only reserves the storage. See BrickGrid::placeAndTagSample
+// and runPendingObstacleManipulations. This mirrors the prototype exactly:
+// Obstacle in obstacles/base.py also never tracks whether it saw all of its
+// edges. _ObstacleStaging, which BrickLayer uses, does that.
 //-----------------------------------------------------------------------------
 
-// Constructor. A PLAIN function, not IDRObstacle::create: calling any
-// IDRObstacle::* function before the first IDRObstacle object exists makes
-// the engine cache the namespace's method table before it is linked to
-// ScriptObject, so %obstacle.delete() later fails with "Unknown command
-// delete" (the 2026-11-27 open bug in brick_grid.cs; root cause measured
-// live with an isolated probe, see util/pending_work.cs).
+// Constructor. It is a PLAIN function, not IDRObstacle::create. Do not call an
+// IDRObstacle::* function before the first IDRObstacle object exists. Such a
+// call makes the engine cache the method table of the namespace before it
+// links the table to ScriptObject. Then %obstacle.delete() later fails with
+// "Unknown command delete" (the open bug of 2026-11-27 in brick_grid.cs). A
+// live measurement with an isolated test found the root cause (see
+// util/pending_work.cs).
 function IDRObstacle(%typeName, %sections)
 {
 	%obstacle = new ScriptObject()
@@ -56,17 +57,17 @@ function IDRObstacle(%typeName, %sections)
 	return %obstacle;
 }
 
-// Called once per obstacle instance, after every brick belonging to it has
-// been placed *and* had its shape classified, but before any of them are
-// ever spawned as real bricks -- gives an obstacle type a chance to alter
-// the grid (delete cells, change a cell's shape, ...) before it's ever
-// shown. %cells is a SimSet of {gx;gy;} coordinate markers (see
-// brick_grid.cs's BrickGrid::tagObstacleCell) -- mutate the grid only
-// through its narrow public interface (BrickGrid::removeCell/setRamp/
-// shapeOf/isPresent), never by reaching into its internal state.
+// The code calls this once for each obstacle instance. At that time, every
+// brick of the instance is placed *and* has a classified shape, but none is a
+// spawned, real brick yet. This lets an obstacle type change the grid (delete
+// cells, change the shape of a cell, ...) before anyone sees it. %cells is a
+// SimSet of {gx;gy;} coordinate markers (see BrickGrid::tagObstacleCell in
+// brick_grid.cs). Change the grid only through its narrow public interface
+// (BrickGrid::removeCell/setRamp/shapeOf/isPresent). Never access its internal
+// state.
 //
-// Default (no matching IDRObstacleModifyBricks_<TypeName> function): no-op.
-// Most obstacle types don't need this.
+// Default (no related IDRObstacleModifyBricks_<TypeName> function): does
+// nothing. Most obstacle types do not need this.
 function IDRObstacle::modifyBricks(%this, %cells)
 {
 	%fnName = "IDRObstacleModifyBricks_" @ %this.typeName;
@@ -76,8 +77,8 @@ function IDRObstacle::modifyBricks(%this, %cells)
 
 function IDRObstacle::onRemove(%this)
 {
-	// Membership-only -- brick_grid.cs owns the coordinate-marker objects
-	// themselves; this set never deletes them.
+	// This set only records membership. brick_grid.cs owns the coordinate
+	// marker objects, and this set never deletes them.
 	if (isObject(%this.memberCells))
 		%this.memberCells.delete();
 }

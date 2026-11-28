@@ -1,28 +1,36 @@
 //-----------------------------------------------------------------------------
-// Infinite Deathrace -- Stage 2 (road generation).
+// Infinite Deathrace: Stage 2 (road generation).
 //
-// Thin loader only. Every real file lives under scripts/, split by concern:
+// This file is only a small loader. Every real file is in scripts/, divided by
+// subject:
 //
-//   scripts/road_generation/path/*        -- stage 1: the road's centerline
-//   scripts/road_generation/obstacles/*   -- stage 2: where obstacles go
-//   scripts/road_generation/bricks/*      -- stage 3+4: brick grid + spawn
-//   scripts/progress/*                    -- checkpoints that gate generation
-//                                            on real player progress
-//   scripts/road_generation/generation_loop.cs -- orchestrator wiring 1-4
-//                                            and the checkpoints
-//   scripts/gameplay/vehicle_spawn.cs     -- puts players on the track in a jeep
-//   scripts/gameplay/hazards.cs           -- instant lava death, vehicle suicide
-//   scripts/debug/debug_harness.cs        -- TEMPORARY test commands
-//   scripts/debug/checkpoint_debug.cs     -- TEMPORARY checkpoint outlines/tools
-//   scripts/hooks.cs                      -- fires the pipeline on map load
+//   scripts/road_generation/path/*        stage 1: the road centerline
+//   scripts/road_generation/obstacles/*   stage 2: obstacle positions
+//   scripts/road_generation/bricks/*      stages 3 and 4: brick grid and spawn
+//   scripts/progress/*                    checkpoints that permit generation
+//                                         only on real player progress
+//   scripts/road_generation/generation_loop.cs
+//                                         orchestrator that connects stages
+//                                         1-4 and the checkpoints
+//   scripts/gameplay/vehicle_spawn.cs     puts players on the track in a jeep
+//   scripts/gameplay/hazards.cs           immediate lava death, vehicle suicide
+//   scripts/debug/debug_harness.cs        TEMPORARY test commands
+//   scripts/debug/checkpoint_debug.cs     TEMPORARY checkpoint outlines/tools
+//   scripts/hooks.cs                      starts the pipeline on map load
 //
-// Load order matters: config before everything; util/* before anything
-// that uses it; progress/* before generation_loop and checkpoint_debug
-// (both register checkpoint listeners at load); path before obstacles
-// (obstacles reference IDRControlNode); brick_spawner before brick_grid (brick_grid calls into the spawner);
-// generation_loop after all four stages (it wires them together); gameplay
-// after the road (it reads the road chain and bricks); hooks.cs last, since
-// it's what actually fires the whole pipeline.
+// The load order is important:
+//   - config.cs is before all other files.
+//   - util/* is before all files that use it.
+//   - progress/* is before generation_loop.cs and checkpoint_debug.cs, because
+//     both register checkpoint listeners when they load.
+//   - path/* is before obstacles/*, because the obstacle files reference
+//     IDRControlNode.
+//   - brick_spawner.cs is before brick_grid.cs, because brick_grid.cs calls
+//     the spawner.
+//   - generation_loop.cs is after all four stages, because it connects them.
+//   - gameplay/* is after the road, because it reads the road chain and the
+//     bricks.
+//   - hooks.cs is last, because it starts the full pipeline.
 //-----------------------------------------------------------------------------
 
 forceRequiredAddOn("Brick_ModTer_BasicPack");

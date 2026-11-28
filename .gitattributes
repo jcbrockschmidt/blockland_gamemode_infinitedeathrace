@@ -1,7 +1,7 @@
-# Auto detect text files and normalize line endings to LF on checkin
+# Find text files automatically and change line endings to LF on check-in
 * text=auto eol=lf
 
-# Blockland scripts and data (plain text, verified against retail add-ons)
+# Blockland scripts and data (plain text, confirmed with retail add-ons)
 *.cs text
 *.dml text
 *.gui text
@@ -14,7 +14,7 @@
 # Python
 *.py text diff=python
 
-# Blockland assets (binary, verified against retail add-ons)
+# Blockland assets (binary, confirmed with retail add-ons)
 *.dts binary
 *.dsq binary
 *.dif binary

@@ -1,35 +1,35 @@
 //-----------------------------------------------------------------------------
-// IDRObstacleGen -- stage 2: decides which control-node edges get occupied
-// by an obstacle. Direct port of prototype/obstacle_gen.py's
-// ObstacleGenerator/_ChainObstacles, simplified by this port's architecture:
-// considerEdge() is called exactly once per edge, synchronously, straight
-// from IDRPipeline::onNewEdge (see generation_loop.cs), itself called
-// directly by literal name from IDRChain::extendChunk() -- there is no
-// per-tick batch
-// pass over "every new control node since last seen", so no per-branch
-// "last seen id" bookkeeping is needed at all (the prototype's
-// ObstacleGenerator._last_seen_id dict has no equivalent here).
+// IDRObstacleGen: stage 2. It decides which control node edges get an obstacle.
+// A direct port of ObstacleGenerator and _ChainObstacles in
+// prototype/obstacle_gen.py. The architecture of this port makes it simpler.
+// IDRPipeline::onNewEdge (see generation_loop.cs) calls considerEdge() exactly
+// once for each edge, synchronously. IDRChain::extendChunk() calls onNewEdge
+// directly by its literal name. No pass on each tick reads "every new control
+// node since the last one seen". Thus, a "last seen id" record for each branch
+// is not necessary (this port has no equivalent of the
+// ObstacleGenerator._last_seen_id dict in the prototype).
 //
-// Cooldown/pending-run state lives directly on the IDRChain object (see
-// chain.cs's reserved fields) rather than a separate per-branch dict, so it
-// is freed automatically when a chain is deleted on branch retirement.
-// Per-edge results are written directly onto the IDRControlNode itself
-// (obstacleType/obstacleHandle) rather than a separate "by edge id" lookup
-// table -- see control_node.cs for why this specifically fixes a real
-// unbounded leak present in the prototype (its by_edge_id dict is never
-// pruned for the main chain over the life of the race).
+// The IDRChain object directly holds the state of the cooldown and the pending
+// run (see the reserved fields in chain.cs). There is no separate dict for
+// each branch. Thus, the deletion of a chain at branch retirement
+// automatically frees it. The code writes the result for each edge directly
+// onto the IDRControlNode (obstacleType/obstacleHandle), not into a separate
+// "by edge id" table. This fixes a real, unlimited leak in the prototype: the
+// prototype never prunes the by_edge_id dict of the main chain during the race
+// (see control_node.cs).
 //
-// This file never references brick_grid.cs or brick_spawner.cs -- it only
-// ever touches the IDRChain/IDRControlNode handles it's given, and creates
-// IDRObstacle instances via obstacle_base.cs's generic constructor.
+// This file never references brick_grid.cs or brick_spawner.cs. It only uses
+// the IDRChain and IDRControlNode handles that it receives. It makes
+// IDRObstacle instances with the generic constructor in obstacle_base.cs.
 //-----------------------------------------------------------------------------
 
-// Called once per new control-node edge (see IDRPipeline::onNewEdge).
+// IDRPipeline::onNewEdge calls this once for each new control node edge.
 function IDRObstacleGen::considerEdge(%chain, %node)
 {
-	// Lazy per-chain init -- keeps chain.cs itself obstacle-agnostic (it
-	// only reserves the field; this file owns what it means). -1 is the
-	// "not yet initialized" sentinel set by IDRChain's constructor.
+	// Initialize each chain only on its first use. Thus, chain.cs does not
+	// depend on obstacles (it only reserves the field, and this file defines
+	// its meaning). The IDRChain constructor sets -1, which means "not yet
+	// initialized".
 	if (%chain.obstacleCooldown < 0.0)
 		%chain.obstacleCooldown = IDRMath::randRange(0.0, $IDR::Obstacle::CooldownEdges);
 
@@ -59,7 +59,7 @@ function IDRObstacleGen::considerEdge(%chain, %node)
 
 	%typeName = IDRObstacleGen::rollType();
 	if (%typeName $= "")
-		return;  // no obstacle this edge -- most edges take this path
+		return;  // no obstacle on this edge: most edges take this path
 
 	%sections = getRandom($IDR::Obstacle::MinSections[%typeName], $IDR::Obstacle::MaxSections[%typeName]);
 	%obstacle = IDRObstacle(%typeName, %sections);
@@ -71,14 +71,14 @@ function IDRObstacleGen::considerEdge(%chain, %node)
 	else
 	{
 		%chain.pendingObstacleHandle = %obstacle;
-		%chain.pendingEdgesPlaced = 1;  // the edge it was rolled on already counts as one
+		%chain.pendingEdgesPlaced = 1;  // the edge of the roll already counts as one
 	}
 }
 
-// Single shared dice throw against the ordered, weighted obstacle registry
-// (config.cs's $IDR::Obstacle::Types) -- first type whose cumulative chance
-// threshold exceeds the roll wins. Returns "" for "no obstacle" (the common
-// case: chances sum to comfortably less than 1).
+// One shared random roll against the ordered, weighted obstacle registry
+// ($IDR::Obstacle::Types in config.cs). The first type whose cumulative chance
+// threshold is more than the roll wins. Returns "" for "no obstacle". This is
+// the usual result, because the sum of the chances is well below 1.
 function IDRObstacleGen::rollType()
 {
 	%roll = getRandom();

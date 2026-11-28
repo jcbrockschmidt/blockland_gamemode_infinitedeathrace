@@ -2,7 +2,7 @@ from .base import Obstacle
 
 
 class Pillars(Obstacle):
-    """A stretch with pillars to dodge."""
+    """A length of road with pillars that players must avoid."""
 
     name = "pillars"
     min_sections = 1

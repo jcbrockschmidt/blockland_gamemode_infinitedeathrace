@@ -1,30 +1,35 @@
 //-----------------------------------------------------------------------------
-// IDRPipeline -- the orchestrator. The ONLY file that knows about all four
-// pipeline stages (path, obstacles, bricks, spawner) and the checkpoints,
-// and wires them together; every other file only knows the stage(s)
-// immediately before it, mirroring prototype/README.md's "each stage only
-// depends on the public surface of the stage before it" rule.
+// IDRPipeline: the orchestrator. This is the ONLY file that knows all four
+// pipeline stages (path, obstacles, bricks, spawner) and the checkpoints, and
+// it connects them. Every other file knows only the stage or stages immediately
+// before it. This mirrors the rule in prototype/README.md: "each stage depends
+// only on the public interface of the stage before it."
 //
-// path_generator.cs/chain.cs still don't reference obstacle, brick or
-// checkpoint files by name -- but chain.cs calls IDRPipeline::onNewEdge/
-// onSegmentBegin/onNewSample/onSegmentEnd/onNodeRemoved directly by literal
-// name rather than through a dynamically-dispatched hook variable (see
-// chain.cs's header comment: live testing proved call() doesn't reliably
-// propagate return values for a "Namespace::Function" string, the same class
-// of bug found earlier with schedule()). This is a small, deliberate
-// coupling trade-off for correctness.
+// path_generator.cs and chain.cs still do not reference the obstacle, brick, or
+// checkpoint files by name. But chain.cs calls these functions directly by
+// their literal names, not through a hook variable with dynamic dispatch:
+//   - IDRPipeline::onNewEdge
+//   - IDRPipeline::onSegmentBegin
+//   - IDRPipeline::onNewSample
+//   - IDRPipeline::onSegmentEnd
+//   - IDRPipeline::onNodeRemoved
+// Live tests proved that call() does not reliably return values for a
+// "Namespace::Function" string. This is the same class of bug that appeared
+// earlier with schedule() (see the header comment in chain.cs). This small
+// coupling is an intentional trade-off for correct behavior.
 //
-// Generation is driven by checkpoints (scripts/progress/checkpoints.cs):
-//   - Every generator iteration is one track section. Each segment the path
-//     generator samples gets one checkpoint, fitted to the segment's road
-//     (IDRSectionVolume), with the section id of the segment's end node.
-//   - A checkpoint is armed only when every brick from its samples is
-//     resolved (an IDRPendingWork token that brick_grid.cs holds per queued
-//     sample and per pending cell).
-//   - When a player reaches a live checkpoint, IDRPipeline_onReached runs
-//     that many iterations, moves the leader to the section's start, and
-//     prunes TrailBehind behind the leader. A pruned control node takes its
-//     checkpoint with it (onNodeRemoved).
+// Checkpoints drive generation (scripts/progress/checkpoints.cs):
+//   - Every generator iteration is one track section. Each segment that the
+//     path generator samples gets one checkpoint, fitted to the road of the
+//     segment (IDRSectionVolume). The checkpoint gets the section id of the end
+//     node of the segment.
+//   - A checkpoint becomes armed only when every brick from its samples is
+//     resolved. An IDRPendingWork token tracks this. brick_grid.cs holds the
+//     token for each queued sample and each pending cell.
+//   - When a player reaches a live checkpoint, IDRPipeline_onReached runs the
+//     related number of iterations. It moves the leader to the start of the
+//     section. It prunes road more than TrailBehind behind the leader. A
+//     pruned control node also removes its checkpoint (onNodeRemoved).
 //-----------------------------------------------------------------------------
 
 IDRCheckpoints::addListener("IDRPipeline");
@@ -37,12 +42,12 @@ function IDRPipeline::init()
 	$IDR::Pipeline::CarryCount = 0;
 	IDRPendingWorkInitGroup();
 
-	BrickGrid::init();        // must exist before IDRPathGenerator::init() below, which starts queuing samples immediately
-	IDRPathGenerator::init(); // generates + queues the initial GenerateAhead window (see IDRPathGenerator::seedStart)
+	BrickGrid::init();        // must exist before IDRPathGenerator::init() below, which queues samples immediately
+	IDRPathGenerator::init(); // makes and queues the initial GenerateAhead window (see IDRPathGenerator::seedStart)
 
-	// Turn those initial queued samples into real spawned bricks right now,
-	// so the first patch of track exists as soon as this runs (triggered by
-	// the first player spawning -- see hooks.cs).
+	// Change those initial queued samples into real spawned bricks now. Thus,
+	// the first part of the track exists as soon as this function runs. The
+	// first player spawn starts it (see hooks.cs).
 	IDRPipeline::processBricks();
 	IDRPipeline::topUp();
 
@@ -51,17 +56,17 @@ function IDRPipeline::init()
 	echo("Infinite Deathrace: IDRPipeline::init() complete. brickCount=" @ $IDR::Grid::BrickSet.getCount() SPC "spawnOK=" @ $IDR::Debug::SpawnSuccessCount SPC "spawnFail=" @ $IDR::Debug::SpawnFailureCount SPC "iteration=" @ IDRPathGenerator::iteration() SPC "checkpoints=" @ IDRCheckpoints::count());
 }
 
-// Deletes every checkpoint, every spawned brick and all in-flight pending/
-// obstacle/sample state, deletes the road chain state, then re-runs init()
-// for a clean regenerated track. Safe to call any time -- this IS the
-// "reset the gamemode" operation (matches real gamemodes like
-// Gamemode_Crumbling_Arena, whose MinigameSO::reset unconditionally clears
-// and rebuilds every time it fires, no first-time-only guard) -- used by
-// both hooks.cs's MinigameSO::reset hook and /dreset.
+// Deletes every checkpoint, every spawned brick, all data of pending cells,
+// obstacles, and samples, and the road chain data. Then it runs init() again to
+// make a new, clean track. It is safe to call at any time. This IS the "reset
+// the gamemode" operation. It matches real gamemodes such as
+// Gamemode_Crumbling_Arena, whose MinigameSO::reset clears and builds again
+// every time, with no first-time guard. The MinigameSO::reset hook in hooks.cs
+// and /dreset both use it.
 function IDRPipeline::resetAndRegenerate()
 {
-	// Checkpoints first: deleting pending cells below releases work tokens,
-	// and a token whose checkpoint is gone does nothing.
+	// Clear the checkpoints first. The deletion of pending cells below releases
+	// work tokens, and a token whose checkpoint no longer exists does nothing.
 	IDRCheckpoints::clear();
 
 	if (isObject($IDR::Grid::BrickSet))
@@ -74,10 +79,10 @@ function IDRPipeline::resetAndRegenerate()
 		$IDR::Grid::SampleQueue.deleteAll();
 	if (isObject($IDR::Pipeline::WorkGroup))
 		$IDR::Pipeline::WorkGroup.deleteAll();
-	// $IDR::Grid::CellObj (the fake-array spatial cache) is intentionally
-	// left alone here -- every entry is either already stale (isObject()
-	// on a deleted handle safely returns false) or will be naturally
-	// overwritten the next time something is placed at that coordinate.
+	// This code intentionally does not clear $IDR::Grid::CellObj (the spatial
+	// cache in a fake array). Each entry is already stale (isObject() on a
+	// deleted handle safely returns false), or the next placement at that
+	// coordinate will overwrite it.
 
 	if (isObject($IDR::Road::Main))
 		$IDR::Road::Main.delete();
@@ -94,15 +99,15 @@ function IDRPipeline::resetAndRegenerate()
 	IDRPipeline::init();
 }
 
-// Arclen of the start of the furthest-reached section (0 before any reach).
-// Prune and respawn are measured from here.
+// Returns the arclen of the start of the furthest-reached section (0 before a
+// player reaches one). Prune and respawn distances start from this point.
 function IDRPipeline::leaderArclen()
 {
 	return $IDR::Pipeline::LeaderArclen + 0;
 }
 
 //-----------------------------------------------------------------------------
-// Hooks called by chain.cs
+// Hooks that chain.cs calls
 //-----------------------------------------------------------------------------
 
 function IDRPipeline::onNewEdge(%chain, %newNode)
@@ -110,10 +115,11 @@ function IDRPipeline::onNewEdge(%chain, %newNode)
 	IDRObstacleGen::considerEdge(%chain, %newNode);
 }
 
-// A segment with no section id is the synthetic prior->start segment at the
-// road start: it gets no checkpoint and no work token. Its road (a short
-// stub, as wide as the road) still has bricks, so its cross-sections are
-// kept and added to the next segment's box (section 1).
+// A segment with no section id is the synthetic segment from the prior node to
+// the start node at the beginning of the road. It gets no checkpoint and no
+// work token. Its road (a short stub, as wide as the road) still has bricks.
+// Thus, the code keeps its cross-sections and adds them to the box of the next
+// segment (section 1).
 function IDRPipeline::onSegmentBegin(%chain, %p1, %p2)
 {
 	if (%p2.sectionId $= "")
@@ -157,7 +163,7 @@ function IDRPipeline::onSegmentEnd(%chain, %p1, %p2)
 	%obb = IDRSectionVolume::finish();
 	if (%obb !$= "")
 	{
-		%roadTop = $IDR::Grid::BaseZ * 2.0;  // BaseZ is the brick's center height
+		%roadTop = $IDR::Grid::BaseZ * 2.0;  // BaseZ is the height of the brick center
 		%cp = IDRCheckpoints::add(%p2.sectionId, %obb, -$IDR::Checkpoint::Below, %roadTop + $IDR::Checkpoint::Height, %p1.arclen);
 		%p2.checkpoint = %cp;
 		%work.checkpoint = %cp;
@@ -172,15 +178,15 @@ function IDRPipeline::onNodeRemoved(%chain, %node)
 }
 
 //-----------------------------------------------------------------------------
-// Callbacks (plain names -- see IDRPendingWork and IDRCheckpoints)
+// Callbacks (plain names, see IDRPendingWork and IDRCheckpoints)
 //-----------------------------------------------------------------------------
 
-// Every brick from this section's samples is resolved: arm its checkpoint.
+// Every brick from the samples of this section is resolved: arm its checkpoint.
 function IDRPipelineArmCheckpoint(%token)
 {
 	%cp = %token.checkpoint;
 	if (!isObject(%cp))
-		return;  // pruned (or reset) before its bricks were done
+		return;  // a prune or a reset removed it before its bricks were done
 	IDRCheckpoints::arm(%cp);
 	echo("Infinite Deathrace: checkpoint armed section=" @ %cp.sectionId SPC "lag=" @ (IDRPathGenerator::iteration() - %cp.sectionId) SPC "W=" @ IDRCheckpoints::watermark());
 }
@@ -194,7 +200,7 @@ function IDRPipeline_onReached(%sectionId, %advanceBy, %anchor)
 // Advancing
 //-----------------------------------------------------------------------------
 
-// Place/tag/classify/resolve bricks for whatever samples are ready.
+// Places, tags, classifies, and resolves bricks for all samples that are ready.
 function IDRPipeline::processBricks()
 {
 	BrickGrid::openMergeHold();
@@ -203,21 +209,21 @@ function IDRPipeline::processBricks()
 	BrickGrid::runPendingObstacleManipulations();
 }
 
-// One generator iteration, then a brick pass (the same grain as the old
-// per-tick loop).
+// Runs one generator iteration, then one brick pass (the same step size as the
+// old loop that ran on each tick).
 function IDRPipeline::runIteration()
 {
 	IDRPathGenerator::advance(1);
 	IDRPipeline::processBricks();
 }
 
-// Safety against a stall. Arming waits for bricks, and some bricks wait for
-// more iterations (a merge hold lasts until the fork has merged and main
-// has moved on). If every armed checkpoint ahead of W is used up before
-// that, no player can ever reach a live checkpoint again. So while no
-// checkpoint can trigger, run one more iteration, at most
-// $IDR::Checkpoint::MaxTopUp times. Normally this does nothing. Returns the
-// number of extra iterations.
+// Prevents a stall. A checkpoint is not armed until its bricks are done. Some
+// bricks wait for more iterations: a merge hold continues until the fork
+// merges and main advances farther. If players use all armed checkpoints ahead
+// of W before that, no player can ever reach a live checkpoint again. Thus,
+// while no checkpoint can trigger, run one more iteration,
+// $IDR::Checkpoint::MaxTopUp times at most. Usually, this does nothing.
+// Returns the number of extra iterations.
 function IDRPipeline::topUp()
 {
 	%extra = 0;
@@ -231,8 +237,8 @@ function IDRPipeline::topUp()
 	return %extra;
 }
 
-// Run %iterations generator iterations, then the stall top-up, move the
-// leader to %leaderArclen (never backwards), then prune everything
+// Runs %iterations generator iterations, then the stall top-up. Then it moves
+// the leader to %leaderArclen (never backward) and prunes everything more than
 // TrailBehind behind the leader.
 function IDRPipeline::advance(%iterations, %leaderArclen)
 {
@@ -247,8 +253,8 @@ function IDRPipeline::advance(%iterations, %leaderArclen)
 	BrickGrid::prune(%cutoff);
 	IDRBrickSpawner::pruneStaleBricks(%cutoff);
 
-	// Debug summary -- one line per advance so the whole pipeline's state is
-	// visible in console.log.
+	// Debug summary: one line for each advance, so that console.log shows the
+	// state of the whole pipeline.
 	echo("Infinite Deathrace: advance n=" @ %iterations SPC "topUp=" @ %extra SPC "iteration=" @ IDRPathGenerator::iteration() SPC "W=" @ IDRCheckpoints::watermark()
 		SPC "leaderArclen=" @ %leader SPC "frontArclen=" @ IDRPathGenerator::frontArclen()
 		SPC "checkpoints=" @ IDRCheckpoints::count() SPC "work=" @ $IDR::Pipeline::WorkGroup.getCount()

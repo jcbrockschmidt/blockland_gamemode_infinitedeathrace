@@ -1,23 +1,23 @@
 //-----------------------------------------------------------------------------
-// TEMPORARY -- test scaffolding only.
+// TEMPORARY: test scaffolding only.
 //
-// Generation is driven by player progress through checkpoints (see
-// scripts/progress/checkpoints.cs). The timer-driven simulated leader
-// (/dstart, /dstop) that stood in for it is gone; to move the track without
-// driving, teleport a player into a checkpoint.
+// Player progress through checkpoints drives generation (see
+// scripts/progress/checkpoints.cs). The old simulated leader on a timer
+// (/dstart, /dstop), a substitute for this, no longer exists. To move the track
+// and not drive, teleport a player into a checkpoint.
 //
-// The INITIAL track segment is generated unconditionally, triggered by the
-// first player spawning (see hooks.cs -- some engine/minigame state isn't
-// reliably ready any earlier than that).
+// The first player spawn starts the generation of the INITIAL track segment,
+// with no condition (see hooks.cs). Some engine and minigame state is not
+// reliably ready before that spawn.
 //
-// Every command here echoes to console.log when called, with enough state
-// to debug from the log alone -- this is deliberate self-instrumentation,
-// not just user-facing feedback.
+// Every command here writes a line to console.log when a player calls it. The
+// line has sufficient state to debug from the log alone. This is intentional
+// self-instrumentation, not only feedback for the user.
 //-----------------------------------------------------------------------------
 
-// Teleports the caller to the mid-most control node of the main chain's
-// currently active window -- branches are excluded, since the main chain is
-// what a player would consider "the track."
+// Teleports the caller to the middle control node of the active window of the
+// main chain. This excludes branches, because a player considers the main chain
+// to be "the track."
 function serverCmdDTele(%client)
 {
 	%node = IDRPathGenerator::midControlNode();
@@ -38,8 +38,7 @@ function serverCmdDTele(%client)
 
 	%z = $IDR::Grid::BaseZ + 3.0;  // small offset above the brick surface
 
-	// Best-effort facing: point toward the next control node in the window,
-	// if one exists.
+	// If the window has a next control node, try to face toward it.
 	%midIndex = mFloor($IDR::Road::Main.placedCount() / 2);
 	%heading = 0.0;
 	if (%midIndex + 1 < $IDR::Road::Main.placedCount())
@@ -50,32 +49,34 @@ function serverCmdDTele(%client)
 
 	echo("Infinite Deathrace: /dtele intended target" SPC %node.x SPC %node.y SPC %z SPC "heading=" @ %heading);
 	%player.setTransform(%node.x SPC %node.y SPC %z SPC "0 0 1" SPC %heading);
-	// Read back the ACTUAL resulting position -- if this differs from the
-	// intended target above, setTransform/physics moved the player after
-	// the fact; if it matches, the intended target itself was wrong (points
-	// at the road-generation coordinates, not the teleport mechanism).
+	// Read the ACTUAL position after the teleport. If it differs from the
+	// intended target above, setTransform or physics moved the player
+	// afterward. If it agrees, the intended target itself was wrong. In that
+	// case, the fault is in the road generation coordinates, not in the
+	// teleport mechanism.
 	echo("Infinite Deathrace: /dtele actual position after teleport:" SPC %player.getTransform());
 }
 
-// TEMPORARY debug utility -- just IDRPipeline::resetAndRegenerate() (see
-// generation_loop.cs) with command-style logging/feedback. Reusable any
-// time a fix needs a fresh run without a full relaunch. Note $IDR::
-// Initialized is deliberately NOT touched here -- it only guards whether
-// the FIRST player spawn triggers a reset (see hooks.cs); resetAndRegenerate
-// itself is safe to call unconditionally any number of times.
+// TEMPORARY debug tool: only IDRPipeline::resetAndRegenerate() (see
+// generation_loop.cs), with the log lines and feedback of a command. Use it
+// when a fix needs a new run without a full restart of the game. This code
+// intentionally does NOT change $IDR::Initialized. That flag only controls if
+// the FIRST player spawn starts a reset (see hooks.cs). It is safe to call
+// resetAndRegenerate at any time, any number of times.
 function serverCmdDReset(%client)
 {
 	echo("Infinite Deathrace: /dreset called by" SPC %client.name SPC "-- bricks before=" @ (isObject($IDR::Grid::BrickSet) ? $IDR::Grid::BrickSet.getCount() : "N/A"));
-	// Same path as a minigame reset (hooks.cs): delete the vehicles,
-	// regenerate, then put every member back on the new road in a vehicle.
+	// This is the same path as a minigame reset (hooks.cs). It deletes the
+	// vehicles, regenerates, and then puts every member on the new road in a
+	// vehicle again.
 	IDRScheduledReset();
 	commandToClient(%client, 'centerPrint', "Infinite Deathrace: reset and regenerated fresh.", 3);
 }
 
-// TEMPORARY debug utility -- (re)spawns the caller in a new vehicle on the
-// track, at the normal spawn point (see scripts/gameplay/vehicle_spawn.cs).
-// With no living body, it spawns one; the GameConnection::spawnPlayer hook
-// (hooks.cs) then puts it in a vehicle.
+// TEMPORARY debug tool: spawns (or respawns) the caller in a new vehicle on the
+// track, at the usual spawn point (see scripts/gameplay/vehicle_spawn.cs). If
+// the caller has no live body, it spawns one. The GameConnection::spawnPlayer
+// hook (hooks.cs) then puts that body in a vehicle.
 function serverCmdDSpawn(%client)
 {
 	echo("Infinite Deathrace: /dspawn called by" SPC %client.name SPC "-- trackReady=" @ IDRVehicleSpawn::isTrackReady() SPC "hasPlayer=" @ isObject(%client.player) SPC "resetPending=" @ $IDR::ResetPending);
@@ -104,17 +105,17 @@ function serverCmdDSpawn(%client)
 		commandToClient(%client, 'centerPrint', "Infinite Deathrace: vehicle spawn failed -- see console.", 3);
 }
 
-// TEMPORARY debug utility -- deletes any stray brick left over from earlier
-// isolated test scripts (ztest.cs, older geomtest.cs runs before it was
-// made self-cleaning) that isn't part of the tracked real track
-// ($IDR::Grid::BrickSet). Stray test bricks can be outside mainBrickGroup,
-// where /clearallbricks doesn't reach them -- this does a spatial search
-// over the known test-script area instead of relying on any tracking
-// group. Safe to run any time; never touches the real track.
+// TEMPORARY debug tool: deletes each stray brick from earlier isolated test
+// scripts, if it is not part of the tracked real track ($IDR::Grid::BrickSet).
+// Those scripts are ztest.cs, and runs of geomtest.cs from before that file
+// deleted its own bricks. Stray test bricks can be outside mainBrickGroup,
+// where /clearallbricks cannot reach them. Thus, this command searches the
+// known area of the test scripts by position, and does not depend on a tracking
+// group. It is safe to run at any time. It never changes the real track.
 function serverCmdDClearTest(%client)
 {
 	%center = "330 375 50";
-	%halfSize = "250 300 400";  // generous -- covers both the ztest (~200-320,200) and geomtest (~340-460,340-460) areas with margin
+	%halfSize = "250 300 400";  // large: includes the ztest area (~200-320,200) and the geomtest area (~340-460,340-460), with a margin
 	initContainerBoxSearch(%center, %halfSize, $TypeMasks::FxBrickAlwaysObjectType);
 
 	%found = 0;
@@ -123,7 +124,7 @@ function serverCmdDClearTest(%client)
 	{
 		%found++;
 		if (isObject($IDR::Grid::BrickSet) && $IDR::Grid::BrickSet.isMember(%brick))
-			continue;  // real track brick -- never touch
+			continue;  // a real track brick: never change it
 		%brick.delete();
 		%deleted++;
 	}

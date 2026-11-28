@@ -1,24 +1,25 @@
 //-----------------------------------------------------------------------------
-// IDRPendingWork -- a counter of outstanding work items with a callback that
-// runs once, when the counter is sealed and has dropped to zero.
+// IDRPendingWork: a counter of incomplete work items, with a callback. The
+// callback runs once, when the counter is sealed and is zero.
 //
-// Generic: it knows nothing about bricks or checkpoints. Producers call
-// hold() once per item they start and release() once per item they finish.
-// The owner calls seal() when no more items can be added. The callback is a
-// PLAIN global function name (call() with a "Namespace::Function" string is
-// not reliable here -- see the memory notes), called as %callbackFn(%token).
-// The owner reads its own data back from fields it put on the token.
+// It is generic: it knows nothing about bricks or checkpoints. A producer calls
+// hold() once for each item that it starts, and release() once for each item
+// that it completes. The owner calls seal() when nobody can add more items. The
+// callback must be a PLAIN global function name, because call() with a
+// "Namespace::Function" string is not reliable here (see the memory notes). The
+// code calls it as %callbackFn(%token). The owner reads its own data from the
+// fields that it put on the token.
 //
-// Every live token is in $IDR::Pipeline::WorkGroup (a SimGroup, so it owns
-// them): a reset deletes them all at once with deleteAll().
+// $IDR::Pipeline::WorkGroup contains every live token. It is a SimGroup, so it
+// owns the tokens: a reset deletes all of them at once with deleteAll().
 //
-// The constructor and IDRPendingWorkInitGroup are PLAIN functions on
-// purpose. Calling any IDRPendingWork::* function before the first object
-// of that class exists makes the engine cache the namespace's method table
-// before it is linked to ScriptObject, and from then on SimObject methods
-// (delete, schedule, ...) are "Unknown command" on every token. Measured
-// live 2026-11-27 with an isolated probe; any later function definition
-// (exec/eval) rebuilds the cache, which hides the bug.
+// The constructor and IDRPendingWorkInitGroup are intentionally PLAIN
+// functions. Do not call an IDRPendingWork::* function before the first object
+// of that class exists. Such a call makes the engine cache the method table of
+// the namespace before the engine links the table to ScriptObject. After that,
+// SimObject methods (delete, schedule, ...) give "Unknown command" on every
+// token. Measured live 2026-11-27 with an isolated test. Any later function
+// definition (exec/eval) builds the cache again, which hides the bug.
 //-----------------------------------------------------------------------------
 
 function IDRPendingWorkInitGroup()
@@ -64,8 +65,8 @@ function IDRPendingWork::seal(%this)
 	%this.tryFinish();
 }
 
-// Deleting the token here is safe: the loops that cause a release() iterate
-// cells and samples, never tokens.
+// It is safe to delete the token here. The loops that cause a release() iterate
+// through cells and samples, never through tokens.
 function IDRPendingWork::tryFinish(%this)
 {
 	if (%this.done || !%this.sealed || %this.count > 0)

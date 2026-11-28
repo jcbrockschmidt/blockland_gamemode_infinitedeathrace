@@ -2,7 +2,7 @@ from .base import Obstacle
 
 
 class Holes(Obstacle):
-    """A series of smaller holes dotting the road surface."""
+    """A series of smaller holes across the road surface."""
 
     name = "holes"
     min_sections = 1

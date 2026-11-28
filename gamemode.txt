@@ -108,19 +108,19 @@ MUSIC Rock
 MUSIC Stress_
 MUSIC Vartan_-_Death
 
-// Environment -- flat/plain, since the track itself is entirely procedural
+// Environment: flat and plain, because the track is fully procedural
 $EnvGuiServer::SimpleMode 0
 $EnvGuiServer::SkyFile Add-Ons/Sky_Blue2/Blue2.dml
 $EnvGuiServer::GroundFile Add-Ons/Ground_Plate/plate.ground
 $EnvGuiServer::GroundColor 0 76 0 255
 
-// Deadly water -- a thin layer over the whole ground. The road bricks are 4
-// units tall (z 0..4), so a height of 2 hides the ground but stays under the
-// road surface: anything that falls off the road or into a gap lands in it.
-// scripts/gameplay/hazards.cs makes ANY liquid explode vehicles and kill
-// players instantly, so the look can be changed here freely (e.g.
-// Add-Ons/Water_Lava/lava.water) without changing the behaviour. The
-// gamemode loader clamps WaterHeight to at least 1.
+// Deadly water: a thin layer over all of the ground. The road bricks are 4
+// units tall (z 0..4). Thus, a water height of 2 hides the ground but stays
+// below the road surface. Anything that drops from the road or into a gap lands
+// in the water. scripts/gameplay/hazards.cs makes ANY liquid explode vehicles
+// and kill players immediately. Thus, you can change the look here (for
+// example, to Add-Ons/Water_Lava/lava.water) without a change in behavior. The
+// gamemode loader clamps WaterHeight to a minimum of 1.
 $EnvGuiServer::WaterFile Add-Ons/Water_Default/default.water
 $EnvGuiServer::WaterHeight 2
 $EnvGuiServer::WaterColor 0.733645 0.895449 1.000000 0.523364
@@ -128,10 +128,10 @@ $EnvGuiServer::UnderWaterColor 0.115265 0.345794 0.345794 0.551402
 $EnvGuiServer::WaterScrollX 0
 $EnvGuiServer::WaterScrollY 0
 
-// Server quotas -- inherited from GameMode_Default. Revisit
-// MaxBricksPerSecond/Quota::Environment once real-world continuous
-// generation brick-spawn volume is measured in testing (Stage 2 verification
-// step 5); these are starting points, not guaranteed-sufficient values.
+// Server quotas: copied from GameMode_Default. Examine MaxBricksPerSecond and
+// Quota::Environment again after tests measure the real brick spawn volume of
+// continuous generation (Stage 2 verification step 5). These values are start
+// points. It is not guaranteed that they are sufficient.
 $Server::Quota::Schedules 999;
 $Server::QuotaLAN::Schedules 999;
 $Server::WelcomeMessage \c2Welcome to Infinite Deathrace, %1.
@@ -145,15 +145,15 @@ $Server::Quota::Projectile 200
 $Server::Quota::Schedules 1000
 $Server::Quota::Vehicle 100
 
-// TODO: Replace these placeholder values once basic gameplay is implemented
+// TODO: Replace these placeholder values after basic gameplay is implemented
 $MiniGame::Enabled 1
 $MiniGame::GameColor 0
 $MiniGame::InviteOnly 0
 $MiniGame::IncludeAllPlayersBricks 1
 $MiniGame::PlayersUseOwnBricks 0
 
-// Seconds. Every (re)spawn puts the player in a jeep on the track -- see
-// scripts/gameplay/vehicle_spawn.cs.
+// Seconds. Every spawn or respawn puts the player in a jeep on the track (see
+// scripts/gameplay/vehicle_spawn.cs).
 $MiniGame::RespawnTime 3
 
 $MiniGame::UseSpawnBricks 0

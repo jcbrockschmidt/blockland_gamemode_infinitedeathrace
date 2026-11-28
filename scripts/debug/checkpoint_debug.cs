@@ -1,42 +1,47 @@
 //-----------------------------------------------------------------------------
-// TEMPORARY -- checkpoint debug tools. Self-contained: nothing else in the
-// add-on calls into this file. It listens to IDRCheckpoints events.
+// TEMPORARY: debug tools for checkpoints. This file is self-contained: no other
+// file in the add-on calls it. It listens to IDRCheckpoints events.
 //
-// To remove later: empty this file (do not delete it -- see the exec-cache
-// note in the project memory) and remove its exec() line from server.cs.
+// To remove it later:
+//   1. Make this file empty. Do not delete it (see the exec-cache note in the
+//      project memory).
+//   2. Remove its exec() line from server.cs.
 //
-//   Outlines   Each checkpoint box is marked with bricks: a 1x1x5 post at
-//              each corner and 2x2 plates along the footprint edges, on the
-//              road surface. (The real box goes from $IDR::Checkpoint::Below
-//              under z = 0 to $IDR::Checkpoint::Height above the road.) On
-//              when $IDR::Debug::ShowCheckpoints is 1.
-//              Colors: gray = not armed yet, white = can trigger,
-//              yellow = reached, or a checkpoint at or ahead of it was.
-//   /dcpoutlines       turn outlines on or off.
-//   /dcpcheck          coverage report: every road brick's center and 4 top
-//                      corners must be inside some checkpoint.
-//   /dcptele <offset>  put the caller (and their vehicle) in the middle of the
+//   Outlines   Bricks mark each checkpoint box: a 1x1x5 post at each corner and
+//              2x2 plates along the footprint edges, on the road surface. (The
+//              real box goes from $IDR::Checkpoint::Below under z = 0 to
+//              $IDR::Checkpoint::Height above the road.) The outlines are on
+//              when $IDR::Debug::ShowCheckpoints is 1. Colors:
+//                gray    not armed yet
+//                white   can trigger
+//                yellow  reached, or a checkpoint at or ahead of it was
+//                        reached
+//   /dcpoutlines       Turns the outlines on or off.
+//   /dcpcheck          Coverage report: the center and the 4 top corners of
+//                      every road brick must be inside a checkpoint.
+//   /dcptele <offset>  Puts the caller (and their vehicle) in the middle of the
 //                      first checkpoint of section W + offset (default 1).
 //
-// Why bricks: shapes were tried first (stretched StaticShapes of the base
-// game's octahedron and snowball). They draw in the right places, but
-// setNodeColor does not tint them, so the state colors cannot show. A
-// brick's colorID does reach the client, also after a change (measured live
-// 2026-11-27 with client.ghosts). Marker bricks:
-//   - are public bricks (BrickGroup_888888), but NOT in $IDR::Grid::BrickSet,
-//     so the road logic never sees them;
-//   - do not collide and are not hit by raycasts (setColliding(0),
-//     setRaycasting(0)), so vehicles drive through and roadSurfaceZ ignores
-//     them;
-//   - are kept even if plant() fails: over water plant() returns 2 (float),
-//     but the brick exists and the client draws it.
+// Why bricks: the first test used shapes (stretched StaticShapes of the
+// octahedron and snowball from the base game). They show in the correct places,
+// but setNodeColor does not tint them. Thus, they cannot show the state colors.
+// The client does receive the colorID of a brick, also after a change (measured
+// live 2026-11-27 with client.ghosts). Marker bricks:
+//   - are public bricks (BrickGroup_888888), but are NOT in
+//     $IDR::Grid::BrickSet, so the road logic never sees them.
+//   - do not collide, and raycasts do not hit them (setColliding(0),
+//     setRaycasting(0)). Thus, vehicles drive through them and roadSurfaceZ
+//     ignores them.
+//   - stay even if plant() fails. Over water, plant() returns 2 (float), but
+//     the brick exists and the client draws it.
 //-----------------------------------------------------------------------------
 
 $IDR::Debug::MarkerSpacing = 8.0;              // world units between plates along an edge
 $IDR::Debug::MarkerPlateData = "brick2x2fData";
 $IDR::Debug::MarkerPostData = "brick1x1x5Data";
 
-// Target colors; the nearest colorset entry is used (IDRCheckpointOutlines::colorId).
+// Target colors. The code uses the nearest colorset entry
+// (IDRCheckpointOutlines::colorId).
 $IDR::Debug::ColorUnarmed = "0.4 0.4 0.4";
 $IDR::Debug::ColorLive = "1 1 1";
 $IDR::Debug::ColorDead = "1 1 0";
@@ -47,8 +52,9 @@ IDRCheckpoints::addListener("IDRCheckpointOutlines");
 // Marker bricks
 //-----------------------------------------------------------------------------
 
-// The colorset id nearest to %rgb ("r g b", 0-1). Looked up once per color,
-// so the markers work with any colorset.
+// Returns the colorset id nearest to %rgb ("r g b", 0-1). The function searches
+// only once for each color. Because it searches, the markers work with any
+// colorset.
 function IDRCheckpointOutlines::colorId(%rgb)
 {
 	if ($IDR::Debug::ColorIdOf[%rgb] !$= "")
@@ -71,10 +77,10 @@ function IDRCheckpointOutlines::colorId(%rgb)
 	return %best;
 }
 
-// %z is the height of the marker's BOTTOM face.
+// %z is the height of the BOTTOM face of the marker.
 function IDRCheckpointOutlines::makeMarker(%set, %dataBlock, %x, %y, %z, %colorId)
 {
-	%center = %z + %dataBlock.brickSizeZ * 0.2 / 2.0;  // brick position is its center
+	%center = %z + %dataBlock.brickSizeZ * 0.2 / 2.0;  // the position of a brick is its center
 	%brick = new fxDTSBrick()
 	{
 		client = $IDR::Grid::ClientID;
@@ -87,7 +93,7 @@ function IDRCheckpointOutlines::makeMarker(%set, %dataBlock, %x, %y, %z, %colorI
 	};
 	BrickGroup_888888.add(%brick);
 	%brick.setTransform(%x SPC %y SPC %center SPC "1 0 0 0");
-	%brick.plant();  // 2 (float) over water is expected -- the brick still draws
+	%brick.plant();  // a result of 2 (float) is usual over water: the client still draws the brick
 	if (!isObject(%brick))
 		return 0;
 	%brick.setTrusted(1);
@@ -97,7 +103,8 @@ function IDRCheckpointOutlines::makeMarker(%set, %dataBlock, %x, %y, %z, %colorI
 	return %brick;
 }
 
-// World point of local box corner (sx, sy) = (+-1, +-1) at height %z.
+// Returns the world point at height %z of the box corner (sx, sy) = (+-1, +-1),
+// given in box coordinates.
 function IDRCheckpointOutlines::corner(%cp, %sx, %sy, %z)
 {
 	%along = %sx * %cp.halfLen;
@@ -117,7 +124,7 @@ function IDRCheckpointOutlines::build(%cp)
 	%colorId = IDRCheckpointOutlines::colorId(%cp.outlineColor);
 
 	%roadTop = $IDR::Grid::BaseZ * 2.0;
-	// Corners in order around the box.
+	// The corners, in sequence around the box.
 	%sx[0] = -1; %sy[0] = -1;
 	%sx[1] = 1;  %sy[1] = -1;
 	%sx[2] = 1;  %sy[2] = 1;
@@ -129,7 +136,7 @@ function IDRCheckpointOutlines::build(%cp)
 		%b = IDRCheckpointOutlines::corner(%cp, %sx[%j], %sy[%j], %roadTop);
 		IDRCheckpointOutlines::makeMarker(%set, $IDR::Debug::MarkerPostData, getWord(%a, 0), getWord(%a, 1), %roadTop, %colorId);
 
-		// Plates between the two corners (the corner itself has the post).
+		// Put plates between the two corners. The corner itself has the post.
 		%n = getMax(1, mCeil(vectorDist(%a, %b) / $IDR::Debug::MarkerSpacing));
 		for (%k = 1; %k < %n; %k++)
 		{
@@ -147,7 +154,7 @@ function IDRCheckpointOutlines::destroy(%cp)
 	%cp.outline = 0;
 	if (!isObject(%set))
 		return;
-	// Deleting a brick removes it from the set, so go backwards.
+	// A deleted brick leaves the set. Thus, iterate in reverse.
 	for (%i = %set.getCount() - 1; %i >= 0; %i--)
 		%set.getObject(%i).delete();
 	%set.delete();
@@ -184,7 +191,7 @@ function IDRCheckpointOutlines::recolorAll()
 }
 
 //-----------------------------------------------------------------------------
-// IDRCheckpoints listener (plain names -- see checkpoints.cs)
+// Listener functions for IDRCheckpoints (plain names, see checkpoints.cs)
 //-----------------------------------------------------------------------------
 
 function IDRCheckpointOutlines_onAdded(%cp)
@@ -236,7 +243,7 @@ function serverCmdDCPOutlines(%client)
 	commandToClient(%client, 'centerPrint', "Infinite Deathrace: checkpoint outlines" SPC ($IDR::Debug::ShowCheckpoints ? "on" : "off") @ ".", 3);
 }
 
-// True if world point %pos is inside any checkpoint (armed or not).
+// Returns true if the world point %pos is inside any checkpoint (armed or not).
 function IDRCheckpointOutlines::isCovered(%pos)
 {
 	%count = IDRCheckpoints::count();

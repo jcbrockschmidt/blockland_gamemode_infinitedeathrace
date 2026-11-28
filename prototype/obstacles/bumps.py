@@ -2,7 +2,7 @@ from .base import Obstacle
 
 
 class Bumps(Obstacle):
-    """A stretch of bumps."""
+    """A length of road with bumps."""
 
     name = "bumps"
     min_sections = 1

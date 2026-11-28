@@ -1,30 +1,30 @@
 """
 Infinite Deathrace - obstacle placement (stage 2 of road generation).
 
-Stage 1 (road_gen.py) produces the road itself -- control nodes, width,
-branches -- with no awareness of obstacles at all. This module walks the
-control nodes stage 1 hands out and decides which spans of control-node
-*edges* (the segment between one control node and the next) are occupied
-by an obstacle, using the obstacle types registered in the `obstacles`
-package. It never feeds anything back into stage 1: chunk length, heading,
-width, forks, etc. are entirely road_gen's decision, unaffected by whether
-an edge ends up hosting an obstacle.
+Stage 1 (road_gen.py) makes the road itself (control nodes, width, branches) and
+knows nothing about obstacles. This module reads the control nodes from stage 1.
+It decides which spans of control node *edges* (the segment between one control
+node and the next) have an obstacle. It uses the obstacle types that the
+`obstacles` package registers. It never sends data back to stage 1: road_gen
+alone decides chunk length, heading, width, forks, and so on. An obstacle on an
+edge has no effect on those values.
 
-An edge is identified by the id of the control node at its far end
-(ControlNode.id), which road_gen already hands out uniquely across every
-chain. Obstacles never overlap: each edge hosts at most one obstacle, and
-placement keeps a cooldown of plain-road edges between one obstacle and
-the next (per chain). Obstacles also never start on an edge where
-ControlNode.obstacles_allowed is False -- road_gen sets that to False for
-edges created while a fork is diverging/converging, keeping obstacles off
-that more complex branching/rejoining geometry entirely.
+The id of the control node at the far end of an edge identifies the edge
+(ControlNode.id). road_gen already makes these ids unique across every chain.
+Obstacles never overlap:
 
-Downstream code (this prototype's visualizer, or eventually Blockland
-brick placement) queries obstacle_at(branch_id, edge_id) to find out
-whether/what obstacle a given fine sample's edge belongs to -- see
-road_gen.Node.edge_id. Brick placement itself (brick_layer.py /
-brick_placer.py) never consults this: bricks are placed the same way
-regardless of what obstacles land on top of them.
+- Each edge has at most one obstacle.
+- Each chain keeps a cooldown of plain road edges between one obstacle and the
+  next.
+- An obstacle never starts on an edge where ControlNode.obstacles_allowed is
+  False. road_gen sets False for edges that it makes while a fork diverges or
+  converges. This keeps obstacles off that more complex geometry.
+
+Later code (the visualizer of this prototype, or Blockland brick placement in
+the future) calls obstacle_at(branch_id, edge_id). The result tells whether the
+edge of a fine sample has an obstacle, and which one (see road_gen.Node.edge_id).
+Brick placement itself (brick_layer.py and brick_placer.py) never reads this
+result. It places bricks in the same way, whatever obstacles are on them.
 """
 
 from __future__ import annotations
@@ -35,19 +35,19 @@ from typing import Optional
 from obstacles import OBSTACLE_CLASSES, Obstacle
 from road_gen import ControlNode, RoadGenerator
 
-# Minimum number of plain-road edges kept between the end of one obstacle
-# and the start of the next, per chain.
+# Minimum number of plain road edges between the end of one obstacle and the
+# start of the next, for each chain.
 OBSTACLE_COOLDOWN_EDGES = 5
 
 
 class _PendingObstacle:
     def __init__(self, obstacle: Obstacle):
         self.obstacle = obstacle
-        self.edges_placed = 1  # the edge it was rolled on already counts as one
+        self.edges_placed = 1  # the edge of the roll already counts as one
 
 
 class _ChainObstacles:
-    """Obstacle-placement state for one chain (main or a single branch)."""
+    """Obstacle placement state for one chain (main or one branch)."""
 
     def __init__(self, rng: random.Random):
         self.rng = rng
@@ -89,9 +89,9 @@ class _ChainObstacles:
 
 
 class ObstacleGenerator:
-    """Owns per-chain obstacle placement, mirroring RoadGenerator's own
-    main-chain-plus-branches structure. Call update() once per tick, right
-    after RoadGenerator.update()."""
+    """Owns obstacle placement for each chain. Its structure mirrors
+    RoadGenerator (a main chain plus branches). Call update() once for each
+    tick, immediately after RoadGenerator.update()."""
 
     def __init__(self, seed: Optional[int] = None):
         self.rng = random.Random(seed)

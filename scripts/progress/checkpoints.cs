@@ -1,45 +1,53 @@
 //-----------------------------------------------------------------------------
-// IDRCheckpoints -- invisible checkpoints that gate track generation on real
-// player progress.
+// IDRCheckpoints: invisible checkpoints. Track generation advances only when
+// players make real progress through them.
 //
 // Contract for a track generator (any generator, not only this one):
-//   - Each generator iteration has an integer section id: 1, 2, 3 ... Ids
-//     never go down. Several checkpoints can share one id (for example, the
-//     main road and a fork branch made in the same iteration).
+//   - Each generator iteration has an integer section id: 1, 2, 3 ... Ids never
+//     decrease. Several checkpoints can have the same id (for example, the main
+//     road and a fork branch from the same iteration).
 //   - IDRCheckpoints::add(%sectionId, %obb, %zMin, %zMax, %anchor) makes a
-//     checkpoint, UNARMED. %obb is "cx cy yaw halfLen halfWid" (see
-//     IDRSectionVolume). %anchor is opaque data that comes back on reach.
-//   - IDRCheckpoints::arm(%cp) when the road under it is ready to drive.
-//   - IDRCheckpoints::remove(%cp) when its section is deleted.
-//   - IDRCheckpoints::clear() on a full reset.
-//   - Listen for "_onReached" and advance the generator by %advanceBy
+//     checkpoint, which is UNARMED. %obb is "cx cy yaw halfLen halfWid" (see
+//     IDRSectionVolume). %anchor is opaque data. The generator receives it
+//     again when a player reaches the checkpoint.
+//   - Call IDRCheckpoints::arm(%cp) when the road under the checkpoint is ready
+//     to drive on.
+//   - Call IDRCheckpoints::remove(%cp) when you delete its section.
+//   - Call IDRCheckpoints::clear() on a full reset.
+//   - Listen for "_onReached", and advance the generator by %advanceBy
 //     iterations.
 //
-// The rule is one number, the watermark W = the highest section id reached
-// so far (0 at the start). A checkpoint can trigger only if it is armed and
-// its section id is > W. When a tracked player is inside one with id s > W:
-// advanceBy = s - W, then W = s. This kills every checkpoint behind s and in
-// s. If players reach several sections in one poll, only the highest counts;
-// the total advance is the same as one at a time.
+// The rule uses one number, the watermark W. W is the highest section id that a
+// player reached so far (0 at the start). A checkpoint can trigger only if it
+// is armed and its section id is > W. When a tracked player is inside such a
+// checkpoint, with id s > W:
+//   1. advanceBy = s - W
+//   2. W = s
+// This disables every checkpoint behind s and every checkpoint in s. If players
+// reach several sections in one poll, only the highest section counts. The
+// total advance is the same as with one section at a time.
 //
-// Tracked players: real (not AI) clients in the default minigame, with a
-// living player body. The body's position is tested, also when the body
-// sits in a vehicle. Vehicles and bots (AIPlayer, no client) are never
-// tested.
+// Tracked players: real (not AI) clients in the default minigame, with a live
+// player body. The poll tests the position of the body, also when the body is
+// in a vehicle. It never tests vehicles or bots (AIPlayer, no client).
 //
-// Listeners: IDRCheckpoints::addListener(%prefix) -- plain global functions
-// named %prefix_onAdded(%cp), %prefix_onArmed(%cp), %prefix_onRemoved(%cp),
-// %prefix_onReached(%sectionId, %advanceBy, %anchor) and %prefix_onCleared()
-// are called if they exist. Plain names, because call() with a
-// "Namespace::Function" string is not reliable here.
+// Listeners: register them with IDRCheckpoints::addListener(%prefix). The
+// module calls these plain global functions, if they exist:
+//   - %prefix_onAdded(%cp)
+//   - %prefix_onArmed(%cp)
+//   - %prefix_onRemoved(%cp)
+//   - %prefix_onReached(%sectionId, %advanceBy, %anchor)
+//   - %prefix_onCleared()
+// The names are plain, because call() with a "Namespace::Function" string is
+// not reliable here.
 //
-// Checkpoints are in one SimSet. It is only ever scanned in full, so the
-// SimSet removal-order problem (see chain.cs) does not matter.
+// One SimSet holds the checkpoints. The code only reads it in full. Thus, the
+// removal order problem of SimSet (see chain.cs) has no effect.
 //-----------------------------------------------------------------------------
 
-// Globals and global schedules survive a server stop/start in the same game
-// process, and this file runs again on every server start. The other files
-// register their listeners again when they run, after this one.
+// Globals and global schedules stay after a server stop and start in the same
+// game process, and this file runs again at every server start. The files that
+// run after this one register their listeners again.
 cancel($IDR::CP::PollSchedule);
 $IDR::CP::PollSchedule = 0;
 $IDR::CP::ListenerCount = 0;
@@ -90,7 +98,7 @@ function IDRCheckpoints::notify3(%event, %a, %b, %c)
 // Lifecycle
 //-----------------------------------------------------------------------------
 
-// Makes the set if needed and starts the poll. Safe to call again.
+// Makes the set if necessary and starts the poll. It is safe to call again.
 function IDRCheckpoints::init()
 {
 	if (!isObject($IDR::CP::Set))
@@ -100,7 +108,7 @@ function IDRCheckpoints::init()
 	echo("Infinite Deathrace: IDRCheckpoints::init() -- checkpoints=" @ $IDR::CP::Set.getCount() SPC "W=" @ $IDR::CP::Watermark SPC "listeners=" @ $IDR::CP::ListenerCount);
 }
 
-// Deletes every checkpoint and sets W back to 0. The poll keeps running.
+// Deletes every checkpoint and sets W to 0 again. The poll continues to run.
 function IDRCheckpoints::clear()
 {
 	%count = 0;
@@ -169,13 +177,13 @@ function IDRCheckpoints::remove(%cp)
 	%cp.delete();
 }
 
-// True if %cp can still trigger generation.
+// Returns true if %cp can still trigger generation.
 function IDRCheckpoints::isLive(%cp)
 {
 	return %cp.armed && %cp.sectionId > $IDR::CP::Watermark;
 }
 
-// How many checkpoints can still trigger generation.
+// Returns the number of checkpoints that can still trigger generation.
 function IDRCheckpoints::liveCount()
 {
 	%live = 0;
@@ -192,7 +200,7 @@ function IDRCheckpoints::liveCount()
 // Detection
 //-----------------------------------------------------------------------------
 
-// True if world point %pos ("x y z") is inside %cp.
+// Returns true if the world point %pos ("x y z") is inside %cp.
 function IDRCheckpoints::contains(%cp, %pos)
 {
 	%z = getWord(%pos, 2);
@@ -207,7 +215,7 @@ function IDRCheckpoints::contains(%cp, %pos)
 	return mAbs(%across) <= %cp.halfWid;
 }
 
-// True if %client is a real player whose position counts.
+// Returns true if %client is a real player whose position counts.
 function IDRCheckpoints::isTracked(%client)
 {
 	if (%client.isAIControlled())
@@ -218,7 +226,7 @@ function IDRCheckpoints::isTracked(%client)
 	return isObject(%player) && %player.getState() !$= "Dead";
 }
 
-// One poll: find the highest live section that any tracked player is in.
+// One poll: finds the highest live section that contains a tracked player.
 function IDRCheckpoints::pollOnce()
 {
 	if (!isObject($IDR::CP::Set))
@@ -265,8 +273,9 @@ function IDRCheckpoints::reach(%cp, %client)
 	IDRCheckpoints::notify3("onReached", %sectionId, %advanceBy, %cp.anchor);
 }
 
-// Plain (non-namespaced) name, so that schedule() can call it. Self-
-// cancelling: stops when the checkpoint set is gone.
+// A plain name (no namespace), so that schedule() can call it. The function
+// cancels its own pending schedule. It stops when the checkpoint set no longer
+// exists.
 function IDRCheckpointPoll()
 {
 	cancel($IDR::CP::PollSchedule);
