@@ -275,4 +275,4 @@ $IDR::Checkpoint::MaxTopUp = 20;
 //   gray    not armed yet
 //   white   can trigger
 //   yellow  reached, or a checkpoint at or ahead of it was reached
-$IDR::Debug::ShowCheckpoints = 1;
+$IDR::Debug::ShowCheckpoints = 0;
