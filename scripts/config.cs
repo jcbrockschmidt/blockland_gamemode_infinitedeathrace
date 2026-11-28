@@ -101,22 +101,19 @@ $IDR::ForkAbruptTurnMax = 1.3;
 // in this order. The first type whose cumulative chance threshold is more than
 // the roll wins. The sum of the chances must be well below 1.
 //
-// Only the types in $IDR::Obstacle::Types (TAB-separated) can occur. Gap, Bumps,
-// Spikes and Ramp are in the list now. Holes has no behavior yet. Add its name
-// to the list to show it as colored road.
+// Only the types in $IDR::Obstacle::Types (TAB-separated) can occur.
 //
 // ColorID is the paint color (an index in colorSet.txt) of the road bricks of
-// an obstacle. Gap, Bumps, Spikes and Ramp use the plain road color, because the
-// gap and its ramp, the bumps, the spikes, or the ramp show where they are. The
-// other colors are approximate matches for the placeholder RGB colors of the
-// prototype.
+// an obstacle. All types use the plain road color, because the gap and its
+// ramp, the holes, the bumps, the spikes, or the ramp show where they are.
 //
 // ModifiesBricks = 1 holds the road cells of an obstacle until its
-// modifyBricks() function ran (Gap must delete cells before they spawn). With 0,
-// the cells spawn at classification, and modifyBricks() runs after all of them
-// spawned (Bumps, Spikes and Ramp put bricks on top of spawned road).
+// modifyBricks() function ran (Gap and Holes must delete cells before they
+// spawn). With 0, the cells spawn at classification, and modifyBricks() runs
+// after all of them spawned (Bumps, Spikes and Ramp put bricks on top of
+// spawned road).
 //=============================================================================
-$IDR::Obstacle::Types = "Gap" TAB "Bumps" TAB "Spikes" TAB "Ramp";
+$IDR::Obstacle::Types = "Gap" TAB "Holes" TAB "Bumps" TAB "Spikes" TAB "Ramp";
 
 $IDR::Obstacle::Chance["Gap"] = 0.10;
 $IDR::Obstacle::MinSections["Gap"] = 1;
@@ -127,8 +124,12 @@ $IDR::Obstacle::ModifiesBricks["Gap"] = 1;
 $IDR::Obstacle::Chance["Holes"] = 0.04;
 $IDR::Obstacle::MinSections["Holes"] = 1;
 $IDR::Obstacle::MaxSections["Holes"] = 5;
-$IDR::Obstacle::ColorID["Holes"] = 7;      // Standard dark gray  (prototype: 95,92,90)
-$IDR::Obstacle::ModifiesBricks["Holes"] = 0;
+$IDR::Obstacle::ColorID["Holes"] = 20;     // Soft sand, the same as the plain road
+$IDR::Obstacle::ModifiesBricks["Holes"] = 1;
+// PerSection = 1: the code holds the cells of a Holes instance until all of its
+// cells are classified. With one instance for a long run, the road of the first
+// section would wait for the last section.
+$IDR::Obstacle::PerSection["Holes"] = 1;
 
 $IDR::Obstacle::Chance["Bumps"] = 0.04;
 $IDR::Obstacle::MinSections["Bumps"] = 1;
@@ -161,6 +162,23 @@ $IDR::Obstacle::CooldownEdges = 5;         // minimum number of plain road edges
 // and then the road stays complete.
 $IDR::Obstacle::Gap::Length = 4;
 $IDR::NoRow = -2147483647;                 // value that means "no gap row found" (a real grid y never reaches it)
+
+// Holes (scripts/road_generation/obstacles/obstacle_holes.cs). A hole is 1x1,
+// 1x2 or 2x2 road cells (one cell is 4 units wide). The obstacle packs holes into its road
+// cells until no more fit (random order, see the file).
+//
+// Spacing is the minimum number of road cells between two holes, also
+// diagonally (minimum 1: holes never touch).
+$IDR::Obstacle::Holes::Spacing = 1;
+// The chances that a try in the first packing pass is 2x2 or 1x2 (along X or Y
+// at random). Else it is 1x1. The sum must be at most 1. The second pass fills
+// the remaining space with 1x1 holes. Thus, the real shares of 2x2 and 1x2 holes
+// are lower than these values.
+$IDR::Obstacle::Holes::Chance2x2 = 0.5;
+$IDR::Obstacle::Holes::Chance1x2 = 0.3;
+// The chance that a cell of a hole is a wedge in a corner of the hole (else the
+// cell is empty). The code decides it for each cell.
+$IDR::Obstacle::Holes::CornerWedgeChance = 0.5;
 
 // Bumps, Spikes and Ramp put bricks on top of the road.
 //
@@ -330,7 +348,7 @@ $IDR::Spawn::HeightAboveRoad = 1.0;             // world units above the road su
 $IDR::Spawn::LaneSpacing = 7.0;
 $IDR::Spawn::LaneCount = 3;
 $IDR::Spawn::EdgeMargin = 3.0;                  // keep each lane at least this far inside the road edge
-// A spawn point is at least this far from every spike and obstacle ramp. The jeep reaches 4.2
+// A spawn point is at least this far from every spike, obstacle ramp and hole. The jeep reaches 4.2
 // units from its origin (measured 2026-11-27: object box x +-2.02, y -3.18 to
 // 3.65).
 $IDR::Spawn::ObstacleClearance = 4.5;

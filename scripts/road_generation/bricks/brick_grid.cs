@@ -475,6 +475,7 @@ function BrickGrid::runPendingObstacleManipulations()
 			if (isObject(%cellObj) && !%cellObj.isSpawned)
 				BrickGrid::resolveAndSpawn(%cellObj);
 		}
+		%obstacle.afterSpawn(%obstacle.memberCells);
 
 		%obstacle.delete();
 	}
@@ -532,12 +533,30 @@ function BrickGrid::removeCell(%gx, %gy)
 	}
 }
 
+// Returns the obstacle that owns a cell, or 0 if the cell is absent or has no
+// obstacle.
+function BrickGrid::ownerOf(%gx, %gy)
+{
+	%cellObj = $IDR::Grid::CellObj[%gx, %gy];
+	if (!isObject(%cellObj) || !%cellObj.obstacleHandle)
+		return 0;
+	return %cellObj.obstacleHandle;
+}
+
 // Changes a cell that is already placed and classified into a ramp.
 function BrickGrid::setRamp(%gx, %gy)
 {
+	BrickGrid::setShape(%gx, %gy, "ramp");
+}
+
+// Changes the shape of a cell that is placed and classified but not yet spawned
+// ("square", "ramp" or "corner_cut_<tl|tr|br|bl>", see
+// IDRBrickSpawner::spawnCell). A spawned brick never changes.
+function BrickGrid::setShape(%gx, %gy, %shape)
+{
 	%cellObj = $IDR::Grid::CellObj[%gx, %gy];
-	if (isObject(%cellObj))
-		%cellObj.shape = "ramp";
+	if (isObject(%cellObj) && !%cellObj.isSpawned)
+		%cellObj.shape = %shape;
 }
 
 //-----------------------------------------------------------------------------

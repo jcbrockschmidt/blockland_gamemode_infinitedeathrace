@@ -19,10 +19,10 @@
 // a confirmed, documented TorqueScript idiom. See the note in
 // TORQUESCRIPT_GUIDE.md about dynamic dispatch with an isFunction() guard. For
 // a real example, see Blockland Archive/Add-ons/Pre-v9/Bots/AddOn_SpaceBots.cs:
-// call("SBotBehaviour" @ %string, %this, %obj, %i). Gap, Bumps, Spikes and Ramp
-// define such a function (see obstacle_gap.cs, obstacle_bumps.cs,
-// obstacle_spikes.cs and obstacle_ramp.cs). Holes is only data. It has no related function, so the
-// code skips the call. It needs no code of its own.
+// call("SBotBehaviour" @ %string, %this, %obj, %i). Every type in config.cs
+// defines such a function (see obstacle_gap.cs, obstacle_bumps.cs,
+// obstacle_spikes.cs, obstacle_ramp.cs and obstacle_holes.cs). afterSpawn()
+// below uses the same dispatch.
 //
 // brick_grid.cs OWNS AND CONTROLS the data in edgesSeenCount and memberCells
 // below. This file only reserves the storage. See BrickGrid::placeAndTagSample
@@ -78,6 +78,19 @@ function IDRObstacle::modifyBricks(%this, %cells)
 		call(%fnName, %this, %cells);
 }
 
+// The code calls this once for each obstacle instance, directly after
+// modifyBricks() and the spawn of every member cell that was still pending. It
+// lets a type that holds its cells (ModifiesBricks = 1) attach data to the
+// spawned road bricks (Holes). %cells is the same set as in modifyBricks().
+//
+// Default (no related IDRObstacleAfterSpawn_<TypeName> function): does nothing.
+function IDRObstacle::afterSpawn(%this, %cells)
+{
+	%fnName = "IDRObstacleAfterSpawn_" @ %this.typeName;
+	if (isFunction(%fnName))
+		call(%fnName, %this, %cells);
+}
+
 // Records one sample of the road centerline in this obstacle: its arclen,
 // position, and direction of travel (radians from +X).
 // BrickGrid::placeAndTagSample calls this once for each sample of the edges of
@@ -90,10 +103,12 @@ function IDRObstacle::addCenterSample(%this, %arclen, %x, %y, %heading)
 	%this.sampleCount++;
 }
 
-// True if the square footprint of a solid object on the road (a spike or an
-// obstacle ramp) is nearer than %radius to the point (%x, %y). vehicle_spawn.cs
+// True if the rectangle footprint of an object on the road (a spike, an obstacle
+// ramp or a hole) is nearer than %radius to the point (%x, %y). vehicle_spawn.cs
 // uses this to keep spawn points clear. Such an object has the fields
-// .footprintHalf (half of the width of its footprint) and .cx/.cy (its center).
+// .footprintHalf (half of the width of its square footprint) and .cx/.cy (its
+// center). An object that is not square (a 1x2 hole) also has .footprintHalfX
+// and .footprintHalfY. Then .footprintHalf is the larger of the two.
 //
 // The object is attached to every cell under it. Thus, the cells within %radius
 // of the point hold every object that is near enough.
@@ -116,8 +131,15 @@ function IDRObstacle_isNear(%x, %y, %radius)
 				%object = %brick.onTop[%i];
 				if (!isObject(%object) || !%object.footprintHalf)
 					continue;
-				%dx = getMax(0, mAbs(%object.cx - %x) - %object.footprintHalf);
-				%dy = getMax(0, mAbs(%object.cy - %y) - %object.footprintHalf);
+				%halfX = %object.footprintHalf;
+				%halfY = %object.footprintHalf;
+				if (%object.footprintHalfX !$= "")
+				{
+					%halfX = %object.footprintHalfX;
+					%halfY = %object.footprintHalfY;
+				}
+				%dx = getMax(0, mAbs(%object.cx - %x) - %halfX);
+				%dy = getMax(0, mAbs(%object.cy - %y) - %halfY);
 				if (%dx * %dx + %dy * %dy < %radius * %radius)
 					return true;
 			}

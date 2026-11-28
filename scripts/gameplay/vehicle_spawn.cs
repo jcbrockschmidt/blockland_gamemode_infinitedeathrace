@@ -129,7 +129,7 @@ function IDRVehicleSpawn::nextLaneOffset(%width)
 }
 
 // Returns "x y z heading" for the next spawn. Returns "" when no placed node
-// near the target arclen has a brick under it and is clear of spikes and ramps.
+// near the target arclen has a brick under it and is clear of spikes, ramps and holes.
 function IDRVehicleSpawn::findSpawnPoint()
 {
 	if (!IDRVehicleSpawn::isTrackReady())
@@ -179,7 +179,7 @@ function IDRVehicleSpawn::findSpawnPoint()
 		%y = %node.y;
 
 		// Move sideways into a lane, if the lane also has road and is clear of
-		// spikes and ramps.
+		// spikes, ramps and holes.
 		$IDR::Spawn::NextLane = %lane;  // a rejected node does not use up a lane
 		%offset = IDRVehicleSpawn::nextLaneOffset(%node.width);
 		if (%offset != 0)
