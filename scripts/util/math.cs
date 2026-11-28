@@ -29,6 +29,12 @@ function IDRMath::randRange(%min, %max)
 	return %min + (getRandom() * (%max - %min));
 }
 
+// Returns the multiple of %step that is nearest to %v.
+function IDRMath::snap(%v, %step)
+{
+	return mFloor(%v / %step + 0.5) * %step;
+}
+
 // Returns a point at a lateral offset (perpendicular to the heading) from
 // (x,y). A positive offset is to the left of travel. Two tasks share this
 // function. One finds the road edges of a sample (offset = +-width/2). The

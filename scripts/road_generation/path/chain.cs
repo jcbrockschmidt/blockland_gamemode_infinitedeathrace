@@ -50,7 +50,7 @@
 // time.
 //
 // The obstacle state of a chain is also here, as plain fields: the cooldown and
-// the pending run (obstacleCooldown/pendingObstacleHandle/pendingEdgesPlaced).
+// the pending run (obstacleCooldown and the pending* fields).
 // Thus, the deletion of the chain at branch retirement automatically frees it.
 // Only obstacle_generator.cs defines what these fields mean. chain.cs only
 // reserves them.
@@ -89,6 +89,8 @@ function IDRChain(%branchId)
 		// does not depend on obstacles. -1 means "not yet initialized". A real
 		// cooldown is always more than -1.
 		obstacleCooldown = -1.0;
+		pendingType = "";
+		pendingSections = 0;
 		pendingObstacleHandle = 0;
 		pendingEdgesPlaced = 0;
 	};

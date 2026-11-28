@@ -1,10 +1,10 @@
 //-----------------------------------------------------------------------------
 // Behavior of the Gap obstacle: a missing part of the road, with a ramp on the
 // near side. A direct port of the Gap class in prototype/obstacles/gap.py. It
-// is the only obstacle type that really changes the grid. Holes, Bumps, and
-// Pillars are only data (see the Obstacle types section in config.cs) and never
-// match a dispatch function. Thus, IDRObstacle::modifyBricks() does nothing for
-// them.
+// is the only obstacle type that really changes the grid. Bumps and Spikes only
+// add bricks on top of it (see obstacle_bumps.cs). Holes and Pillars are only data
+// (see the Obstacle types section in config.cs) and never match a dispatch
+// function. Thus, IDRObstacle::modifyBricks() does nothing for them.
 //
 // These are plain global functions, not methods in a class namespace. For why
 // dispatch uses isFunction() and call() on a function whose name contains the

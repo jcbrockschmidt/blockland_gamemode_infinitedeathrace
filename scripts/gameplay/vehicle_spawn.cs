@@ -129,7 +129,7 @@ function IDRVehicleSpawn::nextLaneOffset(%width)
 }
 
 // Returns "x y z heading" for the next spawn. Returns "" when no placed node
-// near the target arclen has a brick under it.
+// near the target arclen has a brick under it and is clear of spikes.
 function IDRVehicleSpawn::findSpawnPoint()
 {
 	if (!IDRVehicleSpawn::isTrackReady())
@@ -158,7 +158,8 @@ function IDRVehicleSpawn::findSpawnPoint()
 
 	// Try the nearest node first, then its neighbors (best, best+1, best-1,
 	// best+2, ...). A gap obstacle, or bricks that are not spawned yet, can
-	// leave nothing under a node.
+	// leave nothing under a node. A spike can be on it or too near to it.
+	%lane = $IDR::Spawn::NextLane;
 	for (%k = 0; %k <= 2 * $IDR::Spawn::SearchNodes; %k++)
 	{
 		%step = mCeil(%k / 2);
@@ -177,26 +178,30 @@ function IDRVehicleSpawn::findSpawnPoint()
 		%x = %node.x;
 		%y = %node.y;
 
-		// Move sideways into a lane, if the lane also has road.
+		// Move sideways into a lane, if the lane also has road and is clear of
+		// spikes.
+		$IDR::Spawn::NextLane = %lane;  // a rejected node does not use up a lane
 		%offset = IDRVehicleSpawn::nextLaneOffset(%node.width);
 		if (%offset != 0)
 		{
 			%laneX = %x - mSin(%heading) * %offset;
 			%laneY = %y + mCos(%heading) * %offset;
 			%laneZ = IDRVehicleSpawn::roadSurfaceZ(%laneX, %laneY);
-			if (%laneZ !$= "")
+			if (%laneZ !$= "" && !IDRSpikes_isNear(%laneX, %laneY, $IDR::Spawn::SpikeClearance))
 			{
 				%x = %laneX;
 				%y = %laneY;
 				%z = %laneZ;
 			}
 		}
+		if (IDRSpikes_isNear(%x, %y, $IDR::Spawn::SpikeClearance))
+			continue;
 
 		echo("Infinite Deathrace: spawn point node" SPC %index @ "/" @ %count SPC "arclen=" @ %node.arclen SPC "target=" @ %target SPC "tail=" @ %tail SPC "leader=" @ %leader SPC "lane=" @ %offset);
 		return %x SPC %y SPC (%z + $IDR::Spawn::HeightAboveRoad) SPC %heading;
 	}
 
-	error("Infinite Deathrace: IDRVehicleSpawn::findSpawnPoint() found no brick near node" SPC %best SPC "(target arclen" SPC %target @ ")");
+	error("Infinite Deathrace: IDRVehicleSpawn::findSpawnPoint() found no clear road near node" SPC %best SPC "(target arclen" SPC %target @ ")");
 	return "";
 }
 

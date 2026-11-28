@@ -50,6 +50,8 @@ exec("./scripts/road_generation/path/path_generator.cs");
 
 exec("./scripts/road_generation/obstacles/obstacle_base.cs");
 exec("./scripts/road_generation/obstacles/obstacle_gap.cs");
+exec("./scripts/road_generation/obstacles/obstacle_bumps.cs");
+exec("./scripts/road_generation/obstacles/obstacle_spikes.cs");
 exec("./scripts/road_generation/obstacles/obstacle_generator.cs");
 
 exec("./scripts/road_generation/bricks/brick_spawner.cs");

@@ -101,16 +101,21 @@ $IDR::ForkAbruptTurnMax = 1.3;
 // in this order. The first type whose cumulative chance threshold is more than
 // the roll wins. The sum of the chances must be well below 1.
 //
-// Only the types in $IDR::Obstacle::Types can occur. Only Gap is in the list
-// now. Holes, Bumps, and Pillars have no behavior yet. Add their names to the
-// list to show them as colored road.
+// Only the types in $IDR::Obstacle::Types (TAB-separated) can occur. Gap, Bumps
+// and Spikes are in the list now. Holes and Pillars have no behavior yet. Add
+// their names to the list to show them as colored road.
 //
 // ColorID is the paint color (an index in colorSet.txt) of the road bricks of
-// an obstacle. Gap uses the plain road color, because the gap and its ramp show
-// where it is. The other colors are approximate matches for the placeholder RGB
-// colors of the prototype.
+// an obstacle. Gap, Bumps and Spikes use the plain road color, because the gap
+// and its ramp, the bumps, or the spikes show where they are. The other colors
+// are approximate matches for the placeholder RGB colors of the prototype.
+//
+// ModifiesBricks = 1 holds the road cells of an obstacle until its
+// modifyBricks() function ran (Gap must delete cells before they spawn). With 0,
+// the cells spawn at classification, and modifyBricks() runs after all of them
+// spawned (Bumps and Spikes put bricks on top of spawned road).
 //=============================================================================
-$IDR::Obstacle::Types = "Gap";
+$IDR::Obstacle::Types = "Gap" TAB "Bumps" TAB "Spikes";
 
 $IDR::Obstacle::Chance["Gap"] = 0.10;
 $IDR::Obstacle::MinSections["Gap"] = 1;
@@ -127,8 +132,19 @@ $IDR::Obstacle::ModifiesBricks["Holes"] = 0;
 $IDR::Obstacle::Chance["Bumps"] = 0.04;
 $IDR::Obstacle::MinSections["Bumps"] = 1;
 $IDR::Obstacle::MaxSections["Bumps"] = 5;
-$IDR::Obstacle::ColorID["Bumps"] = 8;      // Standard brown      (prototype: 150,132,70)
+$IDR::Obstacle::ColorID["Bumps"] = 20;     // Soft sand, the same as the plain road
 $IDR::Obstacle::ModifiesBricks["Bumps"] = 0;
+
+$IDR::Obstacle::Chance["Spikes"] = 0.04;
+$IDR::Obstacle::MinSections["Spikes"] = 1;
+$IDR::Obstacle::MaxSections["Spikes"] = 10;
+$IDR::Obstacle::ColorID["Spikes"] = 20;    // Soft sand, the same as the plain road
+$IDR::Obstacle::ModifiesBricks["Spikes"] = 0;
+// PerSection = 1: each section of a spike run gets its spikes on its own, soon
+// after its road exists. With one instance for a long run, the spikes appear only
+// after the last section exists. Measured 2026-11-27 with 10 sections: the first
+// spikes then appeared 30 to 116 units BEHIND the leader.
+$IDR::Obstacle::PerSection["Spikes"] = 1;
 
 $IDR::Obstacle::Chance["Pillars"] = 0.04;
 $IDR::Obstacle::MinSections["Pillars"] = 1;
@@ -144,6 +160,50 @@ $IDR::Obstacle::CooldownEdges = 5;         // minimum number of plain road edges
 // and then the road stays complete.
 $IDR::Obstacle::Gap::Length = 4;
 $IDR::NoRow = -2147483647;                 // value that means "no gap row found" (a real grid y never reaches it)
+
+// Bumps and Spikes put bricks with random centers on top of the road.
+//
+// Tolerance (world units) of their support and spacing tests. TorqueScript
+// numbers have 6 significant digits. Thus, at coordinates in the thousands, a
+// value can move by about 0.01. The support tests use this tolerance in the
+// conservative direction: a cell that a brick possibly touches must also give
+// support.
+$IDR::Obstacle::Epsilon = 0.02;
+// The engine moves a brick onto its own position grid. A position that is not
+// on that grid moves by up to 0.5 units, with no simple rule (measured
+// 2026-11-27: X 3000.3 -> 3000 but 3000.4 -> 3000.5). Positions that are exact
+// multiples of 0.5 do not move. Thus, a bump or spike center is on this grid,
+// so that its real footprint is the footprint that the support test checks. The
+// center is still not aligned with the 4 unit road grid.
+$IDR::Obstacle::PositionStep = 0.5;
+
+// Bumps (scripts/road_generation/obstacles/obstacle_bumps.cs). One bump is a
+// pyramid of 4 bricks with a random center, 8 x 8 units wide and 1 unit tall.
+// The obstacle tries to put mFloor(cells * PerCell + random) bumps on its road
+// cells. A bump needs a full square road brick of the obstacle under every
+// point of its floor. A dense packing with Spacing = 2 is about 0.16 bumps for
+// each cell.
+$IDR::Obstacle::Bumps::PerCell = 0.08;
+$IDR::Obstacle::Bumps::TriesPerBump = 30;  // random positions to try for each bump of the target
+$IDR::Obstacle::Bumps::Spacing = 2.0;      // minimum free space between the bounding boxes of two bumps
+// The 4 quarters of a bump (TAB-separated fields). Each field: the key in
+// $IDR::Brick::BumpAngleID, then the X and Y sign of the offset of the quarter
+// from the bump center.
+$IDR::Obstacle::Bumps::Quarters = "-X-Y -1 -1" TAB "-X+Y -1 1" TAB "+X+Y 1 1" TAB "+X-Y 1 -1";
+
+// Spikes (scripts/road_generation/obstacles/obstacle_spikes.cs). One spike is
+// one brick, 4 x 4 units wide and 4 or 8 units tall, with a random center,
+// datablock and rotation. The obstacle tries to put
+// mFloor(cells * PerCell + random) spikes on its road cells. A spike needs a
+// full square road brick of the obstacle under all of its footprint.
+//
+// Spacing is the spread: the minimum free space (world units) between the
+// bounding boxes of two spikes, on X or on Y. Increase it if the spikes are too
+// close together. A large value also limits the number of spikes that fit, so
+// the obstacle can place fewer than PerCell asks for.
+$IDR::Obstacle::Spikes::Spacing = 8.0;
+$IDR::Obstacle::Spikes::PerCell = 0.04;
+$IDR::Obstacle::Spikes::TriesPerSpike = 30;  // random positions to try for each spike of the target
 
 //=============================================================================
 // Brick grid
@@ -218,6 +278,29 @@ $IDR::Brick::WedgeAngleID["tr"] = 3;
 // climb toward -Y, that is, toward the gap.
 $IDR::Brick::RampAngleID["S"] = 1;
 
+// A bump quarter is a second brick ON TOP of a road brick, as a ramp is.
+// "8x CornerA 1/4h" has a triangle floor and its peak above one corner. Its
+// floor triangle is the same as the floor of the wedge. Thus, at each angleID,
+// the peak is diagonally opposite the corner that the wedge cuts (table above):
+// angleID 0 = peak at +X+Y, 1 = +X-Y, 2 = -X-Y, 3 = -X+Y. The key is the quarter
+// of the bump (offset from the bump center). Each quarter has its peak at the
+// center, which is the opposite corner of the quarter.
+$IDR::Brick::BumpDatablock = "brick8CornerA4Data";  // "8x CornerA 1/4h" (1 unit tall)
+$IDR::Brick::BumpPrintName = "ModTer/ground";       // ground texture
+$IDR::Brick::BumpColorID = 6;                       // Standard gray (0.5,0.5,0.5)
+$IDR::Brick::BumpAngleID["-X-Y"] = 0;  // peak at +X+Y
+$IDR::Brick::BumpAngleID["-X+Y"] = 1;  // peak at +X-Y
+$IDR::Brick::BumpAngleID["+X+Y"] = 2;  // peak at -X-Y
+$IDR::Brick::BumpAngleID["+X-Y"] = 3;  // peak at -X+Y
+
+// A spike is one of these bricks, on top of a road brick (TAB-separated). Each
+// one has a footprint of 8 x 8 studs. "8x CornerA" has a triangle floor,
+// "8x CornerC" a square floor. Both have one peak above a corner. The "Steep"
+// bricks are 8 units tall, the others 4.
+$IDR::Brick::SpikeDatablocks = "brick8CornerC5Data" TAB "brick8CornerA5Data" TAB "brick8CornerA1Data" TAB "brick8CornerC1Data";
+$IDR::Brick::SpikePrintName = "ModTer/ground";      // ground texture
+$IDR::Brick::SpikeColorID = 7;                      // Standard dark gray
+
 //=============================================================================
 // Player and vehicle spawns (scripts/gameplay/vehicle_spawn.cs)
 //=============================================================================
@@ -235,8 +318,13 @@ $IDR::Spawn::HeightAboveRoad = 1.0;             // world units above the road su
 $IDR::Spawn::LaneSpacing = 7.0;
 $IDR::Spawn::LaneCount = 3;
 $IDR::Spawn::EdgeMargin = 3.0;                  // keep each lane at least this far inside the road edge
+// A spawn point is at least this far from every spike. The jeep reaches 4.2
+// units from its origin (measured 2026-11-27: object box x +-2.02, y -3.18 to
+// 3.65).
+$IDR::Spawn::SpikeClearance = 4.5;
 // If there is no brick under the selected node (a gap, or bricks that are not
-// spawned yet), try this many nodes on each side before you stop.
+// spawned yet), or a spike is too near, try this many nodes on each side before
+// you stop.
 $IDR::Spawn::SearchNodes = 6;
 // The spline parameter step that measures the road direction at the spawn node
 // (see IDRVehicleSpawn::headingAt). sampleSegment uses 0.001. That step is only

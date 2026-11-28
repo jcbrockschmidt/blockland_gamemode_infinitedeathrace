@@ -130,5 +130,23 @@ package IDRHooks
 		echo("Infinite Deathrace: first player spawned, triggering $DefaultMiniGame.reset(0)...");
 		$DefaultMiniGame.reset(0);  // the base game ignores a reset with no argument
 	}
+
+	// Hides the animated "ghosting" icon (the client control HUD_Ghosting)
+	// after a player joins. The server calls this function to tell one client
+	// to show the icon (%val = 1) or to hide it (%val = 0).
+	//
+	// The code blocks nothing until the first %val = 0 for this client. That
+	// message ends the icon of the join sequence, and it also sets the
+	// "initial ghost finished" flag on the client. After that message, the code
+	// drops every %val = 1.
+	function GameConnection::setLoadingIndicator(%this, %val)
+	{
+		if (%val && %this.idrJoinGhostDone)
+			return;
+		if (!%val)
+			%this.idrJoinGhostDone = true;
+
+		Parent::setLoadingIndicator(%this, %val);
+	}
 };
 activatePackage(IDRHooks);

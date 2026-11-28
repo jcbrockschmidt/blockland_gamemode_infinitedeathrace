@@ -21,6 +21,10 @@
 // This file never references brick_grid.cs or brick_spawner.cs. It only uses
 // the IDRChain and IDRControlNode handles that it receives. It makes
 // IDRObstacle instances with the generic constructor in obstacle_base.cs.
+//
+// An obstacle run covers 1 or more edges. Usually, the full run is one instance.
+// For a type with $IDR::Obstacle::PerSection = 1, each edge of the run is its
+// own instance of 1 section.
 //-----------------------------------------------------------------------------
 
 // IDRPipeline::onNewEdge calls this once for each new control node edge.
@@ -34,14 +38,18 @@ function IDRObstacleGen::considerEdge(%chain, %node)
 	if (%chain.obstacleCooldown == -1)
 		%chain.obstacleCooldown = IDRMath::randRange(0.0, $IDR::Obstacle::CooldownEdges);
 
-	if (%chain.pendingObstacleHandle)
+	if (%chain.pendingType !$= "")
 	{
-		%obstacle = %chain.pendingObstacleHandle;
-		%node.obstacleType = %obstacle.typeName;
+		if ($IDR::Obstacle::PerSection[%chain.pendingType])
+			%obstacle = IDRObstacle(%chain.pendingType, 1);
+		else
+			%obstacle = %chain.pendingObstacleHandle;
+		%node.obstacleType = %chain.pendingType;
 		%node.obstacleHandle = %obstacle;
 		%chain.pendingEdgesPlaced++;
-		if (%chain.pendingEdgesPlaced >= %obstacle.sections)
+		if (%chain.pendingEdgesPlaced >= %chain.pendingSections)
 		{
+			%chain.pendingType = "";
 			%chain.pendingObstacleHandle = 0;
 			%chain.pendingEdgesPlaced = 0;
 			%chain.obstacleCooldown = $IDR::Obstacle::CooldownEdges;
@@ -63,7 +71,7 @@ function IDRObstacleGen::considerEdge(%chain, %node)
 		return;  // no obstacle on this edge: most edges take this path
 
 	%sections = getRandom($IDR::Obstacle::MinSections[%typeName], $IDR::Obstacle::MaxSections[%typeName]);
-	%obstacle = IDRObstacle(%typeName, %sections);
+	%obstacle = IDRObstacle(%typeName, $IDR::Obstacle::PerSection[%typeName] ? 1 : %sections);
 	%node.obstacleType = %typeName;
 	%node.obstacleHandle = %obstacle;
 
@@ -71,7 +79,9 @@ function IDRObstacleGen::considerEdge(%chain, %node)
 		%chain.obstacleCooldown = $IDR::Obstacle::CooldownEdges;
 	else
 	{
-		%chain.pendingObstacleHandle = %obstacle;
+		%chain.pendingType = %typeName;
+		%chain.pendingSections = %sections;
+		%chain.pendingObstacleHandle = %obstacle;  // not used for a PerSection type
 		%chain.pendingEdgesPlaced = 1;  // the edge of the roll already counts as one
 	}
 }

@@ -68,6 +68,13 @@ function BrickGrid::init()
 	// A ramp brick sits on the road surface (2 * BaseZ).
 	%rampId = nameToID($IDR::Brick::RampDatablock);
 	$IDR::Grid::RampZ = $IDR::Grid::BaseZ * 2.0 + %rampId.brickSizeZ * 0.2 / 2.0;
+	// A bump quarter also sits on the road surface (see obstacle_bumps.cs).
+	%bumpId = nameToID($IDR::Brick::BumpDatablock);
+	$IDR::Grid::BumpQuarterSize = %bumpId.brickSizeX * 0.5;
+	$IDR::Grid::BumpZ = $IDR::Grid::BaseZ * 2.0 + %bumpId.brickSizeZ * 0.2 / 2.0;
+	// All spike bricks have the same width (see obstacle_spikes.cs).
+	%spikeId = nameToID(getField($IDR::Brick::SpikeDatablocks, 0));
+	$IDR::Grid::SpikeWidth = %spikeId.brickSizeX * 0.5;
 	echo("Infinite Deathrace: BrickGrid::init() BrickSize =" SPC $IDR::Grid::BrickSize SPC "BaseZ =" SPC $IDR::Grid::BaseZ);
 	$IDR::ClassifyLagArclen = $IDR::ChunkLengthMax + $IDR::Grid::BrickSize;
 	$IDR::MergeHoldPastMerge = $IDR::ClassifyLagArclen;
@@ -482,6 +489,16 @@ function BrickGrid::shapeOf(%gx, %gy)
 	if (!isObject(%cellObj))
 		return "";
 	return %cellObj.shape;
+}
+
+// Returns the spawned road brick of a cell, or 0 if the cell is absent or not
+// yet spawned.
+function BrickGrid::spawnedBrickAt(%gx, %gy)
+{
+	%cellObj = $IDR::Grid::CellObj[%gx, %gy];
+	if (!isObject(%cellObj) || !%cellObj.isSpawned)
+		return 0;
+	return %cellObj;
 }
 
 // Deletes a cell fully. It is safe to call this for an absent cell, or for a

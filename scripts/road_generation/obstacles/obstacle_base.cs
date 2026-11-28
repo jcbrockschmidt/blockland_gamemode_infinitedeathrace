@@ -19,10 +19,10 @@
 // a confirmed, documented TorqueScript idiom. See the note in
 // TORQUESCRIPT_GUIDE.md about dynamic dispatch with an isFunction() guard. For
 // a real example, see Blockland Archive/Add-ons/Pre-v9/Bots/AddOn_SpaceBots.cs:
-// call("SBotBehaviour" @ %string, %this, %obj, %i). Only Gap defines such a
-// function (see obstacle_gap.cs). Holes, Bumps, and Pillars are only data. They
-// have no related function, so the code skips the call. They need no code for
-// each type.
+// call("SBotBehaviour" @ %string, %this, %obj, %i). Gap, Bumps and Spikes define
+// such a function (see obstacle_gap.cs, obstacle_bumps.cs and
+// obstacle_spikes.cs). Holes and Pillars are only data. They have no related
+// function, so the code skips the call. They need no code for each type.
 //
 // brick_grid.cs OWNS AND CONTROLS the data in edgesSeenCount and memberCells
 // below. This file only reserves the storage. See BrickGrid::placeAndTagSample
@@ -58,9 +58,12 @@ function IDRObstacle(%typeName, %sections)
 }
 
 // The code calls this once for each obstacle instance. At that time, every
-// brick of the instance is placed *and* has a classified shape, but none is a
-// spawned, real brick yet. This lets an obstacle type change the grid (delete
-// cells, change the shape of a cell, ...) before anyone sees it. %cells is a
+// brick of the instance is placed *and* has a classified shape. If the type has
+// ModifiesBricks = 1, no brick of the instance is a spawned, real brick yet.
+// This lets an obstacle type change the grid (delete cells, change the shape of
+// a cell, ...) before anyone sees it (Gap). If the type has ModifiesBricks = 0,
+// every brick of the instance is already spawned. The type can then add bricks
+// on top of the road (Bumps, Spikes). %cells is a
 // SimSet of {gx;gy;} coordinate markers (see BrickGrid::tagObstacleCell in
 // brick_grid.cs). Change the grid only through its narrow public interface
 // (BrickGrid::removeCell/setRamp/shapeOf/isPresent). Never access its internal

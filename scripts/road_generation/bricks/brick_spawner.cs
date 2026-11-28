@@ -13,8 +13,10 @@
 //
 // A ramp cell has two bricks: a square road brick, and a ramp brick on top of
 // it. The set and the grid cache hold only the road brick. The road brick owns
-// its ramp in the .rampBrick field. Thus, delete a road brick only with
-// IDRBrickSpawner::deleteRoadBrick.
+// its ramp in the .rampBrick field. In the same way, each road brick under a
+// bump or a spike records that object in its .onTop[] fields (see
+// obstacle_bumps.cs and obstacle_spikes.cs). Thus, delete a road brick only
+// with IDRBrickSpawner::deleteRoadBrick.
 //
 // $IDR::Grid::BrickSet tracks the road bricks. It must be a SimSet: a brick can
 // be in only one SimGroup, and that is the ownership group. Thus,
@@ -145,11 +147,27 @@ function IDRBrickSpawner::plantBrick(%dataBlock, %position, %angleID, %colorId, 
 	return %brick;
 }
 
-// Deletes a road brick, and its ramp if it has one.
+// Records that %object is on top of road brick %brick. The object is a bump (an
+// IDRBump, see obstacle_bumps.cs) or a spike brick (see obstacle_spikes.cs). One
+// road brick can be under more than one object.
+function IDRBrickSpawner::attachOnTop(%brick, %object)
+{
+	if (!isObject(%brick))
+		return;
+	%brick.onTop[%brick.onTopCount + 0] = %object;
+	%brick.onTopCount++;
+}
+
+// Deletes a road brick, and its ramp if it has one. It also deletes each full
+// object that is on top of it (a spike, or all 4 quarters of a bump), so that
+// nothing floats.
 function IDRBrickSpawner::deleteRoadBrick(%brick)
 {
 	if (isObject(%brick.rampBrick))
 		%brick.rampBrick.delete();
+	for (%i = 0; %i < %brick.onTopCount; %i++)
+		if (isObject(%brick.onTop[%i]))
+			%brick.onTop[%i].delete();
 	$IDR::Grid::BrickSet.remove(%brick);
 	%brick.delete();
 }
