@@ -131,7 +131,7 @@ $IDR::Obstacle::ModifiesBricks["Holes"] = 0;
 
 $IDR::Obstacle::Chance["Bumps"] = 0.04;
 $IDR::Obstacle::MinSections["Bumps"] = 1;
-$IDR::Obstacle::MaxSections["Bumps"] = 5;
+$IDR::Obstacle::MaxSections["Bumps"] = 10;
 $IDR::Obstacle::ColorID["Bumps"] = 20;     // Soft sand, the same as the plain road
 $IDR::Obstacle::ModifiesBricks["Bumps"] = 0;
 
