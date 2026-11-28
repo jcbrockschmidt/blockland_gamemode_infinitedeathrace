@@ -7,16 +7,20 @@
 // GameConnection::spawnPlayer(%this) runs once for each player spawn, respawns
 // included. A guard lets only the very first spawn start the reset. Later
 // spawns only put the player in a vehicle (see the hook below). On that first
-// spawn, the code calls $DefaultMiniGame.reset() itself. It does not expect
+// spawn, the code calls $DefaultMiniGame.reset(0) itself. It does not expect
 // the engine to make this call at boot. Tests showed that the engine does NOT
 // do this for a local server that has no players yet. The call then runs the
 // packaged MinigameSO::reset() hook below.
 //
-// That hook has NO CONDITION: it acts every time that it runs. Real gamemodes
-// do the same. For example, MinigameSO::reset in Gamemode_Crumbling_Arena
-// always clears its arena and builds it again. Thus, a "reset of the gamemode"
-// always clears every old brick first, not only on the first run. This applies
-// to /dreset and to any future reset() call from an admin or the engine.
+// Each reset of the default minigame clears every old brick and builds a new
+// track, not only the first reset. The base game rejects some calls: a call
+// with no argument, a call from a client that is not a member, and a call less
+// than 5 seconds after the last reset. A rejected call does not change the
+// track. A reset of a different minigame also does not change the track.
+//
+// The base game permits only the owner of a minigame to use /resetMiniGame.
+// The default minigame has no owner. Thus, this file also lets an admin reset
+// it with that command.
 //
 // The heavy work is IDRPipeline::resetAndRegenerate(), which can plant a large
 // number of bricks synchronously. The code delays it by one tick with
@@ -55,26 +59,50 @@ function IDRScheduledReset()
 
 package IDRHooks
 {
-	// This hook acts every time that it runs. This follows the convention of
-	// real gamemodes (for example, MinigameSO::reset in
-	// Gamemode_Crumbling_Arena clears and builds its arena again every time,
-	// with no first-run guard). It also meets the requirement "resetting the
-	// gamemode should clear all the old bricks first, regardless."
-	// $IDR::Initialized still guards the FIRST trigger below
-	// (GameConnection::spawnPlayer). Thus, a normal respawn never causes a
-	// reset. Only a real reset() call causes it: the call from this add-on on
-	// the first spawn, or a later call from an admin.
-	function MinigameSO::reset(%a, %b, %c, %d, %e, %f, %g)
+	// Builds a new track each time the base game accepts a reset of the default
+	// minigame. The base game sets lastResetTime only for an accepted reset.
+	// Parent::reset respawns every member. Thus, $IDR::ResetPending must be
+	// true before that call, so that spawnPlayer (below) makes no vehicles on
+	// the old road.
+	function MinigameSO::reset(%this, %client)
 	{
-		echo("Infinite Deathrace: MinigameSO::reset fired, scheduling IDRScheduledReset...");
-		$IDR::ResetPending = true;
-		schedule(0, 0, "IDRScheduledReset");
+		if (%this != $DefaultMiniGame)
+		{
+			Parent::reset(%this, %client);
+			return;
+		}
 
-		Parent::reset(%a, %b, %c, %d, %e, %f, %g);
+		%lastResetTime = %this.lastResetTime;
+		%wasPending = $IDR::ResetPending;
+		$IDR::ResetPending = true;
+
+		Parent::reset(%this, %client);
+
+		if (%this.lastResetTime $= %lastResetTime)
+		{
+			$IDR::ResetPending = %wasPending;
+			return;
+		}
+
+		echo("Infinite Deathrace: default minigame reset, scheduling IDRScheduledReset...");
+		schedule(0, 0, "IDRScheduledReset");
+	}
+
+	// /resetMiniGame. The default minigame has no owner, so the base game
+	// ignores this command for it. An admin can reset it here.
+	function serverCmdResetMiniGame(%client)
+	{
+		if (isObject($DefaultMiniGame) && %client.miniGame == $DefaultMiniGame)
+		{
+			if (%client.isAdmin)
+				$DefaultMiniGame.reset(%client);
+			return;
+		}
+		Parent::serverCmdResetMiniGame(%client);
 	}
 
 	// Runs once for each player spawn, respawns included. The very first spawn
-	// calls $DefaultMiniGame.reset(). A guard is necessary: without it, every
+	// calls $DefaultMiniGame.reset(0). A guard is necessary: without it, every
 	// respawn would delete and regenerate the whole track. That reset then puts
 	// every player in a vehicle. Every later spawn puts the player directly in
 	// a vehicle on the track. spawnClient ignores players who are not in the
@@ -99,8 +127,8 @@ package IDRHooks
 			return;
 		}
 
-		echo("Infinite Deathrace: first player spawned, triggering $DefaultMiniGame.reset()...");
-		$DefaultMiniGame.reset();
+		echo("Infinite Deathrace: first player spawned, triggering $DefaultMiniGame.reset(0)...");
+		$DefaultMiniGame.reset(0);  // the base game ignores a reset with no argument
 	}
 };
 activatePackage(IDRHooks);
