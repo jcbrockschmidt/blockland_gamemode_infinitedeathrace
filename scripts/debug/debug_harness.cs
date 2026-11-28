@@ -18,6 +18,10 @@
 // user-facing feedback.
 //-----------------------------------------------------------------------------
 
+// Globals and global schedule()s survive a server stop/start in the same
+// game process, so a loop left running by /dstart must be cancelled here
+// (this file runs again on every server start).
+cancel($IDR::Debug::TickSchedule);
 $IDR::Debug::LeaderArclen = 0.0;
 $IDR::Debug::TickSchedule = 0;
 
@@ -58,7 +62,16 @@ function IDRDebugTick()
 	// rescheduling, so a stray double-fire can never occur.
 	cancel($IDR::Debug::TickSchedule);
 
-	$IDR::Debug::LeaderArclen += $IDR::Debug::LeaderSpeed * ($IDR::Debug::TickIntervalMS / 1000.0);
+	// The road is gone (server stopped, or mid-reset): stop the loop
+	// instead of ticking deleted objects every 100 ms.
+	if (!isObject($IDR::Road::Main))
+	{
+		echo("Infinite Deathrace: IDRDebugTick -- no road, stopping the /dstart loop.");
+		$IDR::Debug::TickSchedule = 0;
+		return;
+	}
+
+	$IDR::Debug::LeaderArclen +=$IDR::Debug::LeaderSpeed * ($IDR::Debug::TickIntervalMS / 1000.0);
 	IDRPipeline::tick($IDR::Debug::LeaderArclen);  // IDRPipeline::tick() itself echoes a per-tick summary -- see generation_loop.cs
 
 	$IDR::Debug::TickSchedule = schedule($IDR::Debug::TickIntervalMS, 0, "IDRDebugTick");
@@ -115,8 +128,36 @@ function serverCmdDTele(%client)
 function serverCmdDReset(%client)
 {
 	echo("Infinite Deathrace: /dreset called by" SPC %client.name SPC "-- bricks before=" @ (isObject($IDR::Grid::BrickGroup) ? $IDR::Grid::BrickGroup.getCount() : "N/A"));
-	IDRPipeline::resetAndRegenerate();
+	// Same path as a minigame reset (hooks.cs): delete the vehicles,
+	// regenerate, then put every member back on the new road in a vehicle.
+	IDRScheduledReset();
 	commandToClient(%client, 'centerPrint', "Infinite Deathrace: reset and regenerated fresh.", 3);
+}
+
+// TEMPORARY debug utility -- (re)spawns the caller in a new vehicle on the
+// track, at the normal spawn point (see scripts/gameplay/vehicle_spawn.cs).
+// With no living body, it spawns one; the GameConnection::spawnPlayer hook
+// (hooks.cs) then puts it in a vehicle.
+function serverCmdDSpawn(%client)
+{
+	echo("Infinite Deathrace: /dspawn called by" SPC %client.name SPC "-- trackReady=" @ IDRVehicleSpawn::isTrackReady() SPC "hasPlayer=" @ isObject(%client.player) SPC "resetPending=" @ $IDR::ResetPending);
+
+	if (!IDRVehicleSpawn::isTrackReady())
+	{
+		commandToClient(%client, 'centerPrint', "Infinite Deathrace: no track generated yet.", 3);
+		return;
+	}
+
+	if (isObject(%client.player) && %client.player.getState() !$= "Dead")
+		%vehicle = IDRVehicleSpawn::spawnClient(%client);
+	else
+	{
+		%client.spawnPlayer();
+		%vehicle = %client.idrVehicle;
+	}
+
+	if (!isObject(%vehicle))
+		commandToClient(%client, 'centerPrint', "Infinite Deathrace: vehicle spawn failed -- see console.", 3);
 }
 
 // TEMPORARY debug utility -- deletes any stray brick left over from earlier

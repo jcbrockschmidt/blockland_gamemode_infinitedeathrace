@@ -111,9 +111,22 @@ MUSIC Vartan_-_Death
 // Environment -- flat/plain, since the track itself is entirely procedural
 $EnvGuiServer::SimpleMode 0
 $EnvGuiServer::SkyFile Add-Ons/Sky_Blue2/Blue2.dml
-$EnvGuiServer::WaterFile NONE
 $EnvGuiServer::GroundFile Add-Ons/Ground_Plate/plate.ground
 $EnvGuiServer::GroundColor 0 76 0 255
+
+// Deadly water -- a thin layer over the whole ground. The road bricks are 4
+// units tall (z 0..4), so a height of 2 hides the ground but stays under the
+// road surface: anything that falls off the road or into a gap lands in it.
+// scripts/gameplay/hazards.cs makes ANY liquid explode vehicles and kill
+// players instantly, so the look can be changed here freely (e.g.
+// Add-Ons/Water_Lava/lava.water) without changing the behaviour. The
+// gamemode loader clamps WaterHeight to at least 1.
+$EnvGuiServer::WaterFile Add-Ons/Water_Default/default.water
+$EnvGuiServer::WaterHeight 2
+$EnvGuiServer::WaterColor 0.733645 0.895449 1.000000 0.523364
+$EnvGuiServer::UnderWaterColor 0.115265 0.345794 0.345794 0.551402
+$EnvGuiServer::WaterScrollX 0
+$EnvGuiServer::WaterScrollY 0
 
 // Server quotas -- inherited from GameMode_Default. Revisit
 // MaxBricksPerSecond/Quota::Environment once real-world continuous
@@ -139,13 +152,15 @@ $MiniGame::InviteOnly 0
 $MiniGame::IncludeAllPlayersBricks 1
 $MiniGame::PlayersUseOwnBricks 0
 
-$MiniGame::RespawnTime 1
+// Seconds. Every (re)spawn puts the player in a jeep on the track -- see
+// scripts/gameplay/vehicle_spawn.cs.
+$MiniGame::RespawnTime 3
 
 $MiniGame::UseSpawnBricks 0
 $MiniGame::FallingDamage 0
 $MiniGame::WeaponDamage 0
 $MiniGame::SelfDamage 0
-$MiniGame::VehicleDamage 0
+$MiniGame::VehicleDamage 1
 $MiniGame::BrickDamage 0
 $MiniGame::EnableWand 0
 $MiniGame::EnableBuilding 0

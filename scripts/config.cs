@@ -146,7 +146,12 @@ $IDR::MergeHoldPastMerge = 0;
 
 $IDR::ControlNodePlacementLookback = 4;    // control nodes a live chain's brick placement stays behind the frontier
 $IDR::Grid::ClientID = 888888;             // non-player server-ownership client id for spawned bricks (retail convention)
-$IDR::Grid::PlainRoadColorID = 6;          // Standard gray -- untagged road/corner/ramp cells
+$IDR::Grid::PlainRoadColorID = 20;         // Soft sand (255,224,156) -- untagged road/corner/ramp cells
+
+// Print (texture) put on every road brick, as "<aspectRatio>/<file name>" from
+// Print_ModTer_Default. It is partly transparent, so the brick color shows
+// through and obstacle colors stay visible.
+$IDR::Brick::PrintName = "ModTer/sand03";
 
 $IDR::Brick::SquareDatablock = "brick8Cube1Data";
 $IDR::Brick::WedgeDatablock = "brick8Wedge1Data";
@@ -182,6 +187,31 @@ $IDR::Brick::WedgeAngleID["tr"] = 3;
 // Gap.modify_bricks, and the road runs north (-Y, NorthHeading), so the ramp
 // must climb toward -Y, i.e. toward the gap.
 $IDR::Brick::RampAngleID["S"] = 1;
+
+//=============================================================================
+// Player / vehicle spawning (scripts/gameplay/vehicle_spawn.cs)
+//=============================================================================
+// Where on the track a (re)spawned player appears, as a fraction of the main
+// chain's active placed-node window: 0.0 = the oldest end (about to be
+// deleted), 1.0 = the newest end. With TrailBehind 200 and GenerateAhead 500
+// the leader sits near 0.3.
+$IDR::Spawn::TrackFraction = 0.3;
+$IDR::Spawn::VehicleDatablock = "JeepVehicle";   // Vehicle_Jeep
+$IDR::Spawn::HeightAboveRoad = 1.0;             // world units above the road surface
+// Players spawned at the same node are spread across the road, cycling
+// through LaneCount lanes this far apart (clamped to the road width).
+$IDR::Spawn::LaneSpacing = 7.0;
+$IDR::Spawn::LaneCount = 3;
+$IDR::Spawn::EdgeMargin = 3.0;                  // keep a lane this far inside the road edge
+// If no brick is under the chosen node (a gap, or bricks not spawned yet),
+// try this many nodes on each side before giving up.
+$IDR::Spawn::SearchNodes = 6;
+// Spline parameter step used to measure the road's direction at the spawn
+// node (see IDRVehicleSpawn::headingAt). sampleSegment uses 0.001; that is a
+// step of only ~0.05 units, which TorqueScript's 6-digit numbers make
+// ~1 degree noisy at |coordinates| in the hundreds. 0.01 (~0.5 units) keeps
+// the noise near 0.1 degree, with no visible curve bias.
+$IDR::Spawn::TangentStep = 0.01;
 
 //=============================================================================
 // Debug / test harness (TEMPORARY -- Stage 2 only, see scripts/debug/)

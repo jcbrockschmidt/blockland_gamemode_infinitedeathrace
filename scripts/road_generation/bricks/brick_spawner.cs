@@ -98,6 +98,7 @@ function IDRBrickSpawner::spawnCell(%gx, %gy, %shape, %colorId, %branchId, %arcl
 		return 0;
 	}
 	%brick.setTrusted(1);
+	%brick.setPrint($printNameTable[$IDR::Brick::PrintName]);
 	$IDR::Grid::BrickGroup.add(%brick);
 	$IDR::Debug::SpawnSuccessCount++;
 

@@ -7,17 +7,21 @@
 //   scripts/road_generation/obstacles/*   -- stage 2: where obstacles go
 //   scripts/road_generation/bricks/*      -- stage 3+4: brick grid + spawn
 //   scripts/road_generation/generation_loop.cs -- orchestrator wiring 1-4
+//   scripts/gameplay/vehicle_spawn.cs     -- puts players on the track in a jeep
+//   scripts/gameplay/hazards.cs           -- instant lava death, vehicle suicide
 //   scripts/debug/debug_harness.cs        -- TEMPORARY Stage 2 test harness
 //   scripts/hooks.cs                      -- fires the pipeline on map load
 //
 // Load order matters: config before everything; util/math before anything
 // that does trig; path before obstacles (obstacles reference IDRControlNode);
 // brick_spawner before brick_grid (brick_grid calls into the spawner);
-// generation_loop after all four stages (it wires them together); hooks.cs
-// last, since it's what actually fires the whole pipeline.
+// generation_loop after all four stages (it wires them together); gameplay
+// after the road (it reads the road chain and bricks); hooks.cs last, since
+// it's what actually fires the whole pipeline.
 //-----------------------------------------------------------------------------
 
 forceRequiredAddOn("Brick_ModTer_BasicPack");
+forceRequiredAddOn("Vehicle_Jeep");
 
 exec("./scripts/config.cs");
 exec("./scripts/util/math.cs");
@@ -34,6 +38,10 @@ exec("./scripts/road_generation/bricks/brick_spawner.cs");
 exec("./scripts/road_generation/bricks/brick_grid.cs");
 
 exec("./scripts/road_generation/generation_loop.cs");
+
+exec("./scripts/gameplay/vehicle_spawn.cs");
+exec("./scripts/gameplay/hazards.cs");
+IDRVehicleSpawn::init();
 
 exec("./scripts/debug/debug_harness.cs");
 
