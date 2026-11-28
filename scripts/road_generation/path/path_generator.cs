@@ -23,17 +23,10 @@ function IDRPathGenerator::allocControlId()
 	return $IDR::Road::NextControlId;
 }
 
-function IDRPathGenerator::allocSampleId()
-{
-	$IDR::Road::NextSampleId++;
-	return $IDR::Road::NextSampleId;
-}
-
 function IDRPathGenerator::init()
 {
 	echo("Infinite Deathrace: IDRPathGenerator::init() starting...");
 	$IDR::Road::NextControlId = 0;
-	$IDR::Road::NextSampleId = 0;
 	$IDR::Road::NextBranchId = 1;
 
 	$IDR::Road::Main = IDRChain(0);
@@ -294,10 +287,10 @@ function IDRPathGenerator::maybeStartRejoin()
 
 function IDRPathGenerator::planRejoinChunks(%chain, %frontX, %frontY, %targetX, %targetY)
 {
-	%requiredHeading = IDRMath::atan2(%targetY - %frontY, %targetX - %frontX);
+	%requiredHeading = mAtan(%targetY - %frontY, %targetX - %frontX);
 	%angle = mAbs(IDRMath::wrapAngle(%requiredHeading - %chain.heading));
 	%chunks = mCeil(%angle / $IDR::MaxChunkTurn) + 1;
-	return IDRMath::max($IDR::RejoinApproachChunks, %chunks);
+	return getMax($IDR::RejoinApproachChunks, %chunks);
 }
 
 function IDRPathGenerator::checkForkArrival()

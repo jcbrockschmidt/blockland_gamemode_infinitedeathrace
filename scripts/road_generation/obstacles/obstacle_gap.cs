@@ -100,10 +100,10 @@ function IDRGapObstacle_findGapRow(%cellSet)
 	for (%i = 1; %i < %count; %i++)
 	{
 		%c = %cellSet.getObject(%i);
-		%minGx = IDRMath::min(%minGx, %c.gx);
-		%maxGx = IDRMath::max(%maxGx, %c.gx);
-		%minGy = IDRMath::min(%minGy, %c.gy);
-		%maxGy = IDRMath::max(%maxGy, %c.gy);
+		%minGx = getMin(%minGx, %c.gx);
+		%maxGx = getMax(%maxGx, %c.gx);
+		%minGy = getMin(%minGy, %c.gy);
+		%maxGy = getMax(%maxGy, %c.gy);
 	}
 
 	%runLen = $IDR::Obstacle::Gap::RunLength;

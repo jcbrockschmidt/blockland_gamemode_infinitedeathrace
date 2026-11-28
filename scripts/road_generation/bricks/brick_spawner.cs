@@ -34,11 +34,11 @@ function IDRBrickSpawner::init()
 function IDRBrickSpawner::angleRotation(%angleID)
 {
 	if (%angleID == 1)
-		return "0 0 1" SPC ($pi / 2.0);
+		return "0 0 1" SPC $piOver2;
 	if (%angleID == 2)
 		return "0 0 1" SPC $pi;
 	if (%angleID == 3)
-		return "0 0 -1" SPC ($pi / 2.0);
+		return "0 0 -1" SPC $piOver2;
 	return "1 0 0 0";
 }
 

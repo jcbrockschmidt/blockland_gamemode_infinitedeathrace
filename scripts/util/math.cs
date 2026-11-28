@@ -9,53 +9,14 @@
 // Python's "(angle + pi) % (2*pi) - pi" literally.
 function IDRMath::wrapAngle(%angle)
 {
-	%twoPi = 2.0 * $pi;
 	%shifted = %angle + $pi;
-	%wrapped = %shifted - %twoPi * mFloor(%shifted / %twoPi);
+	%wrapped = %shifted - $m2pi * mFloor(%shifted / $m2pi);
 	return %wrapped - $pi;
-}
-
-// Plain two-value min/max -- used instead of an assumed-present engine
-// builtin (getMin/getMax aren't confirmed in any reference material for
-// this Blockland version), implemented with the ternary operator, which
-// real add-on scripts do confirm works (e.g. `%x $= "a" ? 1 : 2`).
-function IDRMath::min(%a, %b)
-{
-	return %a < %b ? %a : %b;
-}
-
-function IDRMath::max(%a, %b)
-{
-	return %a > %b ? %a : %b;
 }
 
 function IDRMath::smoothstep(%t)
 {
 	return %t * %t * (3.0 - 2.0 * %t);
-}
-
-function IDRMath::hypot(%dx, %dy)
-{
-	return mSqrt(%dx * %dx + %dy * %dy);
-}
-
-// atan2(y, x) -- deliberately NOT built on the engine's native mAtan(), whose
-// exact argument order/convention isn't documented anywhere in this project's
-// reference material and couldn't be confirmed from real add-on usage. This
-// formulation only needs the unambiguous single-argument mACos() (confirmed
-// via real usage: mRadToDeg(mACos(vectorDot(...))) in Blockland Archive/
-// Add-ons/Pre-v9/Bots/AddOn_SpaceBots.cs) plus mSqrt, so it can't be wrong
-// about argument order. Returns radians in (-pi, pi].
-function IDRMath::atan2(%y, %x)
-{
-	%len = mSqrt(%x * %x + %y * %y);
-	if (%len < 0.000001)
-		return 0.0;
-	%cosA = mClampF(%x / %len, -1.0, 1.0);
-	%angle = mACos(%cosA);
-	if (%y < 0.0)
-		%angle = -%angle;
-	return %angle;
 }
 
 // Uniform random float in [%min, %max). getRandom() with no arguments
@@ -88,9 +49,9 @@ function IDRMath::pointAtOffset(%x, %y, %heading, %offset)
 //-----------------------------------------------------------------------------
 
 // Knot spacing for one segment's 4 control points. Returns "t0 t1 t2 t3".
-// Alpha is fixed at 0.5 (centripetal, by definition of this technique -- see
-// $IDR::CatmullRomAlpha in config.cs), so dist^alpha is just sqrt(dist);
-// this intentionally does not call a generic power function.
+// Alpha is fixed at 0.5 (centripetal, by definition of this technique), so
+// dist^alpha is just sqrt(dist); this intentionally does not call a generic
+// power function.
 function IDRMath::centripetalKnots(%p0x, %p0y, %p1x, %p1y, %p2x, %p2y, %p3x, %p3y)
 {
 	%t0 = 0.0;
@@ -102,7 +63,7 @@ function IDRMath::centripetalKnots(%p0x, %p0y, %p1x, %p1y, %p2x, %p2y, %p3x, %p3
 
 function IDRMath::_knotStep(%prevT, %ax, %ay, %bx, %by)
 {
-	%dist = IDRMath::hypot(%bx - %ax, %by - %ay);
+	%dist = vectorDist(%ax SPC %ay, %bx SPC %by);
 	if (%dist < 0.000001)
 		%dist = 0.000001;
 	return %prevT + mSqrt(%dist);

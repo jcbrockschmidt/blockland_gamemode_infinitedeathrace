@@ -50,49 +50,13 @@
 
 function BrickGrid::init()
 {
-	if ($IDR::Grid::BrickSize <= 0.0)
-	{
-		// NOT brickSizeX directly: confirmed via an isolated live test
-		// (2026-09-16) that brickSizeX=8 for brick8Cube1Data, but the
-		// REAL world-space footprint measured via getWorldBox() on an
-		// actually-planted instance is only 4x4 -- brickSizeX/Y/Z are
-		// evidently in some internal half-world-unit convention, not raw
-		// world units. Rather than hardcode an unverified general
-		// conversion factor (e.g. *0.5, which might not hold for every
-		// brick/version), measure it directly: plant one throwaway
-		// instance, read its true width off getWorldBox(), delete it.
-		%squareId = nameToID($IDR::Brick::SquareDatablock);
-		%testBrick = new fxDTSBrick()
-		{
-			client = $IDR::Grid::ClientID;
-			dataBlock = $IDR::Brick::SquareDatablock;
-			// Far from any real play area but at $IDR::Grid::BaseZ, the one
-			// height confirmed (2026-09-16) to actually rest on the ground
-			// without a "float"/"stuck" plant() error -- planting far below
-			// the world instead would just fail with "float" since there's
-			// nothing to rest on down there either.
-			position = "50000 50000" SPC $IDR::Grid::BaseZ;
-			rotation = "0 0 0 0";
-			angleID = 0;
-			colorID = 0;
-			scale = "1 1 1";
-			isPlanted = 1;
-			stackBL_ID = $IDR::Grid::ClientID;
-		};
-		%err = %testBrick.plant();
-		if (%err)
-		{
-			error("BrickGrid::init(): measurement brick failed to plant (error" SPC %err @ ") -- falling back to raw brickSizeX =" SPC %squareId.brickSizeX SPC "(known wrong scale, expect visible gaps).");
-			$IDR::Grid::BrickSize = %squareId.brickSizeX;
-		}
-		else
-		{
-			%box = %testBrick.getWorldBox();
-			$IDR::Grid::BrickSize = getWord(%box, 3) - getWord(%box, 0);  // maxX - minX
-			%testBrick.delete();
-		}
-	}
-	echo("Infinite Deathrace: BrickGrid::init() resolved BrickSize =" SPC $IDR::Grid::BrickSize SPC "(measured via getWorldBox())");
+	// Datablock sizes are not world units: one brickSizeX stud is 0.5 units
+	// wide and one brickSizeZ plate is 0.2 units tall (the base game uses the
+	// same factors). A ground brick's center sits half its height above z=0.
+	%squareId = nameToID($IDR::Brick::SquareDatablock);
+	$IDR::Grid::BrickSize = %squareId.brickSizeX * 0.5;
+	$IDR::Grid::BaseZ = %squareId.brickSizeZ * 0.2 / 2.0;
+	echo("Infinite Deathrace: BrickGrid::init() BrickSize =" SPC $IDR::Grid::BrickSize SPC "BaseZ =" SPC $IDR::Grid::BaseZ);
 	$IDR::ClassifyLagArclen = $IDR::ChunkLengthMax + $IDR::Grid::BrickSize;
 	$IDR::MergeHoldPastMerge = $IDR::ClassifyLagArclen;
 
@@ -204,11 +168,9 @@ function BrickGrid::placeAndTagSample(%branchId, %edgeId, %arclen, %x, %y, %head
 	// March across the road's width in half-brick steps so the footprint's
 	// cross-section reliably covers every cell it touches. Hard-capped
 	// regardless of BrickSize -- a bad (zero/tiny) BrickSize would otherwise
-	// turn this into an unbounded, silent infinite loop (see config.cs's
-	// $IDR::Grid::BrickSizeFallback comment for the real incident this
-	// guards against).
-	%steps = IDRMath::max(1, mCeil(%width / ($IDR::Grid::BrickSize / 2.0)));
-	%steps = IDRMath::min(%steps, 256);
+	// turn this into an unbounded, silent infinite loop.
+	%steps = getMax(1, mCeil(%width / ($IDR::Grid::BrickSize / 2.0)));
+	%steps = getMin(%steps, 256);
 
 	for (%i = 0; %i <= %steps; %i++)
 	{
@@ -223,7 +185,7 @@ function BrickGrid::placeAndTagSample(%branchId, %edgeId, %arclen, %x, %y, %head
 			// Already placed (or touched again by a later sample in the
 			// same pass, possibly already a spawned brick) -- keep it
 			// alive longer.
-			%cellObj.arclen = IDRMath::max(%cellObj.arclen, %arclen);
+			%cellObj.arclen = getMax(%cellObj.arclen, %arclen);
 		}
 		else
 		{
@@ -243,7 +205,7 @@ function BrickGrid::placeAndTagSample(%branchId, %edgeId, %arclen, %x, %y, %head
 		}
 
 		if (%advancesFrontier)
-			$IDR::Grid::MaxPlacedArclen = IDRMath::max($IDR::Grid::MaxPlacedArclen, %arclen);
+			$IDR::Grid::MaxPlacedArclen = getMax($IDR::Grid::MaxPlacedArclen, %arclen);
 
 		BrickGrid::tagObstacleCell(%cellObj, %obstacleHandle, %edgeId);
 	}
@@ -345,7 +307,7 @@ function BrickGrid::openMergeHold()
 		%branchFront = %branch.placedFront;
 
 	$IDR::Grid::MergeHoldBranch = %branchId;
-	$IDR::Grid::MergeHoldStart = IDRMath::min(%mainFront, %branchFront);
+	$IDR::Grid::MergeHoldStart = getMin(%mainFront, %branchFront);
 	$IDR::Grid::MergeHoldRetireFront = "";
 }
 
@@ -374,7 +336,7 @@ function BrickGrid::mergeHoldFrom()
 		$IDR::Grid::MergeHoldBranch = "";
 		return "";
 	}
-	return IDRMath::max($IDR::Grid::MergeHoldStart, $IDR::Grid::MergeHoldRetireFront - $IDR::ClassifyLagArclen);
+	return getMax($IDR::Grid::MergeHoldStart, $IDR::Grid::MergeHoldRetireFront - $IDR::ClassifyLagArclen);
 }
 
 function BrickGrid::classify(%gx, %gy)

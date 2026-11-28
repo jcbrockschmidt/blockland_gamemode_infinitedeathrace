@@ -7,10 +7,11 @@
 // obstacles/*.py) so the two stay easy to diff against each other. Nothing
 // outside this file should hardcode a generator constant.
 //
-// $IDR::Grid::BrickSize and $IDR::ClassifyLagArclen are placeholders here --
-// they depend on the real, engine-resolved footprint of the installed
-// Brick_ModTer_BasicPack brick and are finalized once, at startup, by
-// BrickGrid::init() (see scripts/road_generation/bricks/brick_grid.cs).
+// $IDR::ClassifyLagArclen and $IDR::MergeHoldPastMerge are placeholders here
+// -- they depend on the size of the installed Brick_ModTer_BasicPack brick.
+// BrickGrid::init() (see scripts/road_generation/bricks/brick_grid.cs) sets
+// them once, at startup, together with $IDR::Grid::BrickSize and
+// $IDR::Grid::BaseZ, which it reads from that brick's datablock.
 //-----------------------------------------------------------------------------
 
 //=============================================================================
@@ -43,7 +44,7 @@ $IDR::MaxChunkTurn = 0.55;         // max heading change (rad) per chunk, before
 // proportional to how far it's currently drifted. Keeps the track from
 // accumulating the kind of large heading swings that force an unsafe sharp
 // turn when a fork later has to rejoin main.
-$IDR::NorthHeading = -($pi / 2.0);
+$IDR::NorthHeading = -$piOver2;
 $IDR::NorthBiasStrength = 0.35;
 
 //=============================================================================
@@ -84,10 +85,8 @@ $IDR::RejoinApproachChunks = 3;           // nominal chunks both paths spend cur
 // MaxChunkTurn, with a floor so it can never land near zero (which would
 // send the branch off parallel to, and briefly overlapping, the road it just
 // split from).
-$IDR::ForkAbruptTurnMin = 0.785398;       // radians(45)
+$IDR::ForkAbruptTurnMin = mDegToRad(45);
 $IDR::ForkAbruptTurnMax = 1.3;
-
-$IDR::CatmullRomAlpha = 0.5;              // centripetal parameterization exponent
 
 //=============================================================================
 // Obstacle types -- ordered registry + per-type data
@@ -132,11 +131,11 @@ $IDR::NoRow = -2147483647;                 // "no gap row found" sentinel (a rea
 //=============================================================================
 // Brick grid
 //=============================================================================
-// NOT hardcoded: resolved at startup from brick8Cube1Data.brickSizeX (see
-// BrickGrid::init()) so the grid matches the real installed brick's
-// footprint exactly. ClassifyLagArclen depends on it, so it's also finalized
-// there rather than computed here.
-$IDR::Grid::BrickSize = 0;
+// $IDR::Grid::BrickSize (cell width) and $IDR::Grid::BaseZ (world Z all
+// ground bricks sit at -- the track is flat for now, see rough-plan.txt
+// Stage 1) are not set here: BrickGrid::init() computes both from the square
+// brick's datablock, so they match the installed brick pack.
+// ClassifyLagArclen depends on BrickSize, so it's also finalized there.
 $IDR::ClassifyLagArclen = 0;
 // After a merging fork retires, how much further main's placed road must
 // advance before the last shape decisions held for that merge are released
@@ -148,16 +147,6 @@ $IDR::MergeHoldPastMerge = 0;
 $IDR::ControlNodePlacementLookback = 4;    // control nodes a live chain's brick placement stays behind the frontier
 $IDR::Grid::ClientID = 888888;             // non-player server-ownership client id for spawned bricks (retail convention)
 $IDR::Grid::PlainRoadColorID = 6;          // Standard gray -- untagged road/corner/ramp cells
-// World Z all ground bricks sit at (track is flat for now -- see
-// rough-plan.txt Stage 1). Empirically confirmed 2026-09-16 via an isolated
-// test (scripts/debug/ztest.cs, since deleted) that planted
-// brick8Cube1Data at 10 candidate heights on this same Ground_Plate setup:
-// z<=1 failed "stuck" (3, overlapping the ground), z>=4 failed "float" (2,
-// no support beneath), and z=2 was the ONLY value that planted successfully
-// -- a narrow resting band, not a matter of "any generous clearance works."
-// If the installed ground/brick pack ever changes, re-run that kind of
-// sweep rather than assuming this value still holds.
-$IDR::Grid::BaseZ = 2.0;
 
 $IDR::Brick::SquareDatablock = "brick8Cube1Data";
 $IDR::Brick::WedgeDatablock = "brick8Wedge1Data";

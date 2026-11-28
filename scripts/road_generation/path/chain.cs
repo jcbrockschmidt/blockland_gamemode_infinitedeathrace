@@ -36,8 +36,8 @@
 // exactly the access pattern needed everywhere they're used -- no code here
 // ever needs to insert or remove from the middle.
 //
-// Also: chain.cs no longer takes allocControlId/allocSampleId as injected
-// callback names, and no longer fires $IDR::Hook::OnNewEdge/OnNewSample via
+// Also: chain.cs no longer takes id allocators as injected callback names,
+// and no longer fires $IDR::Hook::OnNewEdge/OnNewSample via
 // call() with a dynamically-named function string -- live testing also
 // proved call()'s return-value propagation is unreliable for a
 // "Namespace::Function" string (new control nodes were silently getting an
@@ -218,11 +218,11 @@ function IDRChain::clampHeading(%this, %prospectiveHeading, %currentArclen)
 		for (%i = %this.histHead + 1; %i < %this.histTail; %i++)
 		{
 			%h = %this.histHeading[%i];
-			%windowMin = IDRMath::min(%windowMin, %h);
-			%windowMax = IDRMath::max(%windowMax, %h);
+			%windowMin = getMin(%windowMin, %h);
+			%windowMax = getMax(%windowMax, %h);
 		}
-		%prospectiveHeading = IDRMath::min(%prospectiveHeading, %windowMin + $IDR::TurnLimitRadians);
-		%prospectiveHeading = IDRMath::max(%prospectiveHeading, %windowMax - $IDR::TurnLimitRadians);
+		%prospectiveHeading = getMin(%prospectiveHeading, %windowMin + $IDR::TurnLimitRadians);
+		%prospectiveHeading = getMax(%prospectiveHeading, %windowMax - $IDR::TurnLimitRadians);
 	}
 
 	%this.pushHeadingSample(%prospectiveHeading, %currentArclen);
@@ -306,7 +306,7 @@ function IDRChain::extendToTarget(%this)
 
 	%dx = %this.targetX - %prev.x;
 	%dy = %this.targetY - %prev.y;
-	%seekHeading = IDRMath::atan2(%dy, %dx);
+	%seekHeading = mAtan(%dy, %dx);
 	%remaining = %this.chunksUntilTarget;
 
 	if (%remaining <= 1)
@@ -317,13 +317,13 @@ function IDRChain::extendToTarget(%this)
 
 		// self.heading accumulates *unwrapped* everywhere in this chain
 		// (never re-clamped to (-pi,pi]) so the heading-window min/max
-		// means anything; seekHeading comes from atan2 and IS wrapped, so
+		// means anything; seekHeading comes from mAtan and IS wrapped, so
 		// it must be reconciled via the shortest signed delta, not
 		// assigned directly (that was a real, not just visual, bug at
 		// merge points that straddled the +-pi boundary).
 		%newHeading = %this.heading + IDRMath::wrapAngle(%seekHeading - %this.heading);
 		%this.recordHeading(%newHeading, %this.arclenOwn);
-		%dist = IDRMath::hypot(%dx, %dy);
+		%dist = vectorLen(%dx SPC %dy);
 		%this.arclenOwn += %dist;
 
 		// Each chain gets its OWN ControlNode for the shared merge
@@ -344,7 +344,7 @@ function IDRChain::extendToTarget(%this)
 	%desiredDelta = IDRMath::wrapAngle(%seekHeading - %this.heading) / %remaining;
 	%desiredDelta = mClampF(%desiredDelta, -$IDR::MaxChunkTurn, $IDR::MaxChunkTurn);
 	%newHeading = %this.clampHeading(%this.heading + %desiredDelta, %this.arclenOwn);
-	%chunkLength = IDRMath::hypot(%dx, %dy) / %remaining;
+	%chunkLength = vectorLen(%dx SPC %dy) / %remaining;
 	%this.arclenOwn += %chunkLength;
 
 	%newX = %prev.x + mCos(%newHeading) * %chunkLength;
@@ -413,9 +413,9 @@ function IDRChain::finalizeSampling(%this)
 
 function IDRChain::sampleSegment(%this, %p0, %p1, %p2, %p3, %advancesFrontier)
 {
-	%chunkLength = IDRMath::hypot(%p2.x - %p1.x, %p2.y - %p1.y);
+	%chunkLength = vectorDist(%p1.x SPC %p1.y, %p2.x SPC %p2.y);
 	%n = mFloor((%chunkLength / $IDR::StepLength) + 0.5);
-	%n = IDRMath::max($IDR::MinSamplesPerChunk, %n);
+	%n = getMax($IDR::MinSamplesPerChunk, %n);
 
 	%knots = IDRMath::centripetalKnots(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y);
 	%t0 = getWord(%knots, 0);
@@ -432,15 +432,15 @@ function IDRChain::sampleSegment(%this, %p0, %p1, %p2, %p3, %advancesFrontier)
 		%x = getWord(%pt, 0);
 		%y = getWord(%pt, 1);
 
-		%ta = IDRMath::max(0.0, %t - %headingEps);
-		%tb = IDRMath::min(1.0, %t + %headingEps);
+		%ta = getMax(0.0, %t - %headingEps);
+		%tb = getMin(1.0, %t + %headingEps);
 		%pa = IDRMath::centripetalEval(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %ta);
 		%pb = IDRMath::centripetalEval(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %tb);
 		%xa = getWord(%pa, 0); %ya = getWord(%pa, 1);
 		%xb = getWord(%pb, 0); %yb = getWord(%pb, 1);
 
 		if (%xb != %xa || %yb != %ya)
-			%heading = IDRMath::atan2(%yb - %ya, %xb - %xa);
+			%heading = mAtan(%yb - %ya, %xb - %xa);
 		else
 			%heading = %this.heading;
 

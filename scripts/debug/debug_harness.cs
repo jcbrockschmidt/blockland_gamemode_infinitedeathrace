@@ -94,7 +94,7 @@ function serverCmdDTele(%client)
 	if (%midIndex + 1 < $IDR::Road::Main.placedCount())
 	{
 		%nextNode = $IDR::Road::Main.placedAt(%midIndex + 1);
-		%heading = IDRMath::atan2(%nextNode.y - %node.y, %nextNode.x - %node.x);
+		%heading = mAtan(%nextNode.y - %node.y, %nextNode.x - %node.x);
 	}
 
 	echo("Infinite Deathrace: /dtele intended target" SPC %node.x SPC %node.y SPC %z SPC "heading=" @ %heading);
