@@ -148,6 +148,12 @@ function serverCmdDSpawn(%client)
 		return;
 	}
 
+	if (!IDRVehicleSpawn::isMember(%client))
+	{
+		commandToClient(%client, 'centerPrint', "Infinite Deathrace: join the minigame to get a vehicle.", 3);
+		return;
+	}
+
 	if (isObject(%client.player) && %client.player.getState() !$= "Dead")
 		%vehicle = IDRVehicleSpawn::spawnClient(%client);
 	else

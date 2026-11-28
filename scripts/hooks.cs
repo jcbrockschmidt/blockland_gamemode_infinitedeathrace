@@ -76,7 +76,8 @@ package IDRHooks
 	// spawn ever triggers $DefaultMiniGame.reset() (guarded -- without the
 	// guard every respawn would wipe and regenerate the whole track); that
 	// reset then places everyone in a vehicle. Every later spawn puts the
-	// player in a vehicle on the track directly.
+	// player in a vehicle on the track directly. spawnClient ignores players
+	// outside the default minigame.
 	function GameConnection::spawnPlayer(%this)
 	{
 		Parent::spawnPlayer(%this);

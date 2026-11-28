@@ -18,6 +18,7 @@
 //
 // Hooks: hooks.cs calls spawnClient() after every GameConnection::spawnPlayer
 // (spawn and respawn), and clearAll()/placeAllMembers() around a reset.
+// Only members of the default minigame get a vehicle.
 //-----------------------------------------------------------------------------
 
 function IDRVehicleSpawn::init()
@@ -229,10 +230,24 @@ function IDRVehicleSpawn::releaseOldVehicle(%client)
 		%old.delete();
 }
 
+// True if %client is in the default minigame.
+function IDRVehicleSpawn::isMember(%client)
+{
+	return isObject($DefaultMiniGame) && %client.miniGame == $DefaultMiniGame;
+}
+
 // Puts %client's existing player body in a new vehicle on the track.
+// Only for members of the default minigame.
 // Returns the vehicle, or 0 if it could not.
 function IDRVehicleSpawn::spawnClient(%client)
 {
+	if (!IDRVehicleSpawn::isMember(%client))
+	{
+		// A player who left the minigame can still own an empty vehicle.
+		IDRVehicleSpawn::releaseOldVehicle(%client);
+		return 0;
+	}
+
 	%player = %client.player;
 	if (!isObject(%player))
 	{
@@ -288,8 +303,7 @@ function IDRVehicleSpawn::spawnClient(%client)
 	%vehicle.setVelocity("0 0 0");
 	%vehicle.idrOwner = %client;
 	%vehicle.lastDamageClient = %client;
-	if (isObject(%client.miniGame))
-		%vehicle.miniGame = %client.miniGame;
+	%vehicle.miniGame = %client.miniGame;
 	%client.idrVehicle = %vehicle;
 
 	// Move the body to the vehicle first, then seat it as the driver
