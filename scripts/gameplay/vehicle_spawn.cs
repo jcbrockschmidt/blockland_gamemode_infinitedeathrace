@@ -236,6 +236,78 @@ function IDRVehicleSpawn::randomColor()
 	return %opaque[getRandom(0, %count - 1)];
 }
 
+// Returns the public owner brick for a vehicle that no player owns (a bot
+// jeep). Set it as the .spawnBrick of the vehicle. Makes the brick when it does
+// not exist (also after /clearallbricks or a server restart deleted it).
+//
+// Why: the base game finds the owner of a vehicle through
+// %vehicle.spawnBrick.getGroup(). When the vehicle explodes and has no
+// lastDamageClient, the code reads %obj.spawnBrick.getGroup().client
+// (WheeledVehicleData::Damage, Vehicle::finalExplosion). Without a spawnBrick,
+// each explosion printed "Unable to find object: '' attempting to call function
+// 'getGroup'". This brick is in BrickGroup_888888 (bl_id 888888), the same
+// public owner as the road bricks. The base game treats a vehicle with that
+// owner as public.
+//
+// The brick is a plain brick, not a "VehicleSpawn" brick. Thus, when the
+// vehicle dies, fxDTSBrick::spawnVehicle (which the base game calls on the
+// spawnBrick) does nothing. The vehicle has its own .miniGame, and
+// getMiniGameFromObject reads that first. Thus, the brick does not change the
+// minigame of the vehicle.
+//
+// The brick is not planted. It does not render, collide or take raycasts.
+// Measured 2026-11-28: no client gets a ghost of it, a jeep with it explodes
+// with no console warning, and the road pruning (which uses only
+// $IDR::Grid::BrickSet) never deletes it.
+function IDRVehicleSpawn::publicOwnerBrick()
+{
+	if (isObject($IDR::Spawn::PublicOwner))
+		return $IDR::Spawn::PublicOwner;
+
+	%brick = new fxDTSBrick()
+	{
+		client = $IDR::Grid::ClientID;
+		dataBlock = $IDR::Spawn::PublicOwnerDatablock;
+		colorID = 0;
+		scale = "1 1 1";
+		stackBL_ID = $IDR::Grid::ClientID;
+	};
+	if (!isObject(%brick))
+	{
+		error("Infinite Deathrace: IDRVehicleSpawn::publicOwnerBrick() -- could not make the brick (datablock" SPC $IDR::Spawn::PublicOwnerDatablock @ ")");
+		return 0;
+	}
+	BrickGroup_888888.add(%brick);
+	%brick.setTransform($IDR::Spawn::PublicOwnerPosition SPC "1 0 0 0");
+	%brick.setRendering(0);
+	%brick.setColliding(0);
+	%brick.setRaycasting(0);
+	$IDR::Spawn::PublicOwner = %brick;
+	echo("Infinite Deathrace: made the public vehicle owner brick" SPC %brick SPC "in" SPC %brick.getGroup().getName());
+	return %brick;
+}
+
+// Shows the spawn effect at %vehicle: the same projectile, at the same point, as
+// when a vehicle spawn brick of the base game makes a vehicle
+// (fxDTSBrick::spawnVehicle). The effect is a puff of particles around the
+// vehicle, with a sound. Player and bot spawns both use it.
+function IDRVehicleSpawn::spawnEffect(%vehicle)
+{
+	%data = $IDR::Spawn::EffectProjectile;
+	if (!isObject(%vehicle) || !isObject(%data))
+		return;
+	%p = new Projectile()
+	{
+		dataBlock = %data;
+		initialVelocity = "0 0 0";
+		initialPosition = %vehicle.getWorldBoxCenter();
+		sourceObject = %vehicle;
+		sourceSlot = 0;
+	};
+	if (isObject(%p))
+		MissionCleanup.add(%p);
+}
+
 // Deletes the previous spawned vehicle of %client, if no other player is in it.
 function IDRVehicleSpawn::releaseOldVehicle(%client)
 {
@@ -336,6 +408,7 @@ function IDRVehicleSpawn::spawnClient(%client)
 	%player.setTransform(%pos SPC %rot);
 	%player.setVelocity("0 0 0");
 	%vehicle.mountObject(%player, 0);
+	IDRVehicleSpawn::spawnEffect(%vehicle);
 
 	echo("Infinite Deathrace: spawned" SPC %client.getPlayerName() SPC "in" SPC %dataBlock SPC %vehicle SPC "at" SPC %pos SPC "rot" SPC %rot SPC "-- mounted=" @ (%player.getObjectMount() == %vehicle) SPC "color=" @ %vehicle.color SPC "vehicles=" @ $IDR::Vehicles.getCount());
 	return %vehicle;

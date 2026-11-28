@@ -171,6 +171,26 @@ function IDRChain::placedAt(%this, %relIndex)
 	return %this.placedArr[%this.placedHead + %relIndex];
 }
 
+// Absolute indices. A placed node keeps the same absolute index until prune()
+// removes it, also when older nodes are removed. The valid range is
+// placedFirstIndex() <= index < placedEndIndex(). The bots
+// (scripts/gameplay/bots.cs) use these to keep a stable reference to a road
+// segment.
+function IDRChain::placedFirstIndex(%this)
+{
+	return %this.placedHead;
+}
+
+function IDRChain::placedEndIndex(%this)
+{
+	return %this.placedTail;
+}
+
+function IDRChain::placedAtIndex(%this, %index)
+{
+	return %this.placedArr[%index];
+}
+
 function IDRChain::pushPlaced(%this, %node)
 {
 	%this.placedArr[%this.placedTail] = %node;

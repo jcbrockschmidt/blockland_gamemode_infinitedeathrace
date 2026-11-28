@@ -42,8 +42,8 @@ $IDR::ResetPending = false;
 // resolve a "Namespace::Function" name string, as the parser does for source
 // code. This wrapper avoids the question.
 //
-// A reset also deletes every spawned vehicle, because the vehicles belong to
-// the minigame round. After the new road exists, the reset puts every minigame
+// A reset also deletes every spawned vehicle and every bot, because they belong
+// to the minigame round. After the new road exists, the reset puts every minigame
 // member on that road in a new vehicle. While this call is still in the queue,
 // $IDR::ResetPending prevents GameConnection::spawnPlayer (below) from making
 // vehicles on the old road.
@@ -51,6 +51,7 @@ function IDRScheduledReset()
 {
 	echo("Infinite Deathrace: IDRScheduledReset firing, calling IDRPipeline::resetAndRegenerate()...");
 	IDRVehicleSpawn::clearAll();
+	IDRBots::clearAll();
 	IDRPipeline::resetAndRegenerate();
 	echo("Infinite Deathrace: IDRPipeline::resetAndRegenerate() returned. Main chain object:" SPC $IDR::Road::Main SPC "placedNodes:" SPC (isObject($IDR::Road::Main) ? $IDR::Road::Main.placedCount() : "N/A"));
 	$IDR::ResetPending = false;

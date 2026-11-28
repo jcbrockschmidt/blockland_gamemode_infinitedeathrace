@@ -132,3 +132,21 @@ function serverCmdDClearTest(%client)
 	echo("Infinite Deathrace: /dcleartest called by" SPC %client.name SPC "-- found=" @ %found SPC "deleted=" @ %deleted);
 	commandToClient(%client, 'centerPrint', "Infinite Deathrace: cleared" SPC %deleted SPC "stray test brick(s).", 3);
 }
+
+// TEMPORARY debug tool: writes one line for each bot (see
+// scripts/gameplay/bots.cs) to console.log: position, speed, segment, target
+// and wait state.
+function serverCmdDBots(%client)
+{
+	%count = isObject($IDR::BotSet) ? $IDR::BotSet.getCount() : 0;
+	echo("Infinite Deathrace: /dbots called by" SPC %client.name SPC "-- alive=" @ %count SPC "target=" @ $IDR::Bot::Count SPC "spawned=" @ $IDR::Bot::SpawnCount SPC "removed=" @ $IDR::Bot::RemoveCount SPC "leaderArclen=" @ IDRPipeline::leaderArclen());
+	for (%i = 0; %i < %count; %i++)
+	{
+		%bot = $IDR::BotSet.getObject(%i);
+		%vehicle = %bot.idrVehicle;
+		%speed = isObject(%vehicle) ? vectorLen(%vehicle.getVelocity()) : 0;
+		%arclen = $IDR::Road::Main.placedAtIndex(%bot.idrSeg).arclen;
+		echo("  bot" SPC %bot SPC "pos=" @ %bot.getPosition() SPC "speed=" @ %speed SPC "seg=" @ %bot.idrSeg SPC "segEndArclen=" @ %arclen SPC "target=" @ %bot.idrTargetX SPC %bot.idrTargetY SPC "waiting=" @ %bot.idrWaiting SPC "vehicle=" @ %vehicle);
+	}
+	commandToClient(%client, 'centerPrint', "Infinite Deathrace:" SPC %count SPC "bot(s) -- see console.", 3);
+}

@@ -362,6 +362,66 @@ $IDR::Spawn::SearchNodes = 6;
 // gives ~1 degree of noise at |coordinates| in the hundreds. A value of 0.01
 // (~0.5 units) keeps the noise near 0.1 degree, with no visible curve bias.
 $IDR::Spawn::TangentStep = 0.01;
+// The public owner of vehicles that no player owns (bot jeeps): one hidden brick
+// in BrickGroup_888888, the same public owner as the road bricks (see
+// IDRVehicleSpawn::publicOwnerBrick). It is not planted, and it does not render,
+// collide or take raycasts. Thus, its datablock and position have no effect on
+// the game.
+// The projectile of the spawn effect around a new player or bot vehicle
+// (IDRVehicleSpawn::spawnEffect). spawnProjectile is the effect of a vehicle
+// spawn brick in the base game. "" turns the effect off.
+$IDR::Spawn::EffectProjectile = "spawnProjectile";
+$IDR::Spawn::PublicOwnerDatablock = "brick1x1fData";   // "1x1F" plate
+$IDR::Spawn::PublicOwnerPosition = "0 0 -50";
+
+//=============================================================================
+// Bots (scripts/gameplay/bots.cs): AI drivers in jeeps
+//=============================================================================
+// Bots are not players. They are not minigame members, and the checkpoints do
+// not track them. Thus, a bot never advances the track.
+//
+// The number of bots that are alive at the same time. When a bot dies, a new
+// bot spawns (after the stagger time). A bot that falls behind is not removed:
+// it can catch up, or it dies when the road under it is deleted (TrailBehind).
+$IDR::Bot::Count = 10;
+// The spawn position of a new bot: this distance (along the road) AHEAD of the
+// leader. The leader is the start of the furthest-reached section, so the
+// furthest player can be up to one section (30-70 units) past it.
+$IDR::Bot::SpawnAhead = 200.0;
+// A random value from -SpawnSpread to +SpawnSpread is added to SpawnAhead for
+// each spawn. Without it, all bots spawn at the same node while the leader
+// does not move.
+$IDR::Bot::SpawnSpread = 60.0;
+// A bot more than this distance (along the road) AHEAD of the leader is deleted,
+// and a new bot spawns at SpawnAhead again. This occurs when no player moves
+// forward (for example, the leader died). It must be more than
+// SpawnAhead + SpawnSpread, else a new bot can be deleted immediately
+// (IDRBots::init writes an error if it is not).
+$IDR::Bot::DespawnAhead = 500.0;
+// The minimum time between two bot spawns, in milliseconds. Thus, bots do not
+// all spawn at the same time.
+$IDR::Bot::SpawnStaggerMS = 3000;
+
+// Throttle of a bot, 0.0 to 1.0 (AIPlayer::setMoveSpeed). Measured 2026-11-28
+// on the road from a standstill: 1.0 = 30 units/s (the same as a player at full
+// throttle), 0.8 = 24 units/s. The jeep slows down only slowly when this value
+// goes down while it moves.
+$IDR::Bot::MoveSpeed = 0.5;
+// Navigation: each bot drives to a random point in the next road segment (the
+// road between two control nodes). When the bot is this near to the point, or
+// has passed it, it selects a random point in the segment after that one.
+$IDR::Bot::ReachDistance = 12.0;
+// The random point is at most this fraction of (half road width - EdgeMargin)
+// from the centerline.
+$IDR::Bot::LateralFraction = 0.8;
+$IDR::Bot::EdgeMargin = 4.0;
+// AIPlayer move tolerance. Keep it less than ReachDistance, so that a bot
+// selects its next point before the engine stops it at the current point.
+$IDR::Bot::MoveTolerance = 3.0;
+// A new bot does not spawn within this distance of another vehicle or player.
+$IDR::Bot::SpawnClearance = 10.0;
+$IDR::Bot::ThinkMS = 200;                       // time between bot updates
+$IDR::Bot::PlayerDatablock = "PlayerNoJet";     // body of a bot ("No-Jet Player")
 
 //=============================================================================
 // Checkpoints (scripts/progress/): generation depends on player progress

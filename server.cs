@@ -14,6 +14,7 @@
 //                                         1-4 and the checkpoints
 //   scripts/gameplay/vehicle_spawn.cs     puts players on the track in a jeep
 //   scripts/gameplay/hazards.cs           immediate lava death, vehicle suicide
+//   scripts/gameplay/bots.cs              AI drivers in jeeps (not players)
 //   scripts/debug/debug_harness.cs        TEMPORARY test commands
 //   scripts/debug/checkpoint_debug.cs     TEMPORARY checkpoint outlines/tools
 //   scripts/hooks.cs                      starts the pipeline on the first
@@ -63,7 +64,9 @@ exec("./scripts/road_generation/generation_loop.cs");
 
 exec("./scripts/gameplay/vehicle_spawn.cs");
 exec("./scripts/gameplay/hazards.cs");
+exec("./scripts/gameplay/bots.cs");
 IDRVehicleSpawn::init();
+IDRBots::init();
 
 exec("./scripts/debug/debug_harness.cs");
 exec("./scripts/debug/checkpoint_debug.cs");
