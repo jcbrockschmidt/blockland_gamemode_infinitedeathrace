@@ -32,7 +32,7 @@ function IDRVehicleSpawn::isTrackReady()
 {
 	if (!isObject($IDR::Road::Main) || $IDR::Road::Main.placedCount() == 0)
 		return false;
-	return isObject($IDR::Grid::BrickGroup) && $IDR::Grid::BrickGroup.getCount() > 0;
+	return isObject($IDR::Grid::BrickSet) && $IDR::Grid::BrickSet.getCount() > 0;
 }
 
 // World Z of the road surface under (x, y), or "" if no brick is there.

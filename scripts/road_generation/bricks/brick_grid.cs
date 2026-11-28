@@ -455,7 +455,7 @@ function BrickGrid::removeCell(%gx, %gy)
 		return;
 
 	if (%cellObj.isSpawned)
-		$IDR::Grid::BrickGroup.remove(%cellObj);
+		$IDR::Grid::BrickSet.remove(%cellObj);
 	else
 		$IDR::Grid::Pending.remove(%cellObj);
 

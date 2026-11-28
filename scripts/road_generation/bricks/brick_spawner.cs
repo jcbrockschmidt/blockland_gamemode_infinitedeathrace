@@ -3,11 +3,17 @@
 // Real Blockland brick spawn/delete, replacing what prototype/brick_placer.py
 // stands in for (a colored-polygon renderer) with actual placed bricks.
 //
-// Uses the retail client=888888-style server-ownership convention (see
+// Spawned bricks are public bricks: no player owns them. Each one goes into
+// the base game's BrickGroup_888888 (a child of mainBrickGroup, created at
+// mission load) before .plant() (checking its documented error codes), then
+// gets .setTrusted(1). The retail client=888888-style fields (see
 // Blockland Archive/Add-ons/Retail/GameMode_EndlessMining and
-// Gamemode_Crumbling_Arena): spawned bricks get a dedicated non-player
-// client id, are added to one dedicated SimGroup, call .plant() (checking
-// its documented error codes) and .setTrusted(1).
+// Gamemode_Crumbling_Arena) are also set.
+//
+// $IDR::Grid::BrickSet tracks the road's own bricks. It must be a SimSet: a
+// brick can be in only one SimGroup, and that is the ownership group. An
+// admin's /clearallbricks therefore deletes the road too -- the engine drops
+// deleted bricks from the set automatically.
 //
 // Every spawned brick carries .gx/.gy/.shape/.branchId/.arclen/
 // .obstacleHandle/.classified/.isSpawned as dynamic fields -- this is what
@@ -19,7 +25,7 @@
 
 function IDRBrickSpawner::init()
 {
-	$IDR::Grid::BrickGroup = new SimGroup();
+	$IDR::Grid::BrickSet = new SimSet();
 	// TEMPORARY debug counters (Stage 2) -- cumulative for the whole server
 	// session, printed by IDRPipeline::tick()'s per-tick summary line.
 	$IDR::Debug::SpawnSuccessCount = 0;
@@ -80,6 +86,10 @@ function IDRBrickSpawner::spawnCell(%gx, %gy, %shape, %colorId, %branchId, %arcl
 		isPlanted = 1;
 		stackBL_ID = $IDR::Grid::ClientID;
 	};
+	// Ownership group first, then plant() -- the same order as the base
+	// game's save loader.
+	BrickGroup_888888.add(%brick);
+
 	// angleID alone does NOT rotate a brick -- confirmed live 2026-11-27:
 	// every wedge spawned with only angleID set came out with
 	// getAngleID()=0 and transform "... 1 0 0 0". The base game's own save
@@ -99,7 +109,7 @@ function IDRBrickSpawner::spawnCell(%gx, %gy, %shape, %colorId, %branchId, %arcl
 	}
 	%brick.setTrusted(1);
 	%brick.setPrint($printNameTable[$IDR::Brick::PrintName]);
-	$IDR::Grid::BrickGroup.add(%brick);
+	$IDR::Grid::BrickSet.add(%brick);
 	$IDR::Debug::SpawnSuccessCount++;
 
 	%brick.gx = %gx;
@@ -121,13 +131,13 @@ function IDRBrickSpawner::spawnCell(%gx, %gy, %shape, %colorId, %branchId, %arcl
 // one calling the other.
 function IDRBrickSpawner::pruneStaleBricks(%cutoff)
 {
-	for (%i = $IDR::Grid::BrickGroup.getCount() - 1; %i >= 0; %i--)
+	for (%i = $IDR::Grid::BrickSet.getCount() - 1; %i >= 0; %i--)
 	{
-		%brick = $IDR::Grid::BrickGroup.getObject(%i);
+		%brick = $IDR::Grid::BrickSet.getObject(%i);
 		if (%brick.arclen >= %cutoff)
 			continue;
 		BrickGrid::forgetCell(%brick.gx, %brick.gy);
-		$IDR::Grid::BrickGroup.remove(%brick);
+		$IDR::Grid::BrickSet.remove(%brick);
 		%brick.delete();
 	}
 }
@@ -135,6 +145,6 @@ function IDRBrickSpawner::pruneStaleBricks(%cutoff)
 // Only ever called on full gamemode reset/server shutdown, never mid-race.
 function IDRBrickSpawner::shutdown()
 {
-	if (isObject($IDR::Grid::BrickGroup))
-		$IDR::Grid::BrickGroup.deleteAll();
+	if (isObject($IDR::Grid::BrickSet))
+		$IDR::Grid::BrickSet.deleteAll();
 }

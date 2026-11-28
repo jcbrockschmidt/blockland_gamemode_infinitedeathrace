@@ -26,7 +26,7 @@ function IDRPipeline::init()
 	// hooks.cs), independent of /dstart.
 	IDRPipeline::tick(0.0);
 
-	echo("Infinite Deathrace: IDRPipeline::init() complete. brickCount=" @ $IDR::Grid::BrickGroup.getCount() SPC "spawnOK=" @ $IDR::Debug::SpawnSuccessCount SPC "spawnFail=" @ $IDR::Debug::SpawnFailureCount);
+	echo("Infinite Deathrace: IDRPipeline::init() complete. brickCount=" @ $IDR::Grid::BrickSet.getCount() SPC "spawnOK=" @ $IDR::Debug::SpawnSuccessCount SPC "spawnFail=" @ $IDR::Debug::SpawnFailureCount);
 }
 
 // Stops any running debug tick, deletes every spawned brick and all
@@ -42,8 +42,8 @@ function IDRPipeline::resetAndRegenerate()
 	$IDR::Debug::TickSchedule = 0;
 	$IDR::Debug::LeaderArclen = 0.0;
 
-	if (isObject($IDR::Grid::BrickGroup))
-		$IDR::Grid::BrickGroup.deleteAll();
+	if (isObject($IDR::Grid::BrickSet))
+		$IDR::Grid::BrickSet.deleteAll();
 	if (isObject($IDR::Grid::Pending))
 		$IDR::Grid::Pending.deleteAll();
 	if (isObject($IDR::Grid::Ready))
@@ -101,6 +101,6 @@ function IDRPipeline::tick(%leaderArclen)
 	// remove once Stage 2 is confirmed working end to end.
 	echo("Infinite Deathrace: tick leaderArclen=" @ %leaderArclen SPC "frontArclen=" @ IDRPathGenerator::frontArclen()
 		SPC "sampleQueue=" @ $IDR::Grid::SampleQueue.getCount() SPC "pending=" @ $IDR::Grid::Pending.getCount()
-		SPC "ready=" @ $IDR::Grid::Ready.getCount() SPC "bricks=" @ $IDR::Grid::BrickGroup.getCount()
+		SPC "ready=" @ $IDR::Grid::Ready.getCount() SPC "bricks=" @ $IDR::Grid::BrickSet.getCount()
 		SPC "spawnOK=" @ $IDR::Debug::SpawnSuccessCount SPC "spawnFail=" @ $IDR::Debug::SpawnFailureCount);
 }

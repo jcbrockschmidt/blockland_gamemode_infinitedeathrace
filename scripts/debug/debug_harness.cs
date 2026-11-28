@@ -27,7 +27,7 @@ $IDR::Debug::TickSchedule = 0;
 
 function serverCmdDStart(%client)
 {
-	echo("Infinite Deathrace: /dstart called by" SPC %client.name SPC "-- Main exists:" SPC isObject($IDR::Road::Main) SPC "bricks=" @ (isObject($IDR::Grid::BrickGroup) ? $IDR::Grid::BrickGroup.getCount() : "N/A"));
+	echo("Infinite Deathrace: /dstart called by" SPC %client.name SPC "-- Main exists:" SPC isObject($IDR::Road::Main) SPC "bricks=" @ (isObject($IDR::Grid::BrickSet) ? $IDR::Grid::BrickSet.getCount() : "N/A"));
 
 	if (!isObject($IDR::Road::Main))
 	{
@@ -44,7 +44,7 @@ function serverCmdDStart(%client)
 
 function serverCmdDStop(%client)
 {
-	echo("Infinite Deathrace: /dstop called by" SPC %client.name SPC "-- bricks=" @ (isObject($IDR::Grid::BrickGroup) ? $IDR::Grid::BrickGroup.getCount() : "N/A") SPC "leaderArclen=" @ $IDR::Debug::LeaderArclen);
+	echo("Infinite Deathrace: /dstop called by" SPC %client.name SPC "-- bricks=" @ (isObject($IDR::Grid::BrickSet) ? $IDR::Grid::BrickSet.getCount() : "N/A") SPC "leaderArclen=" @ $IDR::Debug::LeaderArclen);
 
 	cancel($IDR::Debug::TickSchedule);
 	$IDR::Debug::TickSchedule = 0;
@@ -127,7 +127,7 @@ function serverCmdDTele(%client)
 // itself is safe to call unconditionally any number of times.
 function serverCmdDReset(%client)
 {
-	echo("Infinite Deathrace: /dreset called by" SPC %client.name SPC "-- bricks before=" @ (isObject($IDR::Grid::BrickGroup) ? $IDR::Grid::BrickGroup.getCount() : "N/A"));
+	echo("Infinite Deathrace: /dreset called by" SPC %client.name SPC "-- bricks before=" @ (isObject($IDR::Grid::BrickSet) ? $IDR::Grid::BrickSet.getCount() : "N/A"));
 	// Same path as a minigame reset (hooks.cs): delete the vehicles,
 	// regenerate, then put every member back on the new road in a vehicle.
 	IDRScheduledReset();
@@ -163,11 +163,10 @@ function serverCmdDSpawn(%client)
 // TEMPORARY debug utility -- deletes any stray brick left over from earlier
 // isolated test scripts (ztest.cs, older geomtest.cs runs before it was
 // made self-cleaning) that isn't part of the tracked real track
-// ($IDR::Grid::BrickGroup). These test bricks use the same non-player
-// client id as the real track, so /clearallbricks doesn't touch them
-// either -- this does a spatial search over the known test-script area
-// instead of relying on any tracking group. Safe to run any time; never
-// touches the real track.
+// ($IDR::Grid::BrickSet). Stray test bricks can be outside mainBrickGroup,
+// where /clearallbricks doesn't reach them -- this does a spatial search
+// over the known test-script area instead of relying on any tracking
+// group. Safe to run any time; never touches the real track.
 function serverCmdDClearTest(%client)
 {
 	%center = "330 375 50";
@@ -179,7 +178,7 @@ function serverCmdDClearTest(%client)
 	while (isObject(%brick = containerSearchNext()))
 	{
 		%found++;
-		if (isObject($IDR::Grid::BrickGroup) && $IDR::Grid::BrickGroup.isMember(%brick))
+		if (isObject($IDR::Grid::BrickSet) && $IDR::Grid::BrickSet.isMember(%brick))
 			continue;  // real track brick -- never touch
 		%brick.delete();
 		%deleted++;
