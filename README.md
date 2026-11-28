@@ -1,6 +1,6 @@
 # Infinite Deathrace
 
-A Blockland gamemode where players race and fight on an infinitely generating track.
+A [Blockland](https://www.blockland.us/) gamemode where players race and fight on an infinitely generating track.
 
 ## Building
 
