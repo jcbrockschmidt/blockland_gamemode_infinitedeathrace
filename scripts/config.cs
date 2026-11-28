@@ -36,7 +36,7 @@ $IDR::MinSamplesPerChunk = 4;      // minimum number of samples for each chunk, 
 // After that, checkpoints add one generator iteration for each section that a
 // player reaches. Thus, the road ahead of the leader stays about this long.
 // The code measures this lead in sections, not in units.
-$IDR::GenerateAhead = 500;
+$IDR::GenerateAhead = 1000;
 $IDR::TrailBehind = 400;        // delete road that is this far behind the leader (the start of the furthest-reached section)
 
 //=============================================================================
