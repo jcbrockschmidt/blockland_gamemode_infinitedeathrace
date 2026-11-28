@@ -111,8 +111,8 @@ MUSIC Vartan_-_Death
 // Environment: flat and plain, because the track is fully procedural
 $EnvGuiServer::SimpleMode 0
 $EnvGuiServer::SkyFile Add-Ons/Sky_Blue2/Blue2.dml
-$EnvGuiServer::GroundFile Add-Ons/Ground_Plate/plate.ground
-$EnvGuiServer::GroundColor 0 76 0 255
+$EnvGuiServer::GroundFile Add-Ons/Ground_Bedroom/TTcementSand01.ground
+$EnvGuiServer::GroundColor 255 255 255 255
 
 // Deadly water: a thin layer over all of the ground. The road bricks are 4
 // units tall (z 0..4). Thus, a water height of 2 hides the ground but stays
