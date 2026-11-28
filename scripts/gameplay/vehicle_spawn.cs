@@ -294,13 +294,17 @@ function IDRVehicleSpawn::spawnClient(%client)
 
 	// As in GameConnection::createPlayer: make the object with no current quota
 	// object, then restore the quota object.
+	//
+	// Do NOT set a "client" field on the vehicle. WheeledVehicleData::onCollision
+	// in the base game returns immediately when %obj.client is the client of the
+	// player that touches the vehicle. Thus, with that field, the owner can never
+	// get in again after they get out. The owner is in .idrOwner instead.
 	%oldQuotaObject = getCurrentQuotaObject();
 	if (isObject(%oldQuotaObject))
 		clearCurrentQuotaObject();
 	%vehicle = new WheeledVehicle()
 	{
 		dataBlock = %dataBlock;
-		client = %client;
 		initialPosition = %pos;
 	};
 	if (isObject(%oldQuotaObject))
