@@ -29,8 +29,9 @@ function IDRObstacleGen::considerEdge(%chain, %node)
 	// Initialize each chain only on its first use. Thus, chain.cs does not
 	// depend on obstacles (it only reserves the field, and this file defines
 	// its meaning). The IDRChain constructor sets -1, which means "not yet
-	// initialized".
-	if (%chain.obstacleCooldown < 0.0)
+	// initialized". Compare with exactly -1. A fractional cooldown counts down
+	// to a value between -1 and 0, and that value is not the marker.
+	if (%chain.obstacleCooldown == -1)
 		%chain.obstacleCooldown = IDRMath::randRange(0.0, $IDR::Obstacle::CooldownEdges);
 
 	if (%chain.pendingObstacleHandle)

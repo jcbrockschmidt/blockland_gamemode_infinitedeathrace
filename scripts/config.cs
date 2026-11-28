@@ -101,16 +101,21 @@ $IDR::ForkAbruptTurnMax = 1.3;
 // in this order. The first type whose cumulative chance threshold is more than
 // the roll wins. The sum of the chances must be well below 1.
 //
-// The ColorID indices are approximate matches (from colorSet.txt) for the
-// placeholder RGB colors of the prototype. They only change the look. You can
-// change them freely.
+// Only the types in $IDR::Obstacle::Types can occur. Only Gap is in the list
+// now. Holes, Bumps, and Pillars have no behavior yet. Add their names to the
+// list to show them as colored road.
+//
+// ColorID is the paint color (an index in colorSet.txt) of the road bricks of
+// an obstacle. Gap uses the plain road color, because the gap and its ramp show
+// where it is. The other colors are approximate matches for the placeholder RGB
+// colors of the prototype.
 //=============================================================================
-$IDR::Obstacle::Types = "Gap" TAB "Holes" TAB "Bumps" TAB "Pillars";
+$IDR::Obstacle::Types = "Gap";
 
 $IDR::Obstacle::Chance["Gap"] = 0.10;
 $IDR::Obstacle::MinSections["Gap"] = 1;
 $IDR::Obstacle::MaxSections["Gap"] = 1;
-$IDR::Obstacle::ColorID["Gap"] = 0;        // Standard red        (prototype: 200,60,60)
+$IDR::Obstacle::ColorID["Gap"] = 20;       // Soft sand, the same as the plain road
 $IDR::Obstacle::ModifiesBricks["Gap"] = 1;
 
 $IDR::Obstacle::Chance["Holes"] = 0.04;
@@ -132,7 +137,12 @@ $IDR::Obstacle::ColorID["Pillars"] = 25;   // Soft purple         (prototype: 18
 $IDR::Obstacle::ModifiesBricks["Pillars"] = 0;
 
 $IDR::Obstacle::CooldownEdges = 5;         // minimum number of plain road edges between obstacle instances, for each chain
-$IDR::Obstacle::Gap::RunLength = 3;        // number of consecutive square cells, in a north-south line, necessary to cut a clean gap
+// Length of a gap along the road: the number of grid rows that the cut deletes.
+// One row is one brick (4 units). The minimum is 1. A cut needs a north-south
+// line of (Length + 2) square cells in the obstacle: the gap, one cell for the
+// ramp, and one cell to land on. A large value makes more gaps fail this test,
+// and then the road stays complete.
+$IDR::Obstacle::Gap::Length = 4;
 $IDR::NoRow = -2147483647;                 // value that means "no gap row found" (a real grid y never reaches it)
 
 //=============================================================================
@@ -155,7 +165,7 @@ $IDR::MergeHoldPastMerge = 0;
 
 $IDR::ControlNodePlacementLookback = 4;    // number of control nodes that brick placement of a live chain stays behind the frontier
 $IDR::Grid::ClientID = 888888;             // client id that is not a player, for server ownership of spawned bricks (retail convention)
-$IDR::Grid::PlainRoadColorID = 20;         // Soft sand (255,224,156): untagged road, corner, and ramp cells
+$IDR::Grid::PlainRoadColorID = 20;         // Soft sand (255,224,156): untagged road and corner cells
 
 // The print (texture) on every road brick, as "<aspectRatio>/<file name>" from
 // Print_ModTer_Default. The print is partly transparent. Thus, the brick color
@@ -164,7 +174,12 @@ $IDR::Brick::PrintName = "ModTer/sand03";
 
 $IDR::Brick::SquareDatablock = "brick8Cube1Data";
 $IDR::Brick::WedgeDatablock = "brick8Wedge1Data";
-$IDR::Brick::RampDatablock = "brick8Ramp1Data";
+
+// A ramp is a second brick ON TOP of a normal road brick. It climbs from the
+// road surface. Thus, a vehicle can jump from it.
+$IDR::Brick::RampDatablock = "brick8Ramp3Data";   // "8x Ramp 1/2h" (2 units tall)
+$IDR::Brick::RampPrintName = "ModTer/brickTOP";   // block texture
+$IDR::Brick::RampColorID = 8;                     // Standard brown (100,50,0)
 
 // angleID (0-3) sets the direction of the wedge or ramp model in 90 degree
 // steps. angleID alone does not rotate a brick. The spawner changes it into a

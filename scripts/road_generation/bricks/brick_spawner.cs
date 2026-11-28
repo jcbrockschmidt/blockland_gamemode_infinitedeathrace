@@ -11,6 +11,11 @@
 // Blockland Archive/Add-ons/Retail/GameMode_EndlessMining and
 // Gamemode_Crumbling_Arena).
 //
+// A ramp cell has two bricks: a square road brick, and a ramp brick on top of
+// it. The set and the grid cache hold only the road brick. The road brick owns
+// its ramp in the .rampBrick field. Thus, delete a road brick only with
+// IDRBrickSpawner::deleteRoadBrick.
+//
 // $IDR::Grid::BrickSet tracks the road bricks. It must be a SimSet: a brick can
 // be in only one SimGroup, and that is the ownership group. Thus,
 // /clearallbricks from an admin also deletes the road. The engine automatically
@@ -51,9 +56,9 @@ function IDRBrickSpawner::angleRotation(%angleID)
 	return "1 0 0 0";
 }
 
-// Spawns one real brick for a resolved grid cell (classified, with obstacle
-// changes applied). Returns the brick object, or 0 if the plant failed. In that
-// case, the caller must forget the cell fully (see resolveAndSpawn in
+// Spawns the real brick or bricks for a resolved grid cell (classified, with
+// obstacle changes applied). Returns the road brick, or 0 if its plant failed.
+// In that case, the caller must forget the cell fully (see resolveAndSpawn in
 // brick_grid.cs).
 function IDRBrickSpawner::spawnCell(%gx, %gy, %shape, %colorId, %branchId, %arclen, %obstacleHandle)
 {
@@ -61,15 +66,10 @@ function IDRBrickSpawner::spawnCell(%gx, %gy, %shape, %colorId, %branchId, %arcl
 	%worldY = (%gy + 0.5) * $IDR::Grid::BrickSize;
 	%position = %worldX SPC %worldY SPC $IDR::Grid::BaseZ;
 
-	if (%shape $= "square")
+	if (%shape $= "square" || %shape $= "ramp")
 	{
 		%dataBlock = $IDR::Brick::SquareDatablock;
 		%angleID = 0;
-	}
-	else if (%shape $= "ramp")
-	{
-		%dataBlock = $IDR::Brick::RampDatablock;
-		%angleID = $IDR::Brick::RampAngleID["S"];
 	}
 	else
 	{
@@ -79,6 +79,35 @@ function IDRBrickSpawner::spawnCell(%gx, %gy, %shape, %colorId, %branchId, %arcl
 		%angleID = $IDR::Brick::WedgeAngleID[%cut];
 	}
 
+	%brick = IDRBrickSpawner::plantBrick(%dataBlock, %position, %angleID, %colorId, $IDR::Brick::PrintName);
+	if (!%brick)
+		return 0;
+	$IDR::Grid::BrickSet.add(%brick);
+
+	if (%shape $= "ramp")
+	{
+		// If this plant fails, the road brick stays, without a ramp.
+		%rampPosition = %worldX SPC %worldY SPC $IDR::Grid::RampZ;
+		%brick.rampBrick = IDRBrickSpawner::plantBrick($IDR::Brick::RampDatablock, %rampPosition,
+			$IDR::Brick::RampAngleID["S"], $IDR::Brick::RampColorID, $IDR::Brick::RampPrintName);
+	}
+
+	%brick.gx = %gx;
+	%brick.gy = %gy;
+	%brick.shape = %shape;
+	%brick.branchId = %branchId;
+	%brick.arclen = %arclen;
+	%brick.obstacleHandle = %obstacleHandle;
+	%brick.classified = 1;
+	%brick.isSpawned = 1;
+
+	return %brick;
+}
+
+// Plants one public brick at %position (the center of the brick). Returns the
+// brick, or 0 if the plant failed.
+function IDRBrickSpawner::plantBrick(%dataBlock, %position, %angleID, %colorId, %printName)
+{
 	%brick = new fxDTSBrick()
 	{
 		client = $IDR::Grid::ClientID;
@@ -105,26 +134,24 @@ function IDRBrickSpawner::spawnCell(%gx, %gy, %shape, %colorId, %branchId, %arcl
 	if (%error)
 	{
 		// 1=overlap 2=float 3=stuck 4=unstable 5=buried 6=toofar 7=tooloud 8=limit
-		error("IDRBrickSpawner: plant() failed at" SPC %gx SPC %gy SPC "z=" @ $IDR::Grid::BaseZ SPC "(shape" SPC %shape SPC "datablock" SPC %dataBlock SPC ") error code" SPC %error);
+		error("IDRBrickSpawner: plant() failed at" SPC %position SPC "datablock" SPC %dataBlock SPC "error code" SPC %error);
 		$IDR::Debug::SpawnFailureCount++;
 		%brick.delete();
 		return 0;
 	}
 	%brick.setTrusted(1);
-	%brick.setPrint($printNameTable[$IDR::Brick::PrintName]);
-	$IDR::Grid::BrickSet.add(%brick);
+	%brick.setPrint($printNameTable[%printName]);
 	$IDR::Debug::SpawnSuccessCount++;
-
-	%brick.gx = %gx;
-	%brick.gy = %gy;
-	%brick.shape = %shape;
-	%brick.branchId = %branchId;
-	%brick.arclen = %arclen;
-	%brick.obstacleHandle = %obstacleHandle;
-	%brick.classified = 1;
-	%brick.isSpawned = 1;
-
 	return %brick;
+}
+
+// Deletes a road brick, and its ramp if it has one.
+function IDRBrickSpawner::deleteRoadBrick(%brick)
+{
+	if (isObject(%brick.rampBrick))
+		%brick.rampBrick.delete();
+	$IDR::Grid::BrickSet.remove(%brick);
+	%brick.delete();
 }
 
 // Deletes every spawned brick whose arclen is more than TrailBehind behind the
@@ -140,8 +167,7 @@ function IDRBrickSpawner::pruneStaleBricks(%cutoff)
 		if (%brick.arclen >= %cutoff)
 			continue;
 		BrickGrid::forgetCell(%brick.gx, %brick.gy);
-		$IDR::Grid::BrickSet.remove(%brick);
-		%brick.delete();
+		IDRBrickSpawner::deleteRoadBrick(%brick);
 	}
 }
 
@@ -149,6 +175,8 @@ function IDRBrickSpawner::pruneStaleBricks(%cutoff)
 // race.
 function IDRBrickSpawner::shutdown()
 {
-	if (isObject($IDR::Grid::BrickSet))
-		$IDR::Grid::BrickSet.deleteAll();
+	if (!isObject($IDR::Grid::BrickSet))
+		return;
+	for (%i = $IDR::Grid::BrickSet.getCount() - 1; %i >= 0; %i--)
+		IDRBrickSpawner::deleteRoadBrick($IDR::Grid::BrickSet.getObject(%i));
 }

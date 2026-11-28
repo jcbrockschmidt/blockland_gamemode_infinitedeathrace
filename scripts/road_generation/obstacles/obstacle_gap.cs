@@ -18,23 +18,30 @@
 // Cuts a real gap into the bricks of this obstacle, with a ramp on the south
 // (near) side:
 //
-//   1. Find a column (fixed grid x) with RunLength consecutive full (not wedge)
-//      bricks in a north-south line. Such a part is sufficiently straight for a
+//   1. Find a column (fixed grid x) with Length + 2 consecutive full (not
+//      wedge) bricks in a north-south line (Length is
+//      $IDR::Obstacle::Gap::Length). Such a part is sufficiently straight for a
 //      clean gap. If the obstacle has no such column, it is too curved or
 //      irregular. In that case, change nothing: no gap and no ramp.
-//   2. The middle brick of that run gives a grid y coordinate. Delete every
-//      brick on that row, to cut a gap across the full road width at that
-//      point. This is not limited to the bricks of this obstacle. From each of
-//      them, a flood fill goes east and west and deletes each brick that it
-//      finds (pending or spawned). Thus, no narrow piece of road stays over the
-//      gap.
+//   2. The bricks between the two ends of that run give Length grid rows.
+//      Delete every brick on those rows, to cut a gap across the full road
+//      width at that point. This is not limited to the bricks of this obstacle.
+//      From each of them, a flood fill goes east and west and deletes each
+//      brick that it finds (pending or spawned). Thus, no narrow piece of road
+//      stays over the gap.
 //   3. Change every full brick immediately south of (adjacent to) the deleted
-//      row into a ramp.
+//      rows into a ramp. The spawner puts the ramp brick on top of the road
+//      brick of that cell.
 function IDRObstacleModifyBricks_Gap(%obstacle, %cellSet)
 {
-	%middleGy = IDRGapObstacle_findGapRow(%cellSet);
-	if (%middleGy == $IDR::NoRow)
+	%length = getMax(1, $IDR::Obstacle::Gap::Length);
+	%firstGy = IDRGapObstacle_findFirstGapRow(%cellSet, %length + 2);
+	if (%firstGy == $IDR::NoRow)
+	{
+		echo("Infinite Deathrace: gap skipped, no straight run of" SPC (%length + 2) SPC "cells");
 		return;
+	}
+	%rampGy = %firstGy + %length;  // south neighbor of the deleted rows
 
 	%toDelete = new SimSet();  // temporary: {gx;gy;} markers that this call owns and deletes below
 	%frontier = new SimSet();  // temporary: stack of the same markers that are not yet expanded
@@ -42,7 +49,7 @@ function IDRObstacleModifyBricks_Gap(%obstacle, %cellSet)
 	for (%i = 0; %i < %cellSet.getCount(); %i++)
 	{
 		%c = %cellSet.getObject(%i);
-		if (%c.gy != %middleGy)
+		if (%c.gy < %firstGy || %c.gy >= %rampGy)
 			continue;
 		if (IDRGapObstacle_markerInSet(%toDelete, %c.gx, %c.gy))
 			continue;
@@ -65,7 +72,8 @@ function IDRObstacleModifyBricks_Gap(%obstacle, %cellSet)
 			%frontier.add(IDRGapObstacle_addMarker(%toDelete, %eastGx, %gy));
 	}
 
-	for (%i = 0; %i < %toDelete.getCount(); %i++)
+	%removed = %toDelete.getCount();
+	for (%i = 0; %i < %removed; %i++)
 	{
 		%m = %toDelete.getObject(%i);
 		BrickGrid::removeCell(%m.gx, %m.gy);
@@ -74,22 +82,26 @@ function IDRObstacleModifyBricks_Gap(%obstacle, %cellSet)
 	%toDelete.delete();
 	%frontier.delete();  // the loop above already emptied it: nothing remains to delete
 
-	%rampGy = %middleGy + 1;  // south neighbor of the deleted row
+	%ramps = 0;
 	for (%i = 0; %i < %cellSet.getCount(); %i++)
 	{
 		%c = %cellSet.getObject(%i);
 		if (%c.gy != %rampGy)
 			continue;
 		if (BrickGrid::shapeOf(%c.gx, %c.gy) $= "square")
+		{
 			BrickGrid::setRamp(%c.gx, %c.gy);
+			%ramps++;
+		}
 	}
+	echo("Infinite Deathrace: gap cut at rows" SPC %firstGy SPC "to" SPC (%rampGy - 1) SPC "removed=" @ %removed SPC "ramps=" @ %ramps);
 }
 
-// Finds the first run (lowest grid x, then lowest grid y) of RunLength
+// Finds the first run (lowest grid x, then lowest grid y) of %runLen
 // consecutive full bricks in %cellSet that are adjacent north to south.
-// Returns the grid y of its middle brick. Returns $IDR::NoRow if there is no
-// such run.
-function IDRGapObstacle_findGapRow(%cellSet)
+// Returns the grid y of its second brick, which is the first row of the gap.
+// Returns $IDR::NoRow if there is no such run.
+function IDRGapObstacle_findFirstGapRow(%cellSet, %runLen)
 {
 	%count = %cellSet.getCount();
 	if (%count == 0)
@@ -108,7 +120,6 @@ function IDRGapObstacle_findGapRow(%cellSet)
 		%maxGy = getMax(%maxGy, %c.gy);
 	}
 
-	%runLen = $IDR::Obstacle::Gap::RunLength;
 	for (%gx = %minGx; %gx <= %maxGx; %gx++)
 	{
 		for (%gy = %minGy; %gy <= %maxGy; %gy++)
@@ -124,7 +135,7 @@ function IDRGapObstacle_findGapRow(%cellSet)
 				}
 			}
 			if (%allSquare)
-				return %gy + mFloor(%runLen / 2);
+				return %gy + 1;
 		}
 	}
 	return $IDR::NoRow;

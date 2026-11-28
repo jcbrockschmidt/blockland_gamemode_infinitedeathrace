@@ -87,7 +87,7 @@ function IDRChain(%branchId)
 		// Only obstacle_generator.cs uses these fields. It initializes them on
 		// the first edge of this chain that it considers, so that this file
 		// does not depend on obstacles. -1 means "not yet initialized". A real
-		// cooldown is always >= 0.
+		// cooldown is always more than -1.
 		obstacleCooldown = -1.0;
 		pendingObstacleHandle = 0;
 		pendingEdgesPlaced = 0;

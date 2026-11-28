@@ -43,15 +43,15 @@ function IDRVehicleSpawn::isTrackReady()
 	return isObject($IDR::Grid::BrickSet) && $IDR::Grid::BrickSet.getCount() > 0;
 }
 
-// Returns the world Z of the road surface under (x, y), or "" if no brick is
-// there.
+// Returns the world Z of the road surface under (x, y). Returns "" if no brick
+// is there, or if a ramp is there (a player must not spawn on a ramp).
 function IDRVehicleSpawn::roadSurfaceZ(%x, %y)
 {
 	%top = $IDR::Grid::BaseZ * 2.0;  // BaseZ is the height of the brick center
 	%start = %x SPC %y SPC (%top + 5.0);
 	%end = %x SPC %y SPC -1.0;
 	%hit = containerRayCast(%start, %end, $TypeMasks::FxBrickObjectType);
-	if (!isObject(getWord(%hit, 0)))
+	if (!isObject(getWord(%hit, 0)) || getWord(%hit, 3) > %top + 0.1)
 		return "";
 	return getWord(%hit, 3);
 }

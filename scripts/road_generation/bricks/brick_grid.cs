@@ -65,6 +65,9 @@ function BrickGrid::init()
 	%squareId = nameToID($IDR::Brick::SquareDatablock);
 	$IDR::Grid::BrickSize = %squareId.brickSizeX * 0.5;
 	$IDR::Grid::BaseZ = %squareId.brickSizeZ * 0.2 / 2.0;
+	// A ramp brick sits on the road surface (2 * BaseZ).
+	%rampId = nameToID($IDR::Brick::RampDatablock);
+	$IDR::Grid::RampZ = $IDR::Grid::BaseZ * 2.0 + %rampId.brickSizeZ * 0.2 / 2.0;
 	echo("Infinite Deathrace: BrickGrid::init() BrickSize =" SPC $IDR::Grid::BrickSize SPC "BaseZ =" SPC $IDR::Grid::BaseZ);
 	$IDR::ClassifyLagArclen = $IDR::ChunkLengthMax + $IDR::Grid::BrickSize;
 	$IDR::MergeHoldPastMerge = $IDR::ClassifyLagArclen;
@@ -492,13 +495,16 @@ function BrickGrid::removeCell(%gx, %gy)
 	if (!isObject(%cellObj))
 		return;
 
-	if (%cellObj.isSpawned)
-		$IDR::Grid::BrickSet.remove(%cellObj);
-	else
-		$IDR::Grid::Pending.remove(%cellObj);
-
+	%isSpawned = %cellObj.isSpawned;
 	BrickGrid::forgetCell(%gx, %gy);  // remove each obstacle marker reference BEFORE the object is deleted
-	%cellObj.delete();
+
+	if (%isSpawned)
+		IDRBrickSpawner::deleteRoadBrick(%cellObj);
+	else
+	{
+		$IDR::Grid::Pending.remove(%cellObj);
+		%cellObj.delete();
+	}
 }
 
 // Changes a cell that is already placed and classified into a ramp.

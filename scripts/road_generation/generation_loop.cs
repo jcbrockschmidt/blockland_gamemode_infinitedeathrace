@@ -69,8 +69,7 @@ function IDRPipeline::resetAndRegenerate()
 	// work tokens, and a token whose checkpoint no longer exists does nothing.
 	IDRCheckpoints::clear();
 
-	if (isObject($IDR::Grid::BrickSet))
-		$IDR::Grid::BrickSet.deleteAll();
+	IDRBrickSpawner::shutdown();
 	if (isObject($IDR::Grid::Pending))
 		$IDR::Grid::Pending.deleteAll();
 	if (isObject($IDR::Grid::Ready))
