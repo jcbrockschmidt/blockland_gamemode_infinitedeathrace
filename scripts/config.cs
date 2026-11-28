@@ -30,8 +30,11 @@ $IDR::MinSamplesPerChunk = 4;      // floor on samples per chunk, even for very 
 //=============================================================================
 // Generation window (drives the "infinite" behaviour)
 //=============================================================================
-$IDR::GenerateAhead = 500;      // keep this much road generated in front of the leader
-$IDR::TrailBehind = 200;        // delete road once it falls this far behind the leader
+// GenerateAhead is the road generated at the start. After that, checkpoints
+// add one generator iteration per section reached, so the lead ahead of the
+// leader stays about this long (measured in sections, not units).
+$IDR::GenerateAhead = 500;
+$IDR::TrailBehind = 400;        // delete road once it falls this far behind the leader (start of the furthest-reached section)
 
 //=============================================================================
 // Chunk placement (control-node spacing)
@@ -191,11 +194,12 @@ $IDR::Brick::RampAngleID["S"] = 1;
 //=============================================================================
 // Player / vehicle spawning (scripts/gameplay/vehicle_spawn.cs)
 //=============================================================================
-// Where on the track a (re)spawned player appears, as a fraction of the main
-// chain's active placed-node window: 0.0 = the oldest end (about to be
-// deleted), 1.0 = the newest end. With TrailBehind 200 and GenerateAhead 500
-// the leader sits near 0.3.
-$IDR::Spawn::TrackFraction = 0.3;
+// Where on the track a (re)spawned player appears: this fraction of the way
+// from the leader (the start of the furthest-reached section) BACK to the
+// oldest end of the track. 0.0 = at the leader, 1.0 = at the oldest end
+// (about to be deleted). Always behind the leader, so a respawn never
+// reaches a live checkpoint and never advances the track.
+$IDR::Spawn::BehindLeaderFraction = 0.5;
 $IDR::Spawn::VehicleDatablock = "JeepVehicle";   // Vehicle_Jeep
 $IDR::Spawn::HeightAboveRoad = 1.0;             // world units above the road surface
 // Players spawned at the same node are spread across the road, cycling
@@ -214,7 +218,31 @@ $IDR::Spawn::SearchNodes = 6;
 $IDR::Spawn::TangentStep = 0.01;
 
 //=============================================================================
-// Debug / test harness (TEMPORARY -- Stage 2 only, see scripts/debug/)
+// Checkpoints (scripts/progress/) -- gate generation on player progress
 //=============================================================================
-$IDR::Debug::LeaderSpeed = 20.0;      // world units/sec the simulated leader advances under /dstart
-$IDR::Debug::TickIntervalMS = 100;
+// One invisible box per track section (per road chain), fitted to the
+// section's road. See scripts/progress/section_volume.cs for the padding.
+$IDR::Checkpoint::PollMS = 100;    // how often player positions are tested
+// Extra room around the road on every side. Must be at least one brick
+// cell DIAGONAL (4 * sqrt(2) = 5.66): a cell is filled when one sample point
+// falls anywhere in it, so its far corner can be that far from the point.
+// With this padding every brick is fully inside the box of the section whose
+// sample filled it. Measured 2026-11-27: 5.0 left 1 corner of 1511 bricks
+// outside by 0.13 units.
+$IDR::Checkpoint::Padding = 6.0;
+$IDR::Checkpoint::Height = 40.0;   // box top, above the road surface (covers jumps)
+$IDR::Checkpoint::Below = 5.0;     // box bottom, below world z = 0
+// Stall guard (IDRPipeline::topUp): after an advance, if fewer than MinLive
+// checkpoints can trigger, run extra iterations (at most MaxTopUp) until
+// enough are armed. Normally 0 extra; it matters near a fork merge, whose
+// bricks wait for more iterations.
+$IDR::Checkpoint::MinLive = 1;
+$IDR::Checkpoint::MaxTopUp = 20;
+
+//=============================================================================
+// Debug (TEMPORARY -- see scripts/debug/)
+//=============================================================================
+// Draw checkpoint outlines (scripts/debug/checkpoint_outlines.cs). Toggle in
+// game with /dcpoutlines. Gray = not armed yet, white = can trigger,
+// yellow = reached, or a checkpoint at or ahead of it was reached.
+$IDR::Debug::ShowCheckpoints = 1;

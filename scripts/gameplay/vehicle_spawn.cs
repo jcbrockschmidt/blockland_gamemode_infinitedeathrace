@@ -1,11 +1,14 @@
 //-----------------------------------------------------------------------------
 // IDRVehicleSpawn -- puts a player on the track in a vehicle.
 //
-// The spawn point is the main chain's placed control node at
-// $IDR::Spawn::TrackFraction of its active window (see config.cs). The road
-// spline passes through every control node, so a node is always on the
-// road's centerline. Players spawned at the same node are spread across the
-// road in lanes.
+// The spawn point is the main chain's placed control node nearest to a point
+// BEHIND the leader: $IDR::Spawn::BehindLeaderFraction of the way from the
+// leader (IDRPipeline::leaderArclen, the start of the furthest-reached
+// section) back to the oldest end of the track (see config.cs). All road
+// behind the leader is already reached, so a (re)spawn never triggers a
+// checkpoint and never advances the track. The road spline passes through
+// every control node, so a node is always on the road's centerline. Players
+// spawned at the same node are spread across the road in lanes.
 //
 // Every vehicle made here:
 //   - is in the $IDR::Vehicles SimSet, so a minigame reset can delete them
@@ -118,7 +121,7 @@ function IDRVehicleSpawn::nextLaneOffset(%width)
 }
 
 // "x y z heading" for the next spawn, or "" when no placed node near the
-// target fraction has a brick under it.
+// target arclen has a brick under it.
 function IDRVehicleSpawn::findSpawnPoint()
 {
 	if (!IDRVehicleSpawn::isTrackReady())
@@ -127,8 +130,10 @@ function IDRVehicleSpawn::findSpawnPoint()
 	%main = $IDR::Road::Main;
 	%count = %main.placedCount();
 	%tail = %main.placedAt(0).arclen;
-	%head = %main.placedAt(%count - 1).arclen;
-	%target = %tail + $IDR::Spawn::TrackFraction * (%head - %tail);
+	%leader = IDRPipeline::leaderArclen();
+	// Before the first reach the leader (0) is behind the oldest placed node:
+	// spawn at that node.
+	%target = getMax(%tail, %leader - $IDR::Spawn::BehindLeaderFraction * (%leader - %tail));
 
 	// Placed node nearest to the target arclen.
 	%best = 0;
@@ -179,7 +184,7 @@ function IDRVehicleSpawn::findSpawnPoint()
 			}
 		}
 
-		echo("Infinite Deathrace: spawn point node" SPC %index @ "/" @ %count SPC "arclen=" @ %node.arclen SPC "target=" @ %target SPC "lane=" @ %offset);
+		echo("Infinite Deathrace: spawn point node" SPC %index @ "/" @ %count SPC "arclen=" @ %node.arclen SPC "target=" @ %target SPC "tail=" @ %tail SPC "leader=" @ %leader SPC "lane=" @ %offset);
 		return %x SPC %y SPC (%z + $IDR::Spawn::HeightAboveRoad) SPC %heading;
 	}
 

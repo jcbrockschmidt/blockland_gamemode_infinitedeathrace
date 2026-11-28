@@ -28,6 +28,7 @@ function IDRPathGenerator::init()
 	echo("Infinite Deathrace: IDRPathGenerator::init() starting...");
 	$IDR::Road::NextControlId = 0;
 	$IDR::Road::NextBranchId = 1;
+	$IDR::Road::Iteration = 0;
 
 	$IDR::Road::Main = IDRChain(0);
 	%startWidth = ($IDR::MinWidth + $IDR::MaxWidth) / 2.0;
@@ -80,8 +81,7 @@ function IDRPathGenerator::seedStart()
 
 // Mirrors Python's samples[-1].arclen without retaining a samples list --
 // see chain.cs's lastSampleArclen field. Guards against being called before
-// IDRPathGenerator::init() has run (e.g. /dstart pressed before hooks.cs's
-// deferred init fires) -- returns 0 rather than a script error.
+// IDRPathGenerator::init() has run -- returns 0 rather than a script error.
 function IDRPathGenerator::frontArclen()
 {
 	if (!isObject($IDR::Road::Main))
@@ -93,28 +93,25 @@ function IDRPathGenerator::frontArclen()
 // Public API
 //-----------------------------------------------------------------------------
 
-// Advance generation to keep GenerateAhead of road in front of
-// %leaderArclen, and prune anything more than TrailBehind of road behind it.
-function IDRPathGenerator::update(%leaderArclen)
+// Run %iterations generator iterations. Each iteration extends every live
+// chain by one chunk and is one track section: every control node it makes
+// gets .sectionId = that iteration's number (see tick()). Checkpoints
+// (scripts/progress/checkpoints.cs) decide when to call this.
+function IDRPathGenerator::advance(%iterations)
 {
 	if (!isObject($IDR::Road::Main))
 	{
-		error("IDRPathGenerator::update() called before IDRPathGenerator::init() -- ignoring. Has the deferred IDRScheduledInit fired yet? See hooks.cs.");
+		error("IDRPathGenerator::advance() called before IDRPathGenerator::init() -- ignoring.");
 		return;
 	}
-
-	%guard = 0;
-	while (IDRPathGenerator::frontArclen() < %leaderArclen + $IDR::GenerateAhead)
-	{
+	for (%i = 0; %i < %iterations; %i++)
 		IDRPathGenerator::tick();
-		%guard++;
-		if (%guard > 200)  // TEMPORARILY lowered for fast debug iteration -- see seedStart()'s comment
-		{
-			error("IDRPathGenerator::update(): exceeded 200 ticks in one call -- aborting to avoid an infinite loop. leaderArclen=" @ %leaderArclen SPC "frontArclen=" @ IDRPathGenerator::frontArclen());
-			break;
-		}
-	}
-	IDRPathGenerator::prune(%leaderArclen);
+}
+
+// The number of the last generator iteration (= the newest section id).
+function IDRPathGenerator::iteration()
+{
+	return $IDR::Road::Iteration;
 }
 
 // The chain object for a branch id (0 = main), or 0 if that branch no longer
@@ -182,6 +179,7 @@ function IDRPathGenerator::midControlNode()
 
 function IDRPathGenerator::tick()
 {
+	$IDR::Road::Iteration++;
 	IDRPathGenerator::maybeStartFork();
 	IDRPathGenerator::maybeStartRejoin();
 
@@ -191,7 +189,8 @@ function IDRPathGenerator::tick()
 	%obstaclesAllowed = ($IDR::Road::ForkState $= "none");
 
 	%main = $IDR::Road::Main;
-	%main.extendChunk(%obstaclesAllowed);
+	%newNode = %main.extendChunk(%obstaclesAllowed);
+	%newNode.sectionId = $IDR::Road::Iteration;
 	%main.trySample();
 
 	for (%i = 0; %i < $IDR::Road::Branches.getCount(); %i++)
@@ -199,7 +198,8 @@ function IDRPathGenerator::tick()
 		%branch = $IDR::Road::Branches.getObject(%i);
 		if (%branch.retired || %branch.awaitingRetirement)
 			continue;
-		%branch.extendChunk(%obstaclesAllowed);
+		%newNode = %branch.extendChunk(%obstaclesAllowed);
+		%newNode.sectionId = $IDR::Road::Iteration;
 		%branch.trySample();
 	}
 

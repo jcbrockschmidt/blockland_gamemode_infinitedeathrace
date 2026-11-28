@@ -425,6 +425,10 @@ function IDRChain::sampleSegment(%this, %p0, %p1, %p2, %p3, %advancesFrontier)
 	%headingEps = 0.001;
 	%edgeId = %p2.nodeId;
 
+	// Brackets this segment's samples, so the pipeline can group them into
+	// one track section (checkpoint volume, brick work token).
+	IDRPipeline::onSegmentBegin(%this, %p1, %p2);
+
 	for (%k = 1; %k <= %n; %k++)
 	{
 		%t = %k / %n;
@@ -454,6 +458,8 @@ function IDRChain::sampleSegment(%this, %p0, %p1, %p2, %p3, %advancesFrontier)
 		// the way the prototype's ObstacleGenerator exposes one.
 		IDRPipeline::onNewSample(%this.branchId, %edgeId, %arclen, %x, %y, %heading, %width, %advancesFrontier, %p2.obstacleHandle);
 	}
+
+	IDRPipeline::onSegmentEnd(%this, %p1, %p2);
 }
 
 // Drop control nodes no longer needed for future tangent lookups (clears
@@ -484,6 +490,7 @@ function IDRChain::prune(%this, %cutoff)
 		%oldest = %this.placedArr[%this.placedHead];
 		if (%oldest.arclen >= %cutoff)
 			break;
+		IDRPipeline::onNodeRemoved(%this, %oldest);  // its section is gone -- e.g. delete its checkpoint
 		%oldest.delete();
 		%this.placedArr[%this.placedHead] = "";
 		%this.placedHead++;

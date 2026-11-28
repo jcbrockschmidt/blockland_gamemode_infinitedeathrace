@@ -1,81 +1,19 @@
 //-----------------------------------------------------------------------------
-// TEMPORARY -- Stage 2 test scaffolding only.
+// TEMPORARY -- test scaffolding only.
 //
-// Real generation should be driven by actual player progress (checkpoints,
-// per rough-plan.txt's CONCERNS section) -- that's Stage 3. Until then, this
-// file simulates a "leader" position that advances on a timer so the track
-// can be watched streaming in/out without a real player. Everything here
-// should be deleted/replaced once Stage 3 exists.
+// Generation is driven by player progress through checkpoints (see
+// scripts/progress/checkpoints.cs). The timer-driven simulated leader
+// (/dstart, /dstop) that stood in for it is gone; to move the track without
+// driving, teleport a player into a checkpoint.
 //
 // The INITIAL track segment is generated unconditionally, triggered by the
 // first player spawning (see hooks.cs -- some engine/minigame state isn't
-// reliably ready any earlier than that) -- /dstart and /dstop only ever gate
-// the repeating simulated-leader tick, never that first generation.
+// reliably ready any earlier than that).
 //
 // Every command here echoes to console.log when called, with enough state
-// to debug from the log alone -- this is deliberate self-instrumentation
-// while Stage 2 is still being brought up end to end (2026-09-16), not just
-// user-facing feedback.
+// to debug from the log alone -- this is deliberate self-instrumentation,
+// not just user-facing feedback.
 //-----------------------------------------------------------------------------
-
-// Globals and global schedule()s survive a server stop/start in the same
-// game process, so a loop left running by /dstart must be cancelled here
-// (this file runs again on every server start).
-cancel($IDR::Debug::TickSchedule);
-$IDR::Debug::LeaderArclen = 0.0;
-$IDR::Debug::TickSchedule = 0;
-
-function serverCmdDStart(%client)
-{
-	echo("Infinite Deathrace: /dstart called by" SPC %client.name SPC "-- Main exists:" SPC isObject($IDR::Road::Main) SPC "bricks=" @ (isObject($IDR::Grid::BrickSet) ? $IDR::Grid::BrickSet.getCount() : "N/A"));
-
-	if (!isObject($IDR::Road::Main))
-	{
-		commandToClient(%client, 'centerPrint', "Infinite Deathrace: generation hasn't initialized yet (still loading?). Try again in a moment.", 4);
-		return;
-	}
-
-	// Always cancel any prior pending schedule first -- calling /dstart
-	// twice must never create a second, overlapping loop.
-	cancel($IDR::Debug::TickSchedule);
-	$IDR::Debug::TickSchedule = schedule($IDR::Debug::TickIntervalMS, 0, "IDRDebugTick");
-	commandToClient(%client, 'centerPrint', "Infinite Deathrace: continuous generation started.", 3);
-}
-
-function serverCmdDStop(%client)
-{
-	echo("Infinite Deathrace: /dstop called by" SPC %client.name SPC "-- bricks=" @ (isObject($IDR::Grid::BrickSet) ? $IDR::Grid::BrickSet.getCount() : "N/A") SPC "leaderArclen=" @ $IDR::Debug::LeaderArclen);
-
-	cancel($IDR::Debug::TickSchedule);
-	$IDR::Debug::TickSchedule = 0;
-	commandToClient(%client, 'centerPrint', "Infinite Deathrace: continuous generation stopped.", 3);
-}
-
-// Plain (non-namespaced) function name -- schedule("IDRDebug::tick") was
-// confirmed NOT to fire repeatedly (the exact same dynamically-dispatched-
-// name bug found earlier with IDRPipeline::init and chain.cs's allocId/hook
-// calls; see the memory notes on this). Renamed from IDRDebug::tick to a
-// flat name specifically so schedule() can find it reliably.
-function IDRDebugTick()
-{
-	// Self-cancelling idiom -- cancel before doing work and again before
-	// rescheduling, so a stray double-fire can never occur.
-	cancel($IDR::Debug::TickSchedule);
-
-	// The road is gone (server stopped, or mid-reset): stop the loop
-	// instead of ticking deleted objects every 100 ms.
-	if (!isObject($IDR::Road::Main))
-	{
-		echo("Infinite Deathrace: IDRDebugTick -- no road, stopping the /dstart loop.");
-		$IDR::Debug::TickSchedule = 0;
-		return;
-	}
-
-	$IDR::Debug::LeaderArclen +=$IDR::Debug::LeaderSpeed * ($IDR::Debug::TickIntervalMS / 1000.0);
-	IDRPipeline::tick($IDR::Debug::LeaderArclen);  // IDRPipeline::tick() itself echoes a per-tick summary -- see generation_loop.cs
-
-	$IDR::Debug::TickSchedule = schedule($IDR::Debug::TickIntervalMS, 0, "IDRDebugTick");
-}
 
 // Teleports the caller to the mid-most control node of the main chain's
 // currently active window -- branches are excluded, since the main chain is

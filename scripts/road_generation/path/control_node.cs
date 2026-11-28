@@ -20,6 +20,13 @@
 //                     present in the prototype (its by_edge_id dict is never
 //                     pruned for the main chain over the life of the race).
 //   obstacleHandle    0, or the IDRObstacle instance object id for that edge.
+//   sectionId         the generator iteration that made this node (set by
+//                     IDRPathGenerator::tick). "" for the start node and its
+//                     synthetic prior node. The edge ending here belongs to
+//                     that track section.
+//   checkpoint        the IDRCheckpoint for the edge ending here, once it is
+//                     sampled (set by generation_loop.cs). Deleted with the
+//                     node, in IDRChain::prune.
 //-----------------------------------------------------------------------------
 
 function IDRControlNode(%id, %x, %y, %width, %arclen, %obstaclesAllowed)

@@ -62,7 +62,7 @@ function IDRObstacleGen::considerEdge(%chain, %node)
 		return;  // no obstacle this edge -- most edges take this path
 
 	%sections = getRandom($IDR::Obstacle::MinSections[%typeName], $IDR::Obstacle::MaxSections[%typeName]);
-	%obstacle = IDRObstacle::create(%typeName, %sections);
+	%obstacle = IDRObstacle(%typeName, %sections);
 	%node.obstacleType = %typeName;
 	%node.obstacleHandle = %obstacle;
 

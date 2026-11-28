@@ -31,7 +31,13 @@
 // _ObstacleStaging does.
 //-----------------------------------------------------------------------------
 
-function IDRObstacle::create(%typeName, %sections)
+// Constructor. A PLAIN function, not IDRObstacle::create: calling any
+// IDRObstacle::* function before the first IDRObstacle object exists makes
+// the engine cache the namespace's method table before it is linked to
+// ScriptObject, so %obstacle.delete() later fails with "Unknown command
+// delete" (the 2026-11-27 open bug in brick_grid.cs; root cause measured
+// live with an isolated probe, see util/pending_work.cs).
+function IDRObstacle(%typeName, %sections)
 {
 	%obstacle = new ScriptObject()
 	{

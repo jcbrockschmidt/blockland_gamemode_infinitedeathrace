@@ -27,7 +27,7 @@ function IDRBrickSpawner::init()
 {
 	$IDR::Grid::BrickSet = new SimSet();
 	// TEMPORARY debug counters (Stage 2) -- cumulative for the whole server
-	// session, printed by IDRPipeline::tick()'s per-tick summary line.
+	// session, printed by IDRPipeline::advance()'s summary line.
 	$IDR::Debug::SpawnSuccessCount = 0;
 	$IDR::Debug::SpawnFailureCount = 0;
 }
@@ -125,7 +125,7 @@ function IDRBrickSpawner::spawnCell(%gx, %gy, %shape, %colorId, %branchId, %arcl
 }
 
 // Deletes every spawned brick whose arclen has fallen more than TrailBehind
-// behind the leader. Called once per IDRPipeline::tick() with the same
+// behind the leader. Called once per IDRPipeline::advance() with the same
 // cutoff BrickGrid::prune() uses for pending cells -- see the Stage 2 plan's
 // leak-avoidance table for why these are two independent passes rather than
 // one calling the other.

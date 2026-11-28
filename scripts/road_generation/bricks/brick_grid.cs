@@ -28,12 +28,20 @@
 //   $IDR::Grid::Ready            SimSet of obstacle instances whose full
 //                                footprint has been tagged (edgesSeenCount
 //                                >= sections) and is awaiting resolution.
+//   .work (optional)             a sample, and a pending cell that a sample
+//                                CREATED, may carry an IDRPendingWork token
+//                                (scripts/util/pending_work.cs). Each holds
+//                                the token while it exists and releases it
+//                                in onRemove -- so the token's owner learns
+//                                when every brick from its samples is
+//                                resolved (spawned, removed, or pruned).
+//                                This file never looks inside the token.
 //   $IDR::Grid::SampleQueue      small FIFO of not-yet-placed samples,
 //                                buffered by queueSample() (called from
 //                                IDRPipeline::onNewSample, itself called
 //                                directly by literal name from chain.cs) and
 //                                drained by flushPendingSamples() once per
-//                                IDRPipeline::tick() -- this replaces the
+//                                generator iteration -- this replaces the
 //                                prototype's per-branch "safe to place yet"
 //                                filtering, which relied on batching all of
 //                                a tick's samples together before checking.
@@ -78,7 +86,7 @@ function BrickGrid::init()
 // rather than placed immediately).
 //-----------------------------------------------------------------------------
 
-function BrickGrid::queueSample(%branchId, %edgeId, %arclen, %x, %y, %heading, %width, %advancesFrontier, %obstacleHandle)
+function BrickGrid::queueSample(%branchId, %edgeId, %arclen, %x, %y, %heading, %width, %advancesFrontier, %obstacleHandle, %work)
 {
 	%s = new ScriptObject()
 	{
@@ -92,11 +100,31 @@ function BrickGrid::queueSample(%branchId, %edgeId, %arclen, %x, %y, %heading, %
 		width = %width;
 		advancesFrontier = %advancesFrontier;
 		obstacleHandle = %obstacleHandle;
+		work = %work;
 	};
+	if (isObject(%work))
+		%work.hold();
 	$IDR::Grid::SampleQueue.add(%s);
 }
 
-// Called once per IDRPipeline::tick(), after IDRPathGenerator::update() --
+// A queued sample is deleted once placed, or discarded -- either way its
+// part of the work is done (cells it created hold the token on their own).
+function IDRPendingSample::onRemove(%this)
+{
+	if (isObject(%this.work))
+		%this.work.release();
+}
+
+// A pending cell is deleted on every path: spawned (superseded by the real
+// brick), plant failure, removeCell, prune, and reset.
+function IDRPendingCell::onRemove(%this)
+{
+	if (isObject(%this.work))
+		%this.work.release();
+}
+
+// Called once per generator iteration (IDRPipeline::processBricks), after
+// IDRPathGenerator::tick() --
 // mirrors the granularity of the prototype's BrickLayer.update(), which
 // only ever sees a whole tick's worth of new samples at once, batched the
 // same way.
@@ -122,7 +150,7 @@ function BrickGrid::flushPendingSamples()
 		if (%safeArclen $= "" || %s.arclen > %safeArclen)
 			continue;  // not safe to place yet -- retry next flush
 
-		BrickGrid::placeAndTagSample(%s.branchId, %s.edgeId, %s.arclen, %s.x, %s.y, %s.heading, %s.width, %s.advancesFrontier, %s.obstacleHandle);
+		BrickGrid::placeAndTagSample(%s.branchId, %s.edgeId, %s.arclen, %s.x, %s.y, %s.heading, %s.width, %s.advancesFrontier, %s.obstacleHandle, %s.work);
 		// This chain's own placement front -- arclens of different chains
 		// don't line up, so each keeps its own (see BrickGrid::openMergeHold).
 		if (%s.arclen > %chain.placedFront)
@@ -162,7 +190,7 @@ function BrickGrid::safeArclenFor(%branchId)
 // decides which cells exist and, for a tagged one, which obstacle owns it.
 //-----------------------------------------------------------------------------
 
-function BrickGrid::placeAndTagSample(%branchId, %edgeId, %arclen, %x, %y, %heading, %width, %advancesFrontier, %obstacleHandle)
+function BrickGrid::placeAndTagSample(%branchId, %edgeId, %arclen, %x, %y, %heading, %width, %advancesFrontier, %obstacleHandle, %work)
 {
 	%half = %width / 2.0;
 	// March across the road's width in half-brick steps so the footprint's
@@ -199,7 +227,10 @@ function BrickGrid::placeAndTagSample(%branchId, %edgeId, %arclen, %x, %y, %head
 				shape = "";
 				obstacleHandle = 0;
 				branchId = %branchId;
+				work = %work;
 			};
+			if (isObject(%work))
+				%work.hold();
 			$IDR::Grid::Pending.add(%cellObj);
 			$IDR::Grid::CellObj[%gx, %gy] = %cellObj;
 		}
@@ -288,7 +319,7 @@ function BrickGrid::runClassifyPass()
 // the MergeHoldPastMerge a hold outlives its branch's retirement by.
 //-----------------------------------------------------------------------------
 
-// Called once per tick, after IDRPathGenerator::update() and before this
+// Called once per iteration, after IDRPathGenerator::tick() and before this
 // tick's samples are placed, so a new hold starts from what was placed
 // *before* the rejoin was decided. The hold starts at the lower of main's
 // and the branch's PLACED fronts -- not their control-node fronts: each
