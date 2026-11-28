@@ -102,7 +102,7 @@ delete or change into a ramp is thus never visible, not even for one frame.
 - One hook that a subclass can override: `modify_bricks(cells, layer)`. By
   default, it does nothing.
 
-`holes.py`, `bumps.py`, and `pillars.py` are only data (~10 lines each, with no
+`holes.py` and `bumps.py` are only data (~10 lines each, with no
 behavior). `gap.py` is the only type that overrides `modify_bricks`. It uses only
 the public interface of the grid (`remove_cell`, `set_ramp`, `shape_of`,
 `arclen`). The `BrickGrid` Protocol in `base.py` states this interface

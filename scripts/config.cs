@@ -102,8 +102,8 @@ $IDR::ForkAbruptTurnMax = 1.3;
 // the roll wins. The sum of the chances must be well below 1.
 //
 // Only the types in $IDR::Obstacle::Types (TAB-separated) can occur. Gap, Bumps
-// and Spikes are in the list now. Holes and Pillars have no behavior yet. Add
-// their names to the list to show them as colored road.
+// and Spikes are in the list now. Holes has no behavior yet. Add its name to
+// the list to show it as colored road.
 //
 // ColorID is the paint color (an index in colorSet.txt) of the road bricks of
 // an obstacle. Gap, Bumps and Spikes use the plain road color, because the gap
@@ -145,12 +145,6 @@ $IDR::Obstacle::ModifiesBricks["Spikes"] = 0;
 // after the last section exists. Measured 2026-11-27 with 10 sections: the first
 // spikes then appeared 30 to 116 units BEHIND the leader.
 $IDR::Obstacle::PerSection["Spikes"] = 1;
-
-$IDR::Obstacle::Chance["Pillars"] = 0.04;
-$IDR::Obstacle::MinSections["Pillars"] = 1;
-$IDR::Obstacle::MaxSections["Pillars"] = 5;
-$IDR::Obstacle::ColorID["Pillars"] = 25;   // Soft purple         (prototype: 180,95,210)
-$IDR::Obstacle::ModifiesBricks["Pillars"] = 0;
 
 $IDR::Obstacle::CooldownEdges = 5;         // minimum number of plain road edges between obstacle instances, for each chain
 // Length of a gap along the road: the number of grid rows that the cut deletes.

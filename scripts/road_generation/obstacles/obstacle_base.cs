@@ -21,8 +21,8 @@
 // a real example, see Blockland Archive/Add-ons/Pre-v9/Bots/AddOn_SpaceBots.cs:
 // call("SBotBehaviour" @ %string, %this, %obj, %i). Gap, Bumps and Spikes define
 // such a function (see obstacle_gap.cs, obstacle_bumps.cs and
-// obstacle_spikes.cs). Holes and Pillars are only data. They have no related
-// function, so the code skips the call. They need no code for each type.
+// obstacle_spikes.cs). Holes is only data. It has no related function, so the
+// code skips the call. It needs no code of its own.
 //
 // brick_grid.cs OWNS AND CONTROLS the data in edgesSeenCount and memberCells
 // below. This file only reserves the storage. See BrickGrid::placeAndTagSample
