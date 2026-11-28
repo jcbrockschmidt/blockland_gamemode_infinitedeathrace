@@ -16,7 +16,8 @@
 //   scripts/gameplay/hazards.cs           immediate lava death, vehicle suicide
 //   scripts/debug/debug_harness.cs        TEMPORARY test commands
 //   scripts/debug/checkpoint_debug.cs     TEMPORARY checkpoint outlines/tools
-//   scripts/hooks.cs                      starts the pipeline on map load
+//   scripts/hooks.cs                      starts the pipeline on the first
+//                                         player spawn
 //
 // The load order is important:
 //   - config.cs is before all other files.

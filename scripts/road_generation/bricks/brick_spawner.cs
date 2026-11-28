@@ -27,8 +27,9 @@
 function IDRBrickSpawner::init()
 {
 	$IDR::Grid::BrickSet = new SimSet();
-	// TEMPORARY debug counters (Stage 2). They are cumulative for the whole
-	// server session. The summary line of IDRPipeline::advance() prints them.
+	// TEMPORARY debug counters (Stage 2). Every IDRPipeline::init(), also on a
+	// reset, sets them to 0. The summary lines of IDRPipeline::init() and
+	// advance() print them.
 	$IDR::Debug::SpawnSuccessCount = 0;
 	$IDR::Debug::SpawnFailureCount = 0;
 }

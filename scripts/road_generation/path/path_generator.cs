@@ -59,11 +59,12 @@ function IDRPathGenerator::init()
 // Makes an initial window of road immediately at startup, so that the very
 // first track segment exists as soon as the pipeline starts (see hooks.cs). A
 // tick limit changes a stall in the generation loop into a console error that
-// you can diagnose, not a silent freeze with no end. A real stall of this type
-// is under investigation (2026-09-16). Thus, the limit is TEMPORARILY lowered
-// to 200 (from a normal-operation value of ~40 needed to reach GenerateAhead),
-// for fast iteration. After the fix, set a large production value again (for
-// example, 10000).
+// you can diagnose, not a silent freeze with no end. In a run on 2026-11-27,
+// startup needed 11 ticks to reach GenerateAhead.
+//
+// TODO: set a large production value again (for example, 10000). The limit was
+// TEMPORARILY lowered to 200 for fast debug iteration on a real stall of this
+// type. That stall was fixed on 2026-09-16.
 function IDRPathGenerator::seedStart()
 {
 	%guard = 0;

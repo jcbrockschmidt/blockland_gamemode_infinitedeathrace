@@ -12,7 +12,7 @@ Thus, the curves look continuous and connected, although the position of each
 node is selected independently. Each control node also gets a width, which is
 smoothstep-interpolated along each curve segment.
 
-Design notes (for the original specification, see rough-plan.txt):
+Design notes (for the original specification, see rough-plan.md):
 
 - Infinite and lightweight: the generator makes control nodes and their fine
   curve samples (for rendering and placement). It keeps them a fixed distance
@@ -286,9 +286,10 @@ class _Chain:
         # became wider, and let a reversal of almost 180 degrees occur without a
         # limit at a merge. self._arclen never has this problem, because it is
         # only the previous value plus the real step distance of this chain.
-        # (ControlNode.arclen is now also clamped forward for this case: see the
-        # target.arclen update in _extend_toward_target. brick_layer and other
-        # consumers of *that* field also assume that it never decreases.)
+        # (brick_layer and other consumers also assume that ControlNode.arclen
+        # never decreases along a chain. For this case,
+        # _extend_toward_target gives each chain its own arrival node, with
+        # an arclen from the walk of that chain.)
         self._arclen = 0.0
         self._heading_hist: deque = deque()  # (arclen, heading) pairs
         self._sampled_index = 0              # first index not yet sampled

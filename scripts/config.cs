@@ -140,7 +140,7 @@ $IDR::NoRow = -2147483647;                 // value that means "no gap row found
 //=============================================================================
 // This file does not set $IDR::Grid::BrickSize (cell width) or
 // $IDR::Grid::BaseZ (the world Z of all ground bricks). The track is flat for
-// now (see rough-plan.txt, Stage 1). BrickGrid::init() calculates both values
+// now (see rough-plan.md, Stage 1). BrickGrid::init() calculates both values
 // from the datablock of the square brick, so that they match the installed
 // brick pack. ClassifyLagArclen depends on BrickSize, so that function also
 // sets its final value.
@@ -255,7 +255,7 @@ $IDR::Checkpoint::MaxTopUp = 20;
 //=============================================================================
 // Debug (TEMPORARY, see scripts/debug/)
 //=============================================================================
-// Show checkpoint outlines (scripts/debug/checkpoint_outlines.cs). To change
+// Show checkpoint outlines (scripts/debug/checkpoint_debug.cs). To change
 // this in the game, use /dcpoutlines. Colors:
 //   gray    not armed yet
 //   white   can trigger

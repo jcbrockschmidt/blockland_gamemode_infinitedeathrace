@@ -5,7 +5,8 @@
 // this add-on waits for that moment, and then starts the gamemode reset.
 //
 // GameConnection::spawnPlayer(%this) runs once for each player spawn, respawns
-// included. A guard lets only the very first spawn do something. On that first
+// included. A guard lets only the very first spawn start the reset. Later
+// spawns only put the player in a vehicle (see the hook below). On that first
 // spawn, the code calls $DefaultMiniGame.reset() itself. It does not expect
 // the engine to make this call at boot. Tests showed that the engine does NOT
 // do this for a local server that has no players yet. The call then runs the

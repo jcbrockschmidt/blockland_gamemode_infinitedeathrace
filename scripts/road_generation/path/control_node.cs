@@ -5,7 +5,7 @@
 // prototype/road_gen.py.
 //
 // Fields:
-//   id                Unique control node id, unique across all chains.
+//   nodeId            Unique control node id, unique across all chains.
 //   x, y              World position.
 //   width             Road width at this node.
 //   arclen            Cumulative arc length of this chain at this node.
