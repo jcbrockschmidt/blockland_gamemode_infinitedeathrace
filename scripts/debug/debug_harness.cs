@@ -144,9 +144,12 @@ function serverCmdDBots(%client)
 	{
 		%bot = $IDR::BotSet.getObject(%i);
 		%vehicle = %bot.idrVehicle;
-		%speed = isObject(%vehicle) ? vectorLen(%vehicle.getVelocity()) : 0;
+		if (isObject(%vehicle))
+			%speed = vectorLen(%vehicle.getVelocity());
+		else
+			%speed = vectorLen(%bot.getVelocity());
 		%arclen = $IDR::Road::Main.placedAtIndex(%bot.idrSeg).arclen;
-		echo("  bot" SPC %bot SPC "pos=" @ %bot.getPosition() SPC "speed=" @ %speed SPC "seg=" @ %bot.idrSeg SPC "segEndArclen=" @ %arclen SPC "target=" @ %bot.idrTargetX SPC %bot.idrTargetY SPC "waiting=" @ %bot.idrWaiting SPC "vehicle=" @ %vehicle);
+		echo("  bot" SPC %bot SPC "pos=" @ %bot.getPosition() SPC "speed=" @ %speed SPC "seg=" @ %bot.idrSeg SPC "segEndArclen=" @ %arclen SPC "target=" @ %bot.idrTargetX SPC %bot.idrTargetY SPC "waiting=" @ %bot.idrWaiting SPC "onFoot=" @ %bot.idrOnFoot SPC "vehicle=" @ %vehicle);
 	}
 	commandToClient(%client, 'centerPrint', "Infinite Deathrace:" SPC %count SPC "bot(s) -- see console.", 3);
 }

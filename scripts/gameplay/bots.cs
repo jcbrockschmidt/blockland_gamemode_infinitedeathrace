@@ -13,8 +13,9 @@
 //   - Their vehicles are not in $IDR::Vehicles. They are in no player count.
 //     Their owner is the public owner (IDRVehicleSpawn::publicOwnerBrick in
 //     BrickGroup_888888), the same as for the road bricks.
-//   - hazards.cs treats a body with no client as not safe. Thus, water kills a
-//     bot and explodes its jeep, the same as for a member.
+//   - hazards.cs treats a body with no client as not safe. Thus, water
+//     explodes the jeep of a bot, and water kills a bot, the same as for a
+//     member.
 //
 // Spawn: the code keeps $IDR::Bot::Count bots alive. When fewer are alive, it
 // spawns one bot each $IDR::Bot::SpawnStaggerMS at most. The spawn point is a
@@ -32,9 +33,16 @@
 // not ready, the bot stops and waits. Bots stay on the main chain (they never
 // take a fork branch). They do not avoid obstacles.
 //
-// A bot is removed (and later replaced) when it dies, is no longer in its
-// vehicle, or is more than $IDR::Bot::DespawnAhead ahead of the leader (no
-// player moves forward). There is intentionally no rule for a bot that is far
+// On foot: a bot does not die with its jeep. When the jeep is destroyed (it
+// burns and then explodes), the bot hops out (IDRBots::bail) and continues the
+// same navigation on foot. A package on WheeledVehicleData::Damage does this at
+// the moment of the destruction. The update loop does it for every other way to
+// lose the jeep (the jeep is deleted, or the bot is not in its seat). The bot
+// takes no damage until the jeep exploded, never gets into a vehicle again, and
+// still dies in water.
+//
+// A bot is removed (and later replaced) when it dies or is more than
+// $IDR::Bot::DespawnAhead ahead of the leader (no player moves forward). There is intentionally no rule for a bot that is far
 // behind or stuck (user decision, 2026-11-28). Such a bot can catch up later. If it does
 // not, the prune deletes the road under it (TrailBehind), and it dies in the
 // water. A bot whose segments were pruned only waits (segmentReady is false
@@ -43,9 +51,10 @@
 // Health: a bot jeep spawns with only $IDR::Bot::VehicleHealthFraction of the
 // health of its datablock (setDamageLevel).
 //
-// Dead bots: the jeep of a dead bot stays for $IDR::Bot::VehicleLingerMS. It is
-// then in $IDR::BotWrecks and not in $IDR::BotSet. Thus, it does not count
-// toward $IDR::Bot::Count. If a player gets in during that time, the jeep is
+// Abandoned jeeps: the jeep of a bot that died or left it goes to
+// $IDR::BotWrecks. It is not part of the bot, so it does not count toward
+// $IDR::Bot::Count. A jeep that still works stays for
+// $IDR::Bot::VehicleLingerMS. If a player gets in during that time, the jeep is
 // "taken": it moves to $IDR::Vehicles (a minigame reset deletes it) and the
 // code never deletes it for age. Else the code deletes it when the time ends.
 // A jeep that is destroyed explodes on its own.
@@ -85,7 +94,7 @@ function IDRBotTick()
 	$IDR::Bot::TickSchedule = schedule($IDR::Bot::ThinkMS, 0, "IDRBotTick");
 }
 
-// Deletes every bot and its vehicle, also the jeeps of dead bots that no player
+// Deletes every bot and its vehicle, also the abandoned jeeps that no player
 // took. A minigame reset calls this (hooks.cs). The next spawn is one stagger time later.
 function IDRBots::clearAll()
 {
@@ -127,6 +136,16 @@ function IDRBots::update()
 			IDRBots::remove(%bot, %reason);
 			continue;
 		}
+		if (!%bot.idrOnFoot && IDRBots::hasLostVehicle(%bot))
+			IDRBots::bail(%bot);
+		// The engine reports the entry into a liquid only once. A bot that was
+		// still mounted at that moment can get no damage then. Thus, test here
+		// too.
+		if (%bot.idrOnFoot && %bot.getWaterCoverage() > 0)
+		{
+			IDRHazards::killPlayer(%bot);
+			continue;  // the next update removes it
+		}
 		IDRBots::steer(%bot);
 	}
 
@@ -151,12 +170,6 @@ function IDRBots::removeReason(%bot)
 {
 	if (%bot.getState() $= "Dead")
 		return "dead";
-	%vehicle = %bot.idrVehicle;
-	if (!isObject(%vehicle))
-		return "no vehicle";
-	if (%bot.getObjectMount() != %vehicle)
-		return "not in vehicle";
-
 	// The position of the bot along the road: the start node of its target
 	// segment. That node is "" when it was pruned (the bot is far behind).
 	%start = $IDR::Road::Main.placedAtIndex(%bot.idrSeg - 1);
@@ -166,8 +179,9 @@ function IDRBots::removeReason(%bot)
 }
 
 // Removes %bot from the set. A dead body stays until the base game removes it
-// (Armor::onDisabled schedules RemoveBody), and its vehicle stays for a time
-// (see leaveVehicle). Else the bot and its vehicle are deleted at once.
+// (Armor::onDisabled schedules RemoveBody), and its vehicle, if it still has
+// one, becomes an abandoned jeep (see leaveVehicle). Else the bot and its
+// vehicle are deleted at once.
 function IDRBots::remove(%bot, %reason)
 {
 	$IDR::Bot::RemoveCount++;
@@ -193,14 +207,74 @@ function IDRBots::destroy(%bot)
 }
 
 //-----------------------------------------------------------------------------
-// Jeeps of dead bots
+// Leaving the jeep
 //-----------------------------------------------------------------------------
 
-// Keeps the jeep of a dead bot for $IDR::Bot::VehicleLingerMS. A destroyed jeep
-// is not added: it explodes on its own.
+// Returns true if %bot cannot continue to drive.
+function IDRBots::hasLostVehicle(%bot)
+{
+	%vehicle = %bot.idrVehicle;
+	if (!isObject(%vehicle))
+		return true;
+	return %vehicle.getDamageState() !$= "Enabled" || %bot.getObjectMount() != %vehicle;
+}
+
+// Makes %bot leave its jeep and continue on foot. If the jeep is destroyed, the
+// bot hops out of it.
+function IDRBots::bail(%bot)
+{
+	if (%bot.idrOnFoot || %bot.getState() $= "Dead")
+		return;
+	%bot.idrOnFoot = true;
+	%vehicle = %bot.idrVehicle;
+	%bot.idrVehicle = 0;
+
+	if (%bot.isMounted())
+		%bot.unmount();
+	if (isObject(%vehicle))
+	{
+		%vehicle.idrBot = 0;
+		// A jeep that still works can be here only if the bot already left it.
+		// Then the bot is not at the jeep, and the code does not move it.
+		if (%vehicle.getDamageState() !$= "Enabled")
+		{
+			%pos = vectorAdd(%vehicle.getPosition(), "0 0" SPC $IDR::Bot::BailHeight);
+			%bot.setTransform(%pos SPC "0 0 1 0");
+			%bot.setVelocity("0 0" SPC $IDR::Bot::BailUpSpeed);
+			// The explosions of the jeep must not kill the bot.
+			%bot.invulnerable = true;
+			schedule(%vehicle.getDataBlock().burnTime + $IDR::Bot::BailProtectExtraMS, %bot, "IDRBotEndProtection", %bot);
+		}
+		IDRBots::leaveVehicle(%vehicle);
+	}
+
+	// Control its own body again, not the jeep.
+	%bot.setControlObject(%bot);
+	%bot.playThread(0, "root");
+	// The base game lets a body mount a vehicle that it touches only when
+	// MinMountTime passed since lastMountTime. A time far in the future stops
+	// the bot from getting into any vehicle again.
+	%bot.lastMountTime = getSimTime() + 100000000;
+
+	%bot.setMoveSpeed($IDR::Bot::FootMoveSpeed);
+	// A new move command, now for the body. A waiting bot gets one at its next
+	// segment.
+	if (!%bot.idrWaiting)
+		%bot.setMoveDestination(%bot.idrTargetX SPC %bot.idrTargetY SPC ($IDR::Grid::BaseZ * 2.0));
+	echo("Infinite Deathrace: bot" SPC %bot SPC "left jeep" SPC %vehicle SPC "-- on foot at" SPC %bot.getPosition() SPC "seg=" @ %bot.idrSeg);
+}
+
+// A plain name, so that schedule() can call it.
+function IDRBotEndProtection(%bot)
+{
+	if (isObject(%bot))
+		%bot.invulnerable = false;
+}
+
+// Records %vehicle as an abandoned jeep.
 function IDRBots::leaveVehicle(%vehicle)
 {
-	if (!isObject(%vehicle) || %vehicle.getDamageState() !$= "Enabled")
+	if (!isObject(%vehicle))
 		return;
 	%vehicle.idrExpireTime = getSimTime() + $IDR::Bot::VehicleLingerMS;
 	$IDR::BotWrecks.add(%vehicle);
@@ -218,7 +292,9 @@ function IDRBots::hasPlayerRider(%vehicle)
 	return false;
 }
 
-// Hands taken jeeps to $IDR::Vehicles, and deletes jeeps whose time ended.
+// Hands taken jeeps to $IDR::Vehicles, and deletes working jeeps whose time
+// ended. A destroyed jeep stays in the set until it explodes, so that
+// clearAll can delete it.
 function IDRBots::updateWrecks()
 {
 	// Backward, because of the removal order of SimSet (see chain.cs).
@@ -229,13 +305,11 @@ function IDRBots::updateWrecks()
 		{
 			$IDR::BotWrecks.remove(%vehicle);
 			$IDR::Vehicles.add(%vehicle);
-			echo("Infinite Deathrace: a player took the jeep" SPC %vehicle SPC "of a dead bot");
+			echo("Infinite Deathrace: a player took the abandoned jeep" SPC %vehicle);
 		}
-		else if (%vehicle.getDamageState() !$= "Enabled")
-			$IDR::BotWrecks.remove(%vehicle);  // it explodes on its own
-		else if (getSimTime() >= %vehicle.idrExpireTime)
+		else if (%vehicle.getDamageState() $= "Enabled" && getSimTime() >= %vehicle.idrExpireTime)
 		{
-			echo("Infinite Deathrace: jeep" SPC %vehicle SPC "of a dead bot expired");
+			echo("Infinite Deathrace: abandoned jeep" SPC %vehicle SPC "expired");
 			%vehicle.delete();
 		}
 	}
@@ -323,11 +397,10 @@ function IDRBots::setTarget(%bot, %seg)
 // One update of %bot: if it reached or passed its point, select the next one.
 function IDRBots::steer(%bot)
 {
-	%vehicle = %bot.idrVehicle;
-	if (%vehicle.getDamageState() !$= "Enabled")
-		return;  // burning: it explodes soon, then removeReason removes the bot
-
-	%pos = %vehicle.getPosition();
+	if (%bot.idrOnFoot)
+		%pos = %bot.getPosition();
+	else
+		%pos = %bot.idrVehicle.getPosition();
 	%dx = %bot.idrTargetX - getWord(%pos, 0);
 	%dy = %bot.idrTargetY - getWord(%pos, 1);
 	%reached = (%dx * %dx + %dy * %dy) < $IDR::Bot::ReachDistance * $IDR::Bot::ReachDistance;
@@ -495,3 +568,20 @@ function IDRBots::spawn()
 	echo("Infinite Deathrace: bot" SPC %bot SPC "spawned in" SPC %vehicle SPC "at" SPC %pos SPC "node=" @ %index SPC "nodeArclen=" @ $IDR::Road::Main.placedAtIndex(%index).arclen SPC "leaderArclen=" @ IDRPipeline::leaderArclen() SPC "mounted=" @ (%bot.getObjectMount() == %vehicle) SPC "alive=" @ $IDR::BotSet.getCount() SPC "spawned=" @ $IDR::Bot::SpawnCount);
 	return %bot;
 }
+
+//-----------------------------------------------------------------------------
+// Hook
+//-----------------------------------------------------------------------------
+
+// Makes a bot hop out at the moment its jeep is destroyed, before the first
+// explosion of the jeep does damage.
+package IDRBotsPackage
+{
+	function WheeledVehicleData::Damage(%this, %obj, %sourceObject, %position, %damage, %damageType)
+	{
+		Parent::Damage(%this, %obj, %sourceObject, %position, %damage, %damageType);
+		if (isObject(%obj) && isObject(%obj.idrBot) && %obj.getDamageState() !$= "Enabled")
+			IDRBots::bail(%obj.idrBot);
+	}
+};
+activatePackage(IDRBotsPackage);

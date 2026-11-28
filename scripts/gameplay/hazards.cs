@@ -62,7 +62,8 @@ function IDRHazards::killPlayer(%player)
 	%player.damage(%player, %player.getPosition(), 10000, $DamageType::Default);
 }
 
-// Explodes a vehicle immediately and kills all of its riders that are not safe.
+// Explodes a vehicle immediately and kills all of its riders that are not safe
+// and not bots.
 // The final explosion deletes the vehicle.
 function IDRHazards::explodeVehicle(%vehicle)
 {
@@ -85,7 +86,9 @@ function IDRHazards::explodeVehicle(%vehicle)
 
 	for (%i = 0; %i < %riders; %i++)
 	{
-		if (!IDRHazards::isSafe(%rider[%i]))
+		// A bot does not die with its jeep (bots.cs). Water still kills the bot
+		// if the bot itself gets into it.
+		if (!%rider[%i].isIDRBot && !IDRHazards::isSafe(%rider[%i]))
 			IDRHazards::killPlayer(%rider[%i]);
 	}
 }

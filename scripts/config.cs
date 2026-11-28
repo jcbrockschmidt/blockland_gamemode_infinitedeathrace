@@ -403,9 +403,19 @@ $IDR::Bot::DespawnAhead = 500.0;
 // The health of a new bot jeep, as a fraction (0 to 1) of the full health of
 // the vehicle datablock.
 $IDR::Bot::VehicleHealthFraction = 0.2;
-// How long the jeep of a dead bot stays, in milliseconds, if no player gets in
-// it. It does not count toward $IDR::Bot::Count.
+// How long an abandoned jeep (its bot died or left it) stays, in milliseconds,
+// if no player gets in it. It does not count toward $IDR::Bot::Count.
 $IDR::Bot::VehicleLingerMS = 10000;
+// A bot whose jeep is destroyed hops out and continues on foot (see bots.cs).
+// Throttle of a bot on foot, 0.0 to 1.0.
+$IDR::Bot::FootMoveSpeed = 1.0;
+// The hop: the bot starts this far above the position of the jeep, with this
+// upward speed.
+$IDR::Bot::BailHeight = 2.0;
+$IDR::Bot::BailUpSpeed = 8.0;
+// A bot that hopped out takes no damage for the burn time of the jeep plus this
+// time, so that the explosions of the jeep do not kill it. Water still kills it.
+$IDR::Bot::BailProtectExtraMS = 1000;
 // The minimum time between two bot spawns, in milliseconds. Thus, bots do not
 // all spawn at the same time.
 $IDR::Bot::SpawnStaggerMS = 3000;
@@ -414,7 +424,7 @@ $IDR::Bot::SpawnStaggerMS = 3000;
 // on the road from a standstill: 1.0 = 30 units/s (the same as a player at full
 // throttle), 0.8 = 24 units/s. The jeep slows down only slowly when this value
 // goes down while it moves.
-$IDR::Bot::MoveSpeed = 0.5;
+$IDR::Bot::MoveSpeed = 0.7;
 // Navigation: each bot drives to a random point in the next road segment (the
 // road between two control nodes). When the bot is this near to the point, or
 // has passed it, it selects a random point in the segment after that one.
