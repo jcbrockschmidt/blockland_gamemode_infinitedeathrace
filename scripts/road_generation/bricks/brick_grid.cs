@@ -72,6 +72,10 @@ function BrickGrid::init()
 	%bumpId = nameToID($IDR::Brick::BumpDatablock);
 	$IDR::Grid::BumpQuarterSize = %bumpId.brickSizeX * 0.5;
 	$IDR::Grid::BumpZ = $IDR::Grid::BaseZ * 2.0 + %bumpId.brickSizeZ * 0.2 / 2.0;
+	// The brick of the Ramp obstacle also sits on the road surface.
+	%obstacleRampId = nameToID($IDR::Brick::ObstacleRampDatablock);
+	$IDR::Grid::ObstacleRampWidth = %obstacleRampId.brickSizeX * 0.5;
+	$IDR::Grid::ObstacleRampZ = $IDR::Grid::BaseZ * 2.0 + %obstacleRampId.brickSizeZ * 0.2 / 2.0;
 	// All spike bricks have the same width (see obstacle_spikes.cs).
 	%spikeId = nameToID(getField($IDR::Brick::SpikeDatablocks, 0));
 	$IDR::Grid::SpikeWidth = %spikeId.brickSizeX * 0.5;
@@ -207,6 +211,10 @@ function BrickGrid::safeArclenFor(%branchId)
 
 function BrickGrid::placeAndTagSample(%branchId, %edgeId, %arclen, %x, %y, %heading, %width, %advancesFrontier, %obstacleHandle, %work)
 {
+	// An obstacle can put an object on the centerline of its road (Ramp).
+	if (isObject(%obstacleHandle))
+		%obstacleHandle.addCenterSample(%arclen, %x, %y, %heading);
+
 	%half = %width / 2.0;
 	// Step across the road width in half-brick steps, so that the cross-section
 	// reliably includes every cell that it touches. A hard limit applies for

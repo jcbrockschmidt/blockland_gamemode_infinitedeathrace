@@ -129,7 +129,7 @@ function IDRVehicleSpawn::nextLaneOffset(%width)
 }
 
 // Returns "x y z heading" for the next spawn. Returns "" when no placed node
-// near the target arclen has a brick under it and is clear of spikes.
+// near the target arclen has a brick under it and is clear of spikes and ramps.
 function IDRVehicleSpawn::findSpawnPoint()
 {
 	if (!IDRVehicleSpawn::isTrackReady())
@@ -158,7 +158,7 @@ function IDRVehicleSpawn::findSpawnPoint()
 
 	// Try the nearest node first, then its neighbors (best, best+1, best-1,
 	// best+2, ...). A gap obstacle, or bricks that are not spawned yet, can
-	// leave nothing under a node. A spike can be on it or too near to it.
+	// leave nothing under a node. A spike or ramp can be on it or too near to it.
 	%lane = $IDR::Spawn::NextLane;
 	for (%k = 0; %k <= 2 * $IDR::Spawn::SearchNodes; %k++)
 	{
@@ -179,7 +179,7 @@ function IDRVehicleSpawn::findSpawnPoint()
 		%y = %node.y;
 
 		// Move sideways into a lane, if the lane also has road and is clear of
-		// spikes.
+		// spikes and ramps.
 		$IDR::Spawn::NextLane = %lane;  // a rejected node does not use up a lane
 		%offset = IDRVehicleSpawn::nextLaneOffset(%node.width);
 		if (%offset != 0)
@@ -187,14 +187,14 @@ function IDRVehicleSpawn::findSpawnPoint()
 			%laneX = %x - mSin(%heading) * %offset;
 			%laneY = %y + mCos(%heading) * %offset;
 			%laneZ = IDRVehicleSpawn::roadSurfaceZ(%laneX, %laneY);
-			if (%laneZ !$= "" && !IDRSpikes_isNear(%laneX, %laneY, $IDR::Spawn::SpikeClearance))
+			if (%laneZ !$= "" && !IDRObstacle_isNear(%laneX, %laneY, $IDR::Spawn::ObstacleClearance))
 			{
 				%x = %laneX;
 				%y = %laneY;
 				%z = %laneZ;
 			}
 		}
-		if (IDRSpikes_isNear(%x, %y, $IDR::Spawn::SpikeClearance))
+		if (IDRObstacle_isNear(%x, %y, $IDR::Spawn::ObstacleClearance))
 			continue;
 
 		echo("Infinite Deathrace: spawn point node" SPC %index @ "/" @ %count SPC "arclen=" @ %node.arclen SPC "target=" @ %target SPC "tail=" @ %tail SPC "leader=" @ %leader SPC "lane=" @ %offset);

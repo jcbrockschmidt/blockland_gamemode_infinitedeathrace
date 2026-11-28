@@ -159,41 +159,6 @@ function IDRSpikes_isSpread(%px, %py)
 	return true;
 }
 
-// True if the bounding box of a spike is nearer than %radius to the point
-// (%x, %y). vehicle_spawn.cs uses this to keep spawn points clear.
-//
-// A spike is attached to every cell under it. Thus, the cells within %radius of
-// the point hold every spike that is near enough.
-function IDRSpikes_isNear(%x, %y, %radius)
-{
-	%half = $IDR::Grid::SpikeWidth / 2.0;
-	%size = $IDR::Grid::BrickSize;
-	%gx0 = mFloor((%x - %radius) / %size);
-	%gx1 = mFloor((%x + %radius) / %size);
-	%gy0 = mFloor((%y - %radius) / %size);
-	%gy1 = mFloor((%y + %radius) / %size);
-	for (%gx = %gx0; %gx <= %gx1; %gx++)
-	{
-		for (%gy = %gy0; %gy <= %gy1; %gy++)
-		{
-			%brick = BrickGrid::spawnedBrickAt(%gx, %gy);
-			if (!isObject(%brick))
-				continue;
-			for (%i = 0; %i < %brick.onTopCount; %i++)
-			{
-				%spike = %brick.onTop[%i];
-				if (!isObject(%spike) || !%spike.isSpike)
-					continue;
-				%dx = getMax(0, mAbs(%spike.cx - %x) - %half);
-				%dy = getMax(0, mAbs(%spike.cy - %y) - %half);
-				if (%dx * %dx + %dy * %dy < %radius * %radius)
-					return true;
-			}
-		}
-	}
-	return false;
-}
-
 // Plants one spike with its center at (%px, %py), and attaches it to every road
 // brick under it. Returns the spike brick, or 0 if the plant failed.
 function IDRSpikes_spawn(%px, %py)
@@ -217,6 +182,8 @@ function IDRSpikes_spawn(%px, %py)
 		return 0;
 	}
 	%spike.isSpike = 1;
+	// Keeps spawn points clear (see IDRObstacle_isNear).
+	%spike.footprintHalf = $IDR::Grid::SpikeWidth / 2.0;
 	%spike.cx = %px;
 	%spike.cy = %py;
 
