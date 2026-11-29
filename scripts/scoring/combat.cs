@@ -14,7 +14,7 @@
 // spree function of Slayer (isSpecialKill_Slayer_BK, server/modules/BK.cs).
 //
 // Vehicles: when an enemy destroys a vehicle, the points are in proportion to
-// the health that the vehicle had when it spawned (see config.cs, "Points"). A
+// the health that the vehicle had when it spawned (see config/points.cs). A
 // vehicle that its own driver destroys, or that goes into the water, counts for
 // the enemy with the latest damage. The owner and the riders of a vehicle never
 // get points for it.

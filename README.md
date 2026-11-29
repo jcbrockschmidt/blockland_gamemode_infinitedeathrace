@@ -7,12 +7,6 @@ A [Blockland](https://www.blockland.us/) gamemode where players race and fight o
 [Slayer](https://forum.blockland.us/index.php?topic=256245.0)
 (`Gamemode_Slayer`) runs the minigame. Put it in the `Add-Ons` folder.
 
-## Settings
-
-- Points: the "Points" section of `scripts/config.cs`.
-- Other minigame settings: `slayer.mgame.csv`.
-- Track, bots and spawns: the other sections of `scripts/config.cs`.
-
 ## Building
 
 ### Setup
@@ -43,3 +37,19 @@ just build "C:\path\to\folder"
 
 If you add a new top-level file that the game needs, add it to the list in the
 `Justfile`. New `.cs` files in `scripts/` are included automatically.
+
+## Settings
+
+- Points: `scripts/config/points.cs`.
+- Other minigame settings: `slayer.mgame.csv`.
+- Track, obstacles, bricks, spawns, bots and checkpoints: the other files in
+  `scripts/config/`.
+
+To reload all files in `scripts/config/` while the server runs, type this in the
+console:
+
+```
+exec("Add-Ons/Gamemode_InfiniteDeathrace/scripts/config/main.cs");
+```
+
+The comment in `scripts/config/main.cs` tells you when a new value applies.

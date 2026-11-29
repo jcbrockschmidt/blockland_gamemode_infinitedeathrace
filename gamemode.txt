@@ -151,6 +151,6 @@ $Server::Quota::Schedules 1000
 $Server::Quota::Vehicle 100
 
 // Slayer makes the minigame. Its settings are in slayer.mgame.csv, and the
-// point settings are in scripts/config.cs. This line turns off the default
+// point settings are in scripts/config/points.cs. This line turns off the default
 // minigame of the base game.
 $MiniGame::Enabled 0

@@ -1,0 +1,70 @@
+//-----------------------------------------------------------------------------
+// Infinite Deathrace config: AI drivers.
+//
+// main.cs loads this file.
+//-----------------------------------------------------------------------------
+
+//=============================================================================
+// Bots (scripts/gameplay/bots.cs): AI drivers in jeeps
+//=============================================================================
+// Bots are not players. They are not minigame members, and the checkpoints do
+// not track them. Thus, a bot never advances the track.
+//
+// The number of bots that are alive at the same time. When a bot dies, a new
+// bot spawns (after the stagger time). A bot that falls behind is not removed:
+// it can catch up, or it dies when the road under it is deleted (TrailBehind).
+$IDR::Bot::Count = 10;
+// The spawn position of a new bot: this distance (along the road) AHEAD of the
+// leader. The leader is the start of the furthest-reached section, so the
+// furthest player can be up to one section (30-70 units) past it.
+$IDR::Bot::SpawnAhead = 200.0;
+// A random value from -SpawnSpread to +SpawnSpread is added to SpawnAhead for
+// each spawn. Without it, all bots spawn at the same node while the leader
+// does not move.
+$IDR::Bot::SpawnSpread = 60.0;
+// A bot more than this distance (along the road) AHEAD of the leader is deleted,
+// and a new bot spawns at SpawnAhead again. This occurs when no player moves
+// forward (for example, the leader died). It must be more than
+// SpawnAhead + SpawnSpread, else a new bot can be deleted immediately
+// (IDRBots::init writes an error if it is not).
+$IDR::Bot::DespawnAhead = 500.0;
+// The health of a new bot jeep, as a fraction (0 to 1) of the full health of
+// the vehicle datablock.
+$IDR::Bot::VehicleHealthFraction = 0.2;
+// How long an abandoned jeep (its bot died or left it) stays, in milliseconds,
+// if no player gets in it. It does not count toward $IDR::Bot::Count.
+$IDR::Bot::VehicleLingerMS = 10000;
+// A bot whose jeep is destroyed hops out and continues on foot (see bots.cs).
+// Throttle of a bot on foot, 0.0 to 1.0.
+$IDR::Bot::FootMoveSpeed = 1.0;
+// The hop: the bot starts this far above the position of the jeep, with this
+// upward speed.
+$IDR::Bot::BailHeight = 2.0;
+$IDR::Bot::BailUpSpeed = 8.0;
+// A bot that hopped out takes no damage for the burn time of the jeep plus this
+// time, so that the explosions of the jeep do not kill it. Water still kills it.
+$IDR::Bot::BailProtectExtraMS = 1000;
+// The minimum time between two bot spawns, in milliseconds. Thus, bots do not
+// all spawn at the same time.
+$IDR::Bot::SpawnStaggerMS = 3000;
+
+// Throttle of a bot, 0.0 to 1.0 (AIPlayer::setMoveSpeed). Measured 2026-11-28
+// on the road from a standstill: 1.0 = 30 units/s (the same as a player at full
+// throttle), 0.8 = 24 units/s. The jeep slows down only slowly when this value
+// goes down while it moves.
+$IDR::Bot::MoveSpeed = 0.7;
+// Navigation: each bot drives to a random point in the next road segment (the
+// road between two control nodes). When the bot is this near to the point, or
+// has passed it, it selects a random point in the segment after that one.
+$IDR::Bot::ReachDistance = 12.0;
+// The random point is at most this fraction of (half road width - EdgeMargin)
+// from the centerline.
+$IDR::Bot::LateralFraction = 0.8;
+$IDR::Bot::EdgeMargin = 4.0;
+// AIPlayer move tolerance. Keep it less than ReachDistance, so that a bot
+// selects its next point before the engine stops it at the current point.
+$IDR::Bot::MoveTolerance = 3.0;
+// A new bot does not spawn within this distance of another vehicle or player.
+$IDR::Bot::SpawnClearance = 10.0;
+$IDR::Bot::ThinkMS = 200;                       // time between bot updates
+$IDR::Bot::PlayerDatablock = "PlayerNoJet";     // body of a bot ("No-Jet Player")

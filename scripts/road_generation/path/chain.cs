@@ -199,7 +199,7 @@ function IDRChain::pushPlaced(%this, %node)
 
 //-----------------------------------------------------------------------------
 // Heading safety: the guarantee against self-intersection (see the comments on
-// TurnLimitRadians and TurnLimitWindowArclen in config.cs). Parallel arrays,
+// TurnLimitRadians and TurnLimitWindowArclen in config/track.cs). Parallel arrays,
 // FIFO: add at the tail, remove only from the head.
 //-----------------------------------------------------------------------------
 
@@ -289,7 +289,7 @@ function IDRChain::extendFreely(%this, %obstaclesAllowed)
 	// The very first chunk of a branch can turn away sharply. At that time,
 	// the branch still has only the one control node that it shares with its
 	// parent. All other chunks obey MaxChunkTurn. See ForkAbruptTurnMin/Max in
-	// config.cs. The code draws this turn separately from the usual north bias
+	// config/track.cs. The code draws this turn separately from the usual north bias
 	// blend below. It is one intentional separation turn, not a step in the
 	// continuous random walk.
 	%isForkKickoff = (%this.branchId != 0) && (%this.nodeCount() == 1);

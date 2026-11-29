@@ -31,7 +31,7 @@
 // BrickGrid::spawnedBrickAt).
 //-----------------------------------------------------------------------------
 
-// The constants (the ObstacleRamp and Ramp brick values) are in config.cs.
+// The constants (the ObstacleRamp and Ramp brick values) are in config/bricks.cs.
 
 function IDRObstacleModifyBricks_Ramp(%obstacle, %cellSet)
 {

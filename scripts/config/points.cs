@@ -1,0 +1,50 @@
+//-----------------------------------------------------------------------------
+// Infinite Deathrace config: points.
+//
+// main.cs loads this file.
+//-----------------------------------------------------------------------------
+
+//=============================================================================
+// Points (scripts/scoring/): every setting that gives or removes points
+//
+// These values are the defaults of Slayer preferences. The "Infinite Deathrace"
+// game mode (scripts/hooks.cs) and scripts/scoring/prefs.cs give them to
+// Slayer when the minigame starts. Thus, they also show in the Slayer menu.
+// A change in the menu stays until the server stops. A change here is
+// permanent. Do not add rows for these settings to slayer.mgame.csv, because a
+// row there replaces the value here.
+//
+// "Credit": a player who damaged a target, or the vehicle in which the target
+// was, in the last CreditSeconds seconds. If a target dies, or a vehicle is
+// destroyed, with no direct enemy cause (water, suicide, crash), the player
+// with the latest damage gets the kill. Each other player with credit gets an
+// assist.
+//=============================================================================
+$IDR::Points::KillPlayer = 50;
+$IDR::Points::AssistPlayer = 25;
+$IDR::Points::KillBot = 20;
+$IDR::Points::AssistBot = 10;
+// A suicide, and a death with no player to give it to.
+$IDR::Points::Suicide = 0;
+$IDR::Points::Death = 0;
+$IDR::Points::CreditSeconds = 10;
+
+// Points to destroy a vehicle that had the full health of the reference
+// vehicle. Other vehicles give points in proportion to the health that they had
+// when they spawned (rounded). For example, a bot jeep that spawned with 20%
+// health gives 4 points. There are no points for your own vehicle, and no
+// vehicle assists.
+$IDR::Points::Vehicle = 20;
+$IDR::Points::VehicleReference = "JeepVehicle";
+
+// A player gets 1 point for this number of new track segments. Only segments
+// past the furthest segment of that player count. 0 turns this off.
+$IDR::Points::SegmentsPerPoint = 10;
+
+// Killing sprees (the "Bonus Kills" module of Slayer). From kill number
+// SpreeStart in one life, each kill gives SpreeBonus more points. A second kill
+// less than 1 second after the last one gives MultiKillBonus more points (the
+// exact rule is in Slayer, server/modules/BK.cs). Bot kills count.
+$IDR::Points::SpreeStart = 3;
+$IDR::Points::SpreeBonus = 15;
+$IDR::Points::MultiKillBonus = 20;

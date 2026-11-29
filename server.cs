@@ -4,6 +4,8 @@
 // This file is only a small loader. Every real file is in scripts/, divided by
 // subject:
 //
+//   scripts/config/*                      all tunable constants (main.cs loads
+//                                         them)
 //   scripts/road_generation/path/*        stage 1: the road centerline
 //   scripts/road_generation/obstacles/*   stage 2: obstacle positions
 //   scripts/road_generation/bricks/*      stages 3 and 4: brick grid and spawn
@@ -26,7 +28,7 @@
 // has its settings.
 //
 // The load order is important:
-//   - config.cs is before all other files.
+//   - config/main.cs is before all other files.
 //   - util/* is before all files that use it.
 //   - progress/* is before generation_loop.cs and checkpoint_debug.cs, because
 //     both register checkpoint listeners when they load.
@@ -47,7 +49,7 @@ forceRequiredAddOn("Gamemode_Slayer");
 forceRequiredAddOn("Brick_ModTer_BasicPack");
 forceRequiredAddOn("Vehicle_Jeep");
 
-exec("./scripts/config.cs");
+exec("./scripts/config/main.cs");
 exec("./scripts/util/math.cs");
 exec("./scripts/util/pending_work.cs");
 

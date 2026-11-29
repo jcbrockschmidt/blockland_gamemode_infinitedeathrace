@@ -29,7 +29,7 @@
 //-----------------------------------------------------------------------------
 
 // The constants (PerCell, TriesPerSpike, Spacing, and the Spike* brick values)
-// are in config.cs.
+// are in config/obstacles.cs and config/bricks.cs.
 
 function IDRObstacleModifyBricks_Spikes(%obstacle, %cellSet)
 {

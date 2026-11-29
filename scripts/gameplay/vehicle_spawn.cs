@@ -3,7 +3,7 @@
 //
 // To find the spawn point, the code first sets a target BEHIND the leader. The
 // target is $IDR::Spawn::BehindLeaderFraction of the distance from the leader
-// back to the oldest end of the track (see config.cs). The leader is
+// back to the oldest end of the track (see config/spawn.cs). The leader is
 // IDRPipeline::leaderArclen, the start of the furthest-reached section. The
 // spawn point is the placed control node of the main chain that is nearest to
 // the target. All road behind the leader counts as reached. Thus, a spawn or
@@ -209,7 +209,7 @@ function IDRVehicleSpawn::findSpawnPoint()
 // (radians from +X). At the identity rotation, a vehicle faces +Y.
 //
 // A positive angle about +Z turns a model CLOCKWISE, seen from above (measured
-// for bricks, see the angleID notes in config.cs). Thus, +Y turned by theta
+// for bricks, see the angleID notes in config/bricks.cs). Thus, +Y turned by theta
 // faces (sin theta, cos theta). For that to be equal to (cos h, sin h):
 // theta = pi/2 - h.
 function IDRVehicleSpawn::headingRotation(%heading)

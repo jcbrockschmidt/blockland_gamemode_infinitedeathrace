@@ -87,7 +87,7 @@ function IDRObstacleGen::considerEdge(%chain, %node)
 }
 
 // One shared random roll against the ordered, weighted obstacle registry
-// ($IDR::Obstacle::Types in config.cs). The first type whose cumulative chance
+// ($IDR::Obstacle::Types in config/obstacles.cs). The first type whose cumulative chance
 // threshold is more than the roll wins. Returns "" for "no obstacle". This is
 // the usual result, because the sum of the chances is well below 1.
 function IDRObstacleGen::rollType()

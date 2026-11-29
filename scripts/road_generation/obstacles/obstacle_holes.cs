@@ -55,7 +55,7 @@
 //-----------------------------------------------------------------------------
 
 // The constants (Spacing, Chance2x2, Chance1x2, CornerWedgeChance) are in
-// config.cs.
+// config/obstacles.cs.
 
 function IDRObstacleModifyBricks_Holes(%obstacle, %cellSet)
 {
@@ -204,7 +204,7 @@ function IDRHoles_isNearSpawnedHole(%gx, %gy, %w, %h, %spacing)
 // removes it. Returns the number of wedges.
 //
 // A wedge fills the corner (%sx, %sy) of its cell (each -1 or 1) and cuts the
-// diagonally opposite corner. The corner names are the same as in config.cs
+// diagonally opposite corner. The corner names are the same as in config/bricks.cs
 // (WedgeAngleID): tl = -X-Y, tr = +X-Y, br = +X+Y, bl = -X+Y. No ternary: see the
 // file comment.
 function IDRHoles_fill(%gx, %gy, %w, %h)

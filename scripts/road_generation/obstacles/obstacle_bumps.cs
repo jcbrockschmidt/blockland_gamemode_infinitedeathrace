@@ -34,7 +34,8 @@
 //-----------------------------------------------------------------------------
 
 // The constants (PerCell, TriesPerBump, Spacing, Quarters, the Bump* brick
-// values, and the shared PositionStep and Epsilon) are in config.cs.
+// values, and the shared PositionStep and Epsilon) are in config/obstacles.cs
+// and config/bricks.cs.
 
 function IDRObstacleModifyBricks_Bumps(%obstacle, %cellSet)
 {

@@ -68,7 +68,7 @@ function IDRScheduledReset()
 
 // Slayer keeps one template for each game mode. The "default_" fields are the
 // start values of Slayer settings (the field name after "default_" is the
-// minigame variable of the setting). All point values are in config.cs. All
+// minigame variable of the setting). All point values are in config/points.cs. All
 // other settings of the minigame are in slayer.mgame.csv.
 //
 // The template stays when this file runs again on the same server, because the

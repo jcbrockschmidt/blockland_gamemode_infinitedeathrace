@@ -56,6 +56,15 @@
 // (from an obstacle), prune, and pruneStaleBricks in brick_spawner.cs.
 //-----------------------------------------------------------------------------
 
+// Sets the config values that depend on the brick size. A config reload sets
+// them to 0 (scripts/config/bricks.cs). Thus, scripts/config/main.cs also calls
+// this function.
+function IDRDeriveGridConfig()
+{
+	$IDR::ClassifyLagArclen = $IDR::ChunkLengthMax + $IDR::Grid::BrickSize;
+	$IDR::MergeHoldPastMerge = $IDR::ClassifyLagArclen;
+}
+
 function BrickGrid::init()
 {
 	// Datablock sizes are not world units. One brickSizeX stud is 0.5 units
@@ -80,8 +89,7 @@ function BrickGrid::init()
 	%spikeId = nameToID(getField($IDR::Brick::SpikeDatablocks, 0));
 	$IDR::Grid::SpikeWidth = %spikeId.brickSizeX * 0.5;
 	echo("Infinite Deathrace: BrickGrid::init() BrickSize =" SPC $IDR::Grid::BrickSize SPC "BaseZ =" SPC $IDR::Grid::BaseZ);
-	$IDR::ClassifyLagArclen = $IDR::ChunkLengthMax + $IDR::Grid::BrickSize;
-	$IDR::MergeHoldPastMerge = $IDR::ClassifyLagArclen;
+	IDRDeriveGridConfig();
 
 	// The one merge hold (see BrickGrid::openMergeHold/mergeHoldFrom).
 	$IDR::Grid::MergeHoldBranch = "";

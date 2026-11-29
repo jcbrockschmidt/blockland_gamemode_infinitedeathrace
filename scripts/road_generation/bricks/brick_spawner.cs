@@ -46,7 +46,7 @@ function IDRBrickSpawner::init()
 // (ServerLoadSaveFile_Tick). The values: 0 = identity, 1 = "0 0 1 pi/2", 2 =
 // "0 0 1 pi", 3 = "0 0 -1 pi/2". The effect of each angleID on a specific
 // brick model (the cut wedge corner, the climb direction of a ramp) is
-// measured, not derived. See WedgeAngleID/RampAngleID in config.cs.
+// measured, not derived. See WedgeAngleID/RampAngleID in config/bricks.cs.
 function IDRBrickSpawner::angleRotation(%angleID)
 {
 	if (%angleID == 1)

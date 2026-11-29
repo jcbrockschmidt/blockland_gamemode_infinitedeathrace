@@ -19,7 +19,7 @@
 // a confirmed, documented TorqueScript idiom. See the note in
 // TORQUESCRIPT_GUIDE.md about dynamic dispatch with an isFunction() guard. For
 // a real example, see Blockland Archive/Add-ons/Pre-v9/Bots/AddOn_SpaceBots.cs:
-// call("SBotBehaviour" @ %string, %this, %obj, %i). Every type in config.cs
+// call("SBotBehaviour" @ %string, %this, %obj, %i). Every type in config/obstacles.cs
 // defines such a function (see obstacle_gap.cs, obstacle_bumps.cs,
 // obstacle_spikes.cs, obstacle_ramp.cs and obstacle_holes.cs). afterSpawn()
 // below uses the same dispatch.

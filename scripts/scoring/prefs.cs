@@ -7,7 +7,7 @@
 //
 // Each object below adds one setting to the "Points" category of Slayer. The
 // value is a field of the minigame (for example, %mini.idr_pointsAssistPlayer).
-// The defaults are in the "Points" section of config.cs. The Slayer
+// The defaults are in config/points.cs. The Slayer
 // compatibility file for Gamemode_ZAPT adds its settings in the same way.
 //
 // If a setting already exists (this file ran again), Slayer replaces it.
