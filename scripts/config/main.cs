@@ -32,6 +32,7 @@ exec("./bricks.cs");
 exec("./spawn.cs");
 exec("./spawn_room.cs");
 exec("./shop.cs");
+exec("./items.cs");
 exec("./bots.cs");
 exec("./points.cs");
 exec("./checkpoints.cs");

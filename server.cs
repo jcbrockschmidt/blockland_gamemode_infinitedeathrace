@@ -30,6 +30,9 @@
 //   scripts/shop/*                        the item shop in the spawn room: item
 //                                         list, nametags and animation, buy
 //                                         dialog, pickup and grenade limits
+//   scripts/spawn_room/loadout.cs         the loadout: saved at Start Racing,
+//                                         given back at a spawn in the room
+//   scripts/gameplay/item_drops.cs        what a drop does
 //   scripts/debug/debug_harness.cs        TEMPORARY test commands
 //   scripts/debug/checkpoint_debug.cs     TEMPORARY checkpoint outlines/tools
 //   scripts/hooks.cs                      the Slayer game mode; starts the
@@ -122,6 +125,9 @@ exec("./scripts/shop/catalog.cs");
 exec("./scripts/shop/display.cs");
 exec("./scripts/shop/purchase.cs");
 exec("./scripts/shop/pickup.cs");
+
+exec("./scripts/spawn_room/loadout.cs");
+exec("./scripts/gameplay/item_drops.cs");
 
 exec("./scripts/debug/debug_harness.cs");
 exec("./scripts/debug/checkpoint_debug.cs");

@@ -71,6 +71,10 @@ function IDRShop::freeSlot(%player)
 function IDRShop::putTool(%player, %slot, %data)
 {
 	%player.tool[%slot] = %data.getId();
+	// The base game counts the guns of a player (its pickups check the count), as
+	// the drop code does too.
+	if (%data.className $= "Weapon")
+		%player.weaponCount++;
 	messageClient(%player.client, 'MsgItemPickup', '', %slot, %data.getId());
 }
 

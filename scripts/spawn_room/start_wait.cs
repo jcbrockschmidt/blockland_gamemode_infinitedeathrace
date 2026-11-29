@@ -69,8 +69,6 @@ function IDRStartWait::begin(%client)
 		return;
 	}
 
-	// Stage 4.4: save the loadout of the player here.
-
 	%camera = IDRStartWait::makeCamera(%point);
 	if (!isObject(%camera))
 	{
@@ -375,6 +373,8 @@ function GameConnection::idrStartWaitTick(%this)
 // Puts the player on the track. Returns true on success.
 function IDRStartWait::spawn(%client)
 {
+	// The loadout is the inventory now, before the body goes into the jeep (4.4).
+	IDRLoadout::save(%client);
 	if (isObject(IDRVehicleSpawn::spawnClient(%client)))
 		return true;
 	IDRStartRacing::refuse(%client, "There is no clear road now. Try again.");
