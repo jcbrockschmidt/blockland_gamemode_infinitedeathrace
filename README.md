@@ -46,32 +46,22 @@ just build "C:\path\to\folder"
 If you add a new top-level file that the game needs, add it to the list in the
 `Justfile`. New `.cs` files in `scripts/` are included automatically.
 
-## Item shop
+## Player commands
 
-The spawn room sells weapons and grenades for points. Each brick in the spawn
-room that has an item is a shop item. Set the item in the save file or with the
-wrench.
+| Command | Effect |
+|---|---|
+| `/stats [PLAYER NAME]` | Shows the stats of you, or of the named player: all-time points, points, playtime, kills, deaths, destroyed vehicles, best kill spree, purchases, first join, last seen and owned items. |
 
-- Look at a shop item to see its name and your state: the price, `Owned` or
-  `Free`. A red price means that you do not have enough points. An underlined
-  name means that you own the item, or that it is free.
-- Click it with an empty hand to buy it, or to get an item that you own. You can
-  also walk into an item that you own. The item is transparent for a moment after
-  each pickup.
-- A gun is bought one time. A grenade is bought one charge at a time, 5 at most.
-  Each charge raises the number of that grenade that you can carry in the spawn
-  room. On the track, you can pick up any grenade, up to 5.
-- Purchases are permanent.
-
-The items for sale and their prices are in `scripts/config/shop_items.csv`. A
-price of 0 makes an item free. An item with no row shows `NEEDS PRICE` and is
-not for sale. The server reads the file when it starts.
+A part of the name is sufficient, if only one player matches. `/stats` also finds
+a saved player who is not in the game. `/resetPlayerData` needs a player who is
+in the game.
 
 ## Admin commands
 
 | Command | Effect |
 |---|---|
-| `/setScore AMOUNT [PLAYER NAME]` | Sets the current points of you, or of the named player. The all-time points do not change. |
+| `/resetPlayerData [PLAYER NAME]` | Deletes all save data of the named player (points, items and stats), after an "Are you sure?" dialog. The player goes back to the spawn room. This is permanent. |
+| `/setScore [AMOUNT] [PLAYER NAME]` | Sets the current points of you, or of the named player. The all-time points do not change. |
 | `/reloadSpawn` | Loads the spawn room again. |
 | `/resetMiniGame` | Builds a new track. |
 
@@ -98,9 +88,9 @@ The comment in `scripts/config/main.cs` tells you when a new value applies.
 
 The server keeps one file for each player in
 `Blockland\config\server\InfiniteDeathrace\players\`. The file has the current
-points, the all-time points, the playtime in the minigame and the shop
-purchases. Each type of server has its own folder, so the types do not share
-data:
+points, the all-time points, the playtime in the minigame, the stats, the
+loadout and the shop purchases. Each type of server has its own folder, so the
+types do not share data:
 
 | Server | File | The player is identified by |
 |---|---|---|

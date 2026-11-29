@@ -21,6 +21,9 @@
 //
 // Not counted: a push that does no damage (for example, a ram that pushes a
 // jeep into the water).
+//
+// This file also increases the stat counters of /stats (see
+// persistence/commands.cs).
 //-----------------------------------------------------------------------------
 
 function IDRScore::give(%client, %points, %reason)
@@ -44,6 +47,7 @@ function IDRScore::giveAssists(%target, %killer, %victim, %points, %reason)
 function IDRScore::botKill(%bot, %sourceObject, %killer)
 {
 	%mg = IDRMinigame();
+	IDRStats::count(%killer, "botKills");
 	IDRScore::give(%killer, %mg.points_killBot, "bot kill");
 	IDRScore::giveAssists(%bot, %killer, "", %mg.idr_pointsAssistBot, "bot assist");
 
@@ -54,6 +58,7 @@ function IDRScore::botKill(%bot, %sourceObject, %killer)
 	if (!isObject(%killer.player) || !isFunction("isSpecialKill_Slayer_BK"))
 		return;
 	%special = isSpecialKill_Slayer_BK(%bot, %sourceObject, %killer, %mg);
+	IDRStats::recordSpree(%killer);
 	if (getFieldCount(%special) > 1)
 		%mg.messageAll('', "\c3" @ %killer.getPlayerName() SPC getField(%special, 1));
 }
@@ -110,9 +115,13 @@ function IDRScore::vehicleDamaged(%vehicle, %attacker, %riders, %levelBefore)
 	else
 		%killer = IDRCredit::latest(%vehicle, %own);
 
+	if (!isObject(%killer))
+		return;
+	IDRStats::count(%killer, "vehiclesDestroyed");
+
 	%mg = IDRMinigame();
 	%reference = $IDR::Points::VehicleReference;
-	if (!isObject(%killer) || !isObject(%mg) || !isObject(%reference))
+	if (!isObject(%mg) || !isObject(%reference))
 		return;
 	%points = mFloor(%mg.idr_pointsVehicle * %vehicle.idrStartHealth / %reference.maxDamage + 0.5);
 	IDRScore::give(%killer, %points, "destroyed vehicle" SPC %vehicle SPC "startHealth=" @ %vehicle.idrStartHealth);
@@ -124,7 +133,8 @@ package IDRScoring
 	{
 		// The base game clears %client.player in this call. Read it first.
 		%body = %client.player;
-		if (IDRVehicleSpawn::isMember(%client) && isObject(%body))
+		%counts = IDRVehicleSpawn::isMember(%client) && isObject(%body);
+		if (%counts)
 		{
 			if (!isObject(%sourceClient) || %sourceClient == %client)
 			{
@@ -143,7 +153,24 @@ package IDRScoring
 				IDRScore::giveAssists(%body, %sourceClient, %client, %mg.idr_pointsAssistPlayer, "player assist");
 			}
 		}
+
+		// The player who gets the kill. The base game gives the kill of a fall
+		// to the player who pushed less than 1 second before.
+		%killer = %sourceClient;
+		if (%counts && %damageType == $DamageType::Impact && isObject(%body.lastPusher) && getSimTime() - %body.lastPushTime <= 1000)
+			%killer = %body.lastPusher;
+
 		Parent::onDeath(%client, %sourceObject, %sourceClient, %damageType, %damLoc);
+
+		if (!%counts)
+			return;
+		IDRStats::count(%client, "deaths");
+		if (isObject(%killer) && %killer != %client && IDRVehicleSpawn::isMember(%killer))
+		{
+			IDRStats::count(%killer, "playerKills");
+			// After the parent, because Slayer counts the spree in it.
+			IDRStats::recordSpree(%killer);
+		}
 	}
 
 	function Armor::Damage(%data, %obj, %sourceObject, %position, %damage, %damageType)

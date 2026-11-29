@@ -27,6 +27,8 @@
 //                                         track progress
 //   scripts/persistence/player_data.cs    one save file for each player
 //   scripts/persistence/admin_commands.cs /setScore
+//   scripts/persistence/commands.cs       stat counters, /stats and
+//                                         /resetPlayerData
 //   scripts/shop/*                        the item shop in the spawn room: item
 //                                         list, nametags and animation, buy
 //                                         dialog, pickup and grenade limits
@@ -120,6 +122,7 @@ exec("./scripts/scoring/segments.cs");
 
 exec("./scripts/persistence/player_data.cs");
 exec("./scripts/persistence/admin_commands.cs");
+exec("./scripts/persistence/commands.cs");
 
 exec("./scripts/shop/catalog.cs");
 exec("./scripts/shop/display.cs");

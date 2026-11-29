@@ -16,7 +16,10 @@
 // older build does not delete the fields of a newer one. Fields:
 //   version, name (last seen), currentPoints, allTimePoints, playtimeSeconds,
 //   firstJoin, lastSeen, purchases, pointsSpent,
-//   owned_<item datablock> (one for each bought item, see shop/catalog.cs)
+//   playerKills, botKills, deaths, vehiclesDestroyed, bestKillSpree (stat
+//   counters, see commands.cs),
+//   owned_<item datablock> (one for each bought item, see shop/catalog.cs),
+//   loadout (see spawn_room/loadout.cs)
 //
 // CACHE: one ScriptObject for each save file, in the IDR_SaveCache group. The
 // code loads it when the player connects and keeps it until the server closes.
@@ -98,6 +101,26 @@ function IDRSave::addInt(%a, %b)
 	if (%sum < 0)
 		return %sum;
 	return %sum | 0;
+}
+
+// Gives %data the default value of each field that it does not have. These are
+// the values of a new player.
+function IDRSave::setDefaults(%data)
+{
+	IDRSave::setDefault(%data, "version", $IDR::Save::Version);
+	IDRSave::setDefault(%data, "name", "");
+	IDRSave::setDefault(%data, "currentPoints", 0);
+	IDRSave::setDefault(%data, "allTimePoints", 0);
+	IDRSave::setDefault(%data, "playtimeSeconds", 0);
+	IDRSave::setDefault(%data, "firstJoin", getDateTime());
+	IDRSave::setDefault(%data, "lastSeen", getDateTime());
+	IDRSave::setDefault(%data, "purchases", 0);
+	IDRSave::setDefault(%data, "pointsSpent", 0);
+	IDRSave::setDefault(%data, "playerKills", 0);
+	IDRSave::setDefault(%data, "botKills", 0);
+	IDRSave::setDefault(%data, "deaths", 0);
+	IDRSave::setDefault(%data, "vehiclesDestroyed", 0);
+	IDRSave::setDefault(%data, "bestKillSpree", 0);
 }
 
 //-----------------------------------------------------------------------------
@@ -255,15 +278,7 @@ function IDRSave::load(%base)
 	else
 		echo("Infinite Deathrace: no save file" SPC %path @ ", new player");
 
-	IDRSave::setDefault(%data, "version", $IDR::Save::Version);
-	IDRSave::setDefault(%data, "name", "");
-	IDRSave::setDefault(%data, "currentPoints", 0);
-	IDRSave::setDefault(%data, "allTimePoints", 0);
-	IDRSave::setDefault(%data, "playtimeSeconds", 0);
-	IDRSave::setDefault(%data, "firstJoin", getDateTime());
-	IDRSave::setDefault(%data, "lastSeen", getDateTime());
-	IDRSave::setDefault(%data, "purchases", 0);
-	IDRSave::setDefault(%data, "pointsSpent", 0);
+	IDRSave::setDefaults(%data);
 
 	IDR_SaveCache.add(%data);
 	IDR_SaveCache.byPath[%base] = %data;
@@ -310,6 +325,31 @@ function IDRSave::write(%data, %reason)
 	$IDR::Save::WriteCount++;
 	echo("Infinite Deathrace: saved" SPC %data.path SPC "(" @ %reason @ ") points=" @ %data.val["currentPoints"] SPC "allTime=" @ %data.val["allTimePoints"] SPC "playtime=" @ %data.val["playtimeSeconds"] SPC "writes=" @ $IDR::Save::WriteCount);
 	return true;
+}
+
+// Deletes all data of %data: removes the file, gives %data only the values of a
+// new player (unknown keys go too), and writes the new file at once. Returns true
+// if that write succeeds. If it fails, %data stays dirty, so a later write tries
+// again.
+function IDRSave::reset(%data)
+{
+	// First the old files, so that old data cannot come back from a failed write.
+	// A complete .tmp file would win over the real file at the next load.
+	fileDelete(%data.tmpPath);
+	fileDelete(%data.path);
+
+	for (%i = 0; %i < %data.keyCount; %i++)
+	{
+		%key = %data.keyName[%i];
+		%data.val[%key] = "";
+		%data.has[%key] = "";
+		%data.keyName[%i] = "";
+	}
+	%data.keyCount = 0;
+	%data.sessionStart = "";
+	%data.carryMS = "";
+	IDRSave::setDefaults(%data);
+	return IDRSave::write(%data, "reset");
 }
 
 //-----------------------------------------------------------------------------

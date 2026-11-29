@@ -22,3 +22,13 @@ $IDR::Save::FlushIntervalMS = 300000;
 // The font of the chat warning for a player who has the LAN name of another
 // player.
 $IDR::Save::WarningFont = "<font:impact:30>";
+
+//=============================================================================
+// /stats and /resetPlayerData (scripts/persistence/commands.cs)
+//=============================================================================
+// The shortest time between two uses of /stats by one player.
+$IDR::Stats::CooldownMS = 3000;
+// The time in which an admin must click Yes in the dialog of /resetPlayerData.
+$IDR::DataReset::ConfirmTimeoutMS = 30000;
+// The font of the title line of /stats. Impact is a heavy font, so it looks bold.
+$IDR::Stats::TitleStyle = "<font:impact:28>";
