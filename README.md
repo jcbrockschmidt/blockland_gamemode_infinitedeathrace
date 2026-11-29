@@ -4,8 +4,15 @@ A [Blockland](https://www.blockland.us/) gamemode where players race and fight o
 
 ## Requirements
 
-[Slayer](https://forum.blockland.us/index.php?topic=256245.0)
-(`Gamemode_Slayer`) runs the minigame. Put it in the `Add-Ons` folder.
+Download these and put them in the `Add-Ons` folder.
+
+| Add-on | File name | Download | Other links |
+|---|---|---|---|
+| Slayer | `Gamemode_Slayer` | **[Download](https://blocklandglass.com/addons/addon/110)** ([Mirror](https://blockland.online/rtb/addons/3755/slayer)) | [Forum](https://forum.blockland.us/index.php?topic=256245.0) |
+| AEBase | `Weapon_AEBase` | **[Download](https://github.com/Zinlock/blockland-dump/raw/refs/heads/main/mods/Weapon_AEBase.zip)** | [Forum](https://forum.blockland.us/index.php?topic=327820.0), [Repository](https://github.com/Zinlock/Weapon_AEBase) |
+| AEBase Rallypack | `Weapon_AEBase_Rallypack` | **[Download](https://github.com/Zinlock/blockland-dump/raw/refs/heads/main/mods/Weapon_AEBase_Rallypack.zip)** | [Forum](https://forum.blockland.us/index.php?topic=327820.0), [Repository](https://github.com/Zinlock/Weapon_AEBase_Rallypack) |
+| AEBase Breach & Enter (B&E) | `Weapon_AEBase_BreachEnter` | **[Download](https://github.com/Zinlock/blockland-dump/raw/refs/heads/main/mods/Weapon_AEBase_BreachEnter.zip)** | [Forum](https://forum.blockland.us/index.php?topic=327820.0), [Repository](https://github.com/Zinlock/Weapon_AEBase_BreachEnter) |
+| Grenades Pack | `Weapon_Grenades` | **[Download](https://blocklandglass.com/addons/addon/1324)** ([Mirror](https://github.com/Zinlock/blockland-dump/raw/refs/heads/main/mods/Weapon_Grenades.zip)) | [Repository](https://github.com/Zinlock/Weapon_Grenades) |
 
 ## Building
 

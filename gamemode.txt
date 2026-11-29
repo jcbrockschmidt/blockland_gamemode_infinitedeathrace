@@ -87,7 +87,15 @@ ADDON Weapon_Rocket_Launcher
 ADDON Weapon_Spear
 ADDON Weapon_Sword
 
+// Third-party weapons (see README.md for the downloads). The Rallypack and
+// Breach & Enter packs need Weapon_AEBase.
+ADDON Weapon_AEBase
+ADDON Weapon_AEBase_BreachEnter
+ADDON Weapon_AEBase_Rallypack
+ADDON Weapon_Grenades
+
 // Runs the minigame (see slayer.mgame.csv and scripts/hooks.cs)
+// See README.md for the downloads.
 ADDON Gamemode_Slayer
 
 // This gamemode
