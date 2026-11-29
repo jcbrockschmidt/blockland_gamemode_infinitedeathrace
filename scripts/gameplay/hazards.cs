@@ -32,7 +32,7 @@
 // function can still return a minigame.
 function IDRHazards::isSafe(%player)
 {
-	return isObject(%player.client) && !IDRVehicleSpawn::isMember(%player.client);
+	return isObject(%player.client) && !IDRMinigame::isMember(%player.client);
 }
 
 // Returns true if %vehicle carries at least one safe player and no member of
@@ -45,7 +45,7 @@ function IDRHazards::isVehicleSafe(%vehicle)
 		%client = %vehicle.getMountedObject(%i).client;
 		if (!isObject(%client))
 			continue;
-		if (IDRVehicleSpawn::isMember(%client))
+		if (IDRMinigame::isMember(%client))
 			return false;
 		%safe = true;
 	}
@@ -69,27 +69,20 @@ function IDRHazards::explodeVehicle(%vehicle)
 {
 	// finalExplosion() unmounts every rider and deletes the vehicle. Thus,
 	// collect the riders first.
-	%riders = 0;
-	for (%i = 0; %i < %vehicle.getMountedObjectCount(); %i++)
-	{
-		%obj = %vehicle.getMountedObject(%i);
-		if (%obj.getType() & $TypeMasks::PlayerObjectType)
-		{
-			%rider[%riders] = %obj;
-			%riders++;
-		}
-	}
+	%riders = IDRVehicle::riders(%vehicle);
+	%count = getWordCount(%riders);
 
-	echo("Infinite Deathrace: vehicle" SPC %vehicle SPC "touched liquid -- exploding, riders=" @ %riders);
+	echo("Infinite Deathrace: vehicle" SPC %vehicle SPC "touched liquid -- exploding, riders=" @ %count);
 	%vehicle.damage(%vehicle, %vehicle.getPosition(), 10000, $DamageType::Default);
 	%vehicle.finalExplosion();
 
-	for (%i = 0; %i < %riders; %i++)
+	for (%i = 0; %i < %count; %i++)
 	{
+		%rider = getWord(%riders, %i);
 		// A bot does not die with its jeep (bots.cs). Water still kills the bot
 		// if the bot itself gets into it.
-		if (!%rider[%i].isIDRBot && !IDRHazards::isSafe(%rider[%i]))
-			IDRHazards::killPlayer(%rider[%i]);
+		if (isObject(%rider) && !%rider.isIDRBot && !IDRHazards::isSafe(%rider))
+			IDRHazards::killPlayer(%rider);
 	}
 }
 

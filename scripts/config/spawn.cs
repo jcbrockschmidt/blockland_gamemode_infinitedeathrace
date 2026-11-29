@@ -74,20 +74,20 @@ $IDR::Spawn::PathHalfWidth = 5.0;
 $IDR::Spawn::RetryMS = 500;
 $IDR::Spawn::PathMaxWaitMS = 30000;
 // The spline parameter step that measures the road direction at the spawn node
-// (see IDRVehicleSpawn::headingAt). sampleSegment uses 0.001. That step is only
+// (see IDRRoad::segmentPose). IDRChain::sampleSegment uses 0.001. That step is only
 // ~0.05 units long. Because TorqueScript numbers have 6 digits, such a step
 // gives ~1 degree of noise at |coordinates| in the hundreds. A value of 0.01
 // (~0.5 units) keeps the noise near 0.1 degree, with no visible curve bias.
 $IDR::Spawn::TangentStep = 0.01;
 // The projectile of the spawn effect around a new player or bot vehicle
-// (IDRVehicleSpawn::spawnEffect). spawnProjectile is the effect of a vehicle
+// (IDRVehicle::spawnEffect). spawnProjectile is the effect of a vehicle
 // spawn brick in the base game. "" turns the effect off.
 $IDR::Spawn::EffectProjectile = "spawnProjectile";
 // The size of the spawn effect. 1.0 is the size of the base game effect.
 $IDR::Spawn::EffectScale = 2.5;
 // The public owner of vehicles that no player owns (bot jeeps): one hidden brick
 // in BrickGroup_888888, the same public owner as the road bricks (see
-// IDRVehicleSpawn::publicOwnerBrick). It is not planted, and it does not render,
+// IDRVehicle::publicOwnerBrick). It is not planted, and it does not render,
 // collide or take raycasts. Thus, its datablock and position have no effect on
 // the game.
 $IDR::Spawn::PublicOwnerDatablock = "brick1x1fData";   // "1x1F" plate

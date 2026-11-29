@@ -1,5 +1,6 @@
 //-----------------------------------------------------------------------------
-// IDRObstacleGen: stage 2. It decides which control node edges get an obstacle.
+// IDRObstacleGen: the obstacle part of the road pipeline. It decides which
+// control node edges get an obstacle.
 // A direct port of ObstacleGenerator and _ChainObstacles in
 // prototype/obstacle_gen.py. The architecture of this port makes it simpler.
 // IDRPipeline::onNewEdge (see generation_loop.cs) calls considerEdge() exactly

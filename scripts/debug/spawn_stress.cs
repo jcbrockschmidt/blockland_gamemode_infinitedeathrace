@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// TEMPORARY: spawn stress test (plans/stage-4-6-spawn-stress-test.md, part B).
+// TEMPORARY: spawn stress test.
 //
 // It simulates up to 64 players who enter the track, drive with the logic of the
 // bots, die and enter again. It measures each spawn.
@@ -137,7 +137,7 @@ function IDRStress::resetTotals()
 
 function IDRStress::start(%count, %gapMS)
 {
-	if (!isObject(IDRMinigame()) || !IDRVehicleSpawn::isTrackReady())
+	if (!isObject(IDRMinigame()) || !IDRRoad::isTrackReady())
 	{
 		echo("IDRStress: the track is not ready.");
 		return;
@@ -327,12 +327,12 @@ function IDRStress::keepLane(%fake)
 	%arclen = getWord(%road, 0);
 	if (getSimTime() < %fake.keepUntil)
 	{
-		%pose = IDRVehicleSpawn::roadPose(%arclen + 25);
+		%pose = IDRRoad::pose(%arclen + 25);
 		// Keep inside the road where it is narrower.
 		%half = getMax(0, IDRStress::widthAt(%arclen + 25) / 2.0 - $IDR::Spawn::EdgeMargin);
 		%offset = mClampF(%fake.keepOffset, -%half, %half);
 		%target = IDRMath::pointAtOffset(getWord(%pose, 0), getWord(%pose, 1), getWord(%pose, 2), %offset);
-		%body.setMoveDestination(%target SPC ($IDR::Grid::BaseZ * 2.0));
+		%body.setMoveDestination(%target SPC $IDR::Grid::RoadTopZ);
 		return;
 	}
 	%fake.keepUntil = "";

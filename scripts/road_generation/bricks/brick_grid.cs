@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// BrickGrid: stage 3. It rasterizes the fine road samples onto a fixed grid of
+// BrickGrid: the brick grid part of the road pipeline. It rasterizes the fine road samples onto a fixed grid of
 // brick-sized cells. It classifies the shape of each cell when that is safe.
 // Then it lets an obstacle change its own footprint before any brick spawns. A
 // direct port of BrickLayer in prototype/brick_layer.py.
@@ -11,7 +11,7 @@
 // The solution separates "placed" from "classified". See the module docstring
 // of prototype/brick_layer.py.
 //
-// Data model (see the leak-avoidance table in the Stage 2 plan):
+// Data model:
 //   $IDR::Grid::CellObj[gx,gy]   The ONE spatial index. An entry holds an
 //                                IDRPendingCell (not yet spawned) or a real
 //                                spawned fxDTSBrick (see brick_spawner.cs). The
@@ -74,17 +74,19 @@ function BrickGrid::init()
 	%squareId = nameToID($IDR::Brick::SquareDatablock);
 	$IDR::Grid::BrickSize = %squareId.brickSizeX * 0.5;
 	$IDR::Grid::BaseZ = %squareId.brickSizeZ * 0.2 / 2.0;
-	// A ramp brick sits on the road surface (2 * BaseZ).
+	// The road surface: the top of a ground brick.
+	$IDR::Grid::RoadTopZ = $IDR::Grid::BaseZ * 2.0;
+	// A ramp brick sits on the road surface.
 	%rampId = nameToID($IDR::Brick::RampDatablock);
-	$IDR::Grid::RampZ = $IDR::Grid::BaseZ * 2.0 + %rampId.brickSizeZ * 0.2 / 2.0;
+	$IDR::Grid::RampZ = $IDR::Grid::RoadTopZ + %rampId.brickSizeZ * 0.2 / 2.0;
 	// A bump quarter also sits on the road surface (see obstacle_bumps.cs).
 	%bumpId = nameToID($IDR::Brick::BumpDatablock);
 	$IDR::Grid::BumpQuarterSize = %bumpId.brickSizeX * 0.5;
-	$IDR::Grid::BumpZ = $IDR::Grid::BaseZ * 2.0 + %bumpId.brickSizeZ * 0.2 / 2.0;
+	$IDR::Grid::BumpZ = $IDR::Grid::RoadTopZ + %bumpId.brickSizeZ * 0.2 / 2.0;
 	// The brick of the Ramp obstacle also sits on the road surface.
 	%obstacleRampId = nameToID($IDR::Brick::ObstacleRampDatablock);
 	$IDR::Grid::ObstacleRampWidth = %obstacleRampId.brickSizeX * 0.5;
-	$IDR::Grid::ObstacleRampZ = $IDR::Grid::BaseZ * 2.0 + %obstacleRampId.brickSizeZ * 0.2 / 2.0;
+	$IDR::Grid::ObstacleRampZ = $IDR::Grid::RoadTopZ + %obstacleRampId.brickSizeZ * 0.2 / 2.0;
 	// All spike bricks have the same width (see obstacle_spikes.cs).
 	%spikeId = nameToID(getField($IDR::Brick::SpikeDatablocks, 0));
 	$IDR::Grid::SpikeWidth = %spikeId.brickSizeX * 0.5;
@@ -102,6 +104,35 @@ function BrickGrid::init()
 	$IDR::Grid::MaxPlacedArclen = 0.0;
 
 	IDRBrickSpawner::init();
+}
+
+// Deletes every spawned road brick, every pending cell, obstacle instance and
+// queued sample, and the sets that hold them. init() makes new, empty sets. The
+// deletions release the work tokens of the cells and samples.
+//
+// This intentionally does not clear $IDR::Grid::CellObj (the spatial cache in a
+// fake array). Each entry is already stale (isObject() on a deleted handle
+// safely returns false), or the next placement at that coordinate overwrites
+// it.
+function BrickGrid::clear()
+{
+	IDRBrickSpawner::shutdown();
+	// These sets do not own their objects: delete the objects, then the set.
+	if (isObject($IDR::Grid::Pending))
+	{
+		$IDR::Grid::Pending.deleteAll();
+		$IDR::Grid::Pending.delete();
+	}
+	if (isObject($IDR::Grid::Ready))
+	{
+		$IDR::Grid::Ready.deleteAll();
+		$IDR::Grid::Ready.delete();
+	}
+	if (isObject($IDR::Grid::SampleQueue))
+	{
+		$IDR::Grid::SampleQueue.deleteAll();
+		$IDR::Grid::SampleQueue.delete();
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -212,7 +243,7 @@ function BrickGrid::safeArclenFor(%branchId)
 }
 
 //-----------------------------------------------------------------------------
-// Place and tag: sub-stages 1 and 2. This part knows nothing about shape
+// Steps 1 and 2, place and tag. This part knows nothing about shape
 // classification. It only decides which cells exist and, for a tagged cell,
 // which obstacle owns it.
 //-----------------------------------------------------------------------------
@@ -307,7 +338,7 @@ function BrickGrid::tagObstacleCell(%cellObj, %obstacleHandle, %edgeId)
 }
 
 //-----------------------------------------------------------------------------
-// Classify: sub-stage 3a. Only a clean convex corner pattern (exactly two
+// Step 3a, classify. Only a clean convex corner pattern (exactly two
 // adjacent orthogonal neighbors are present) becomes a wedge. All other cells
 // stay plain squares.
 //-----------------------------------------------------------------------------
@@ -429,7 +460,7 @@ function BrickGrid::classify(%gx, %gy)
 }
 
 //-----------------------------------------------------------------------------
-// Manipulate: sub-stage 3b. When the full footprint of an obstacle instance is
+// Step 3b, manipulate. When the full footprint of an obstacle instance is
 // placed *and* classified, let the instance change the grid before any of its
 // cells spawn.
 //-----------------------------------------------------------------------------
@@ -629,8 +660,7 @@ function BrickGrid::forgetCell(%gx, %gy)
 
 // Prunes pending (not yet spawned) cells whose arclen is more than TrailBehind
 // behind the leader. IDRBrickSpawner::pruneStaleBricks prunes spawned bricks
-// independently, with the same cutoff. For why these are two separate passes,
-// see the comment in that file.
+// independently, with the same cutoff (see the comment there).
 function BrickGrid::prune(%cutoff)
 {
 	for (%i = $IDR::Grid::Pending.getCount() - 1; %i >= 0; %i--)

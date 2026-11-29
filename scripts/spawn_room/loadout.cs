@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// IDRLoadout: the items that a player carries onto the track (stage 4.4).
+// IDRLoadout: the items that a player carries onto the track.
 //
 // SAVE: when the wait of Start Racing ends (IDRStartWait::finish), the code writes
 // the inventory of the player to the save field "loadout". The field has one
@@ -23,23 +23,6 @@
 // gun (WeaponImage::AEMountSetup).
 //-----------------------------------------------------------------------------
 
-// Returns the number of charges of the item in slot %slot of %player.
-function IDRLoadout::charges(%player, %slot)
-{
-	%data = %player.tool[%slot];
-	if (!isObject(%data))
-		return 0;
-	%image = %data.image;
-	if (!isObject(%image) || %image.weaponUseCount <= 0)
-		return 1;
-	%charges = %player.weaponCharges[%slot];
-	// An empty value: the grenade pack did not set the count yet. It would use the
-	// use count of the image.
-	if (%charges $= "")
-		%charges = %image.weaponUseCount;
-	return %charges + 0;
-}
-
 // Returns the save text of the inventory of %player (see the top of this file).
 function IDRLoadout::text(%player)
 {
@@ -50,7 +33,7 @@ function IDRLoadout::text(%player)
 		%entry = "-";
 		%data = %player.tool[%i];
 		if (isObject(%data) && IDRShop::isListed(%data.getName()))
-			%entry = %data.getName() @ ":" @ IDRLoadout::charges(%player, %i);
+			%entry = %data.getName() @ ":" @ IDRInventory::charges(%player, %i);
 		if (%i > 0)
 			%text = %text SPC %entry;
 		else
@@ -117,24 +100,23 @@ function IDRLoadout::giveEntry(%client, %name, %charges, %position)
 	%owned = IDRShop::ownedCount(%client, %name);
 	if (%owned < 1)
 		return "the player does not own it";
-	if (IDRShop::findSlot(%player, %data) >= 0)
+	if (IDRInventory::findSlot(%player, %data) >= 0)
 		return "the player already carries it";
 
 	%slot = -1;
 	if (%position < %player.getDatablock().maxTools && !%player.tool[%position])
 		%slot = %position;
 	else
-		%slot = IDRShop::freeSlot(%player);
+		%slot = IDRInventory::freeSlot(%player);
 	if (%slot < 0)
 		return "the inventory has no free slot";
 
-	%image = %data.image;
-	if (isObject(%image) && %image.weaponUseCount > 0)
+	if (IDRInventory::usesCharges(%data))
 	{
 		if (%charges < 1)
 			%charges = 1;
 		%player.weaponCharges[%slot] = getMin(%charges, %owned);
 	}
-	IDRShop::putTool(%player, %slot, %data);
+	IDRInventory::putTool(%player, %slot, %data);
 	return "";
 }

@@ -16,7 +16,7 @@
 
 function IDRGhostIcon::isHidden(%client)
 {
-	return %client.idrOnTrack && IDRVehicleSpawn::isMember(%client);
+	return %client.idrOnTrack && IDRMinigame::isMember(%client);
 }
 
 function IDRGhostIcon::setOnTrack(%client, %onTrack)

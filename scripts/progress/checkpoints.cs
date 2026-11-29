@@ -28,7 +28,7 @@
 // total advance is the same as with one section at a time.
 //
 // Tracked players: real (not AI) clients in the gamemode minigame
-// (IDRMinigame, see hooks.cs), with a live player body. The poll tests the
+// (IDRMinigame::isMember), with a live player body. The poll tests the
 // position of the body, also when the body is in a vehicle. It never tests
 // vehicles or bots (AIPlayer, no client).
 //
@@ -234,8 +234,7 @@ function IDRCheckpoints::isTracked(%client)
 {
 	if (%client.isAIControlled())
 		return false;
-	%mg = IDRMinigame();
-	if (!isObject(%mg) || %client.miniGame != %mg)
+	if (!IDRMinigame::isMember(%client))
 		return false;
 	%player = %client.player;
 	return isObject(%player) && %player.getState() !$= "Dead";

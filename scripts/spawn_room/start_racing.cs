@@ -21,11 +21,11 @@ registerOutputEvent("GameConnection", "StartRacing", "", 1);
 // Returns "" if %client can start racing now, else the reason.
 function IDRStartRacing::refusal(%client)
 {
-	if (!IDRVehicleSpawn::isMember(%client))
+	if (!IDRMinigame::isMember(%client))
 		return "Join the minigame to race.";
 	if (!isObject(%client.player) || %client.player.getState() $= "Dead")
 		return "You must be alive to race.";
-	if ($IDR::ResetPending || !IDRVehicleSpawn::isTrackReady())
+	if ($IDR::ResetPending || !IDRRoad::isTrackReady())
 		return "The track is not ready. Try again.";
 	return "";
 }

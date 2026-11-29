@@ -171,7 +171,7 @@ function IDRSpawnRoom::onPlayerSpawn(%client)
 {
 	if (isObject(%client.player))
 		%client.player.inSpawnRoom = 1;
-	// A normal spawn in the room gives back the loadout of the last Start Racing (4.4).
+	// A normal spawn in the room gives back the loadout of the last Start Racing.
 	IDRLoadout::apply(%client);
 }
 
@@ -232,12 +232,8 @@ function IDRSpawnRoomCheck()
 // /reloadSpawn: deletes the spawn room and loads its file again.
 function serverCmdReloadSpawn(%client)
 {
-	if (!%client.isAdmin)
-	{
-		echo("Infinite Deathrace: /reloadSpawn refused for" SPC %client.getPlayerName() SPC "(not an admin).");
-		messageClient(%client, '', "\c0Only an admin can use /reloadSpawn.");
+	if (!IDRCommand::requireAdmin(%client, "reloadSpawn"))
 		return;
-	}
 
 	%reason = IDRSpawnRoom::loadRefusal();
 	if (%reason !$= "")

@@ -16,8 +16,8 @@
 // Brick grid
 //=============================================================================
 // This file does not set $IDR::Grid::BrickSize (cell width) or
-// $IDR::Grid::BaseZ (the world Z of all ground bricks). The track is flat for
-// now (see rough-plan.md, Stage 1). BrickGrid::init() calculates both values
+// $IDR::Grid::BaseZ (the world Z of all ground bricks). The track is flat.
+// BrickGrid::init() calculates both values
 // from the datablock of the square brick, so that they match the installed
 // brick pack. ClassifyLagArclen depends on BrickSize, so that function also
 // sets its final value.

@@ -11,7 +11,7 @@
 //     members. The checkpoints poll only real clients (see checkpoints.cs).
 //     Thus, a bot never advances the track.
 //   - Their vehicles are not in $IDR::Vehicles. They are in no player count.
-//     Their owner is the public owner (IDRVehicleSpawn::publicOwnerBrick in
+//     Their owner is the public owner (IDRVehicle::publicOwnerBrick in
 //     BrickGroup_888888), the same as for the road bricks.
 //   - hazards.cs treats a body with no client as not safe. Thus, water
 //     explodes the jeep of a bot, and water kills a bot, the same as for a
@@ -43,9 +43,9 @@
 // as a player.
 //
 // A bot is removed (and later replaced) when it dies or is more than
-// $IDR::Bot::DespawnAhead ahead of the leader (no player moves forward). There is intentionally no rule for a bot that is far
-// behind or stuck (user decision, 2026-11-28). Such a bot can catch up later. If it does
-// not, the prune deletes the road under it (TrailBehind), and it dies in the
+// $IDR::Bot::DespawnAhead ahead of the leader (no player moves forward). There
+// is intentionally no rule for a bot that is far behind or stuck (user decision,
+// 2026-11-28). Such a bot can catch up later. If it does not, the prune deletes the road under it (TrailBehind), and it dies in the
 // water. A bot whose segments were pruned only waits (segmentReady is false
 // for a pruned segment).
 //
@@ -96,7 +96,8 @@ function IDRBotTick()
 }
 
 // Deletes every bot and its vehicle, also the abandoned jeeps that no player
-// took. A minigame reset calls this (hooks.cs). The next spawn is one stagger time later.
+// took. A minigame reset calls this (hooks.cs). The next spawn is one stagger
+// time later.
 function IDRBots::clearAll()
 {
 	%count = 0;
@@ -123,7 +124,7 @@ function IDRBots::update()
 {
 	if (!isObject($IDR::BotSet))
 		return;
-	if ($IDR::ResetPending || !IDRVehicleSpawn::isTrackReady())
+	if ($IDR::ResetPending || !IDRRoad::isTrackReady())
 		return;
 
 	// Backward, so that a removal does not skip a bot (see the SimSet note in
@@ -152,19 +153,11 @@ function IDRBots::update()
 
 	IDRBots::updateWrecks();
 
-	if ($IDR::BotSet.getCount() < $IDR::Bot::Count && getSimTime() >= $IDR::Bot::NextSpawnTime && IDRBots::hasMembers())
+	if ($IDR::BotSet.getCount() < $IDR::Bot::Count && getSimTime() >= $IDR::Bot::NextSpawnTime && IDRMinigame::hasMembers())
 	{
 		$IDR::Bot::NextSpawnTime = getSimTime() + $IDR::Bot::SpawnStaggerMS;
 		IDRBots::spawn();
 	}
-}
-
-// Returns true if the gamemode minigame has a member. Without a player, there
-// is no leader to spawn ahead of.
-function IDRBots::hasMembers()
-{
-	%mg = IDRMinigame();
-	return isObject(%mg) && %mg.numMembers > 0;
 }
 
 // Returns "" if %bot can stay, else a short reason for its removal.
@@ -258,7 +251,7 @@ function IDRBots::bail(%bot)
 	// A new move command, now for the body. A waiting bot gets one at its next
 	// segment.
 	if (!%bot.idrWaiting)
-		%bot.setMoveDestination(%bot.idrTargetX SPC %bot.idrTargetY SPC ($IDR::Grid::BaseZ * 2.0));
+		%bot.setMoveDestination(%bot.idrTargetX SPC %bot.idrTargetY SPC $IDR::Grid::RoadTopZ);
 	echo("Infinite Deathrace: bot" SPC %bot SPC "left jeep" SPC %vehicle SPC "-- on foot at" SPC %bot.getPosition() SPC "seg=" @ %bot.idrSeg);
 }
 
@@ -331,53 +324,18 @@ function IDRBots::segmentReady(%seg)
 // Returns a point of the segment that ends at absolute index %seg, as
 // "x y dirX dirY". %t (0 to 1) is the position along the segment. %side (-1 to
 // 1) is the lateral position, as a fraction of the permitted half width
-// (positive = left). dir is the unit direction of the road at the point. The
-// curve is the same centripetal Catmull-Rom spline as IDRChain::sampleSegment.
+// (positive = left). dir is the unit direction of the road at the point.
 function IDRBots::segmentPoint(%seg, %t, %side)
 {
 	%main = $IDR::Road::Main;
-	%first = %main.placedFirstIndex();
-	%end = %main.placedEndIndex();
 	%p1 = %main.placedAtIndex(%seg - 1);
 	%p2 = %main.placedAtIndex(%seg);
-	if (%seg - 2 >= %first)
-		%p0 = %main.placedAtIndex(%seg - 2);
-	else
-		%p0 = %p1;
-	if (%seg + 1 < %end)
-		%p3 = %main.placedAtIndex(%seg + 1);
-	else
-		%p3 = %p2;
-
-	%knots = IDRMath::centripetalKnots(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y);
-	%t0 = getWord(%knots, 0);
-	%t1 = getWord(%knots, 1);
-	%t2 = getWord(%knots, 2);
-	%t3 = getWord(%knots, 3);
-
-	%step = $IDR::Spawn::TangentStep;
-	%ta = %t;
-	%tb = %t + %step;
-	if (%tb > 1.0)
-	{
-		%ta = %t - %step;
-		%tb = %t;
-	}
-	// Relative to p1, for precision (see IDRMath::centripetalEvalRel).
-	%pt = IDRMath::centripetalEvalRel(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %t);
-	%pt = (%p1.x + getWord(%pt, 0)) SPC (%p1.y + getWord(%pt, 1));
-	%pa = IDRMath::centripetalEvalRel(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %ta);
-	%pb = IDRMath::centripetalEvalRel(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %tb);
-	%dx = getWord(%pb, 0) - getWord(%pa, 0);
-	%dy = getWord(%pb, 1) - getWord(%pa, 1);
-	if (%dx == 0 && %dy == 0)
-		%heading = mAtan(%p2.y - %p1.y, %p2.x - %p1.x);  // degenerate case: use the chord
-	else
-		%heading = mAtan(%dy, %dx);
+	%pose = IDRRoad::segmentPose(%seg - 1 - %main.placedFirstIndex(), %t);
+	%heading = getWord(%pose, 2);
 
 	%width = %p1.width + (%p2.width - %p1.width) * %t;
 	%half = getMax(0, %width / 2.0 - $IDR::Bot::EdgeMargin) * $IDR::Bot::LateralFraction;
-	%xy = IDRMath::pointAtOffset(getWord(%pt, 0), getWord(%pt, 1), %heading, %side * %half);
+	%xy = IDRMath::pointAtOffset(getWord(%pose, 0), getWord(%pose, 1), %heading, %side * %half);
 	return %xy SPC mCos(%heading) SPC mSin(%heading);
 }
 
@@ -391,7 +349,7 @@ function IDRBots::setTarget(%bot, %seg)
 	%bot.idrTargetY = getWord(%point, 1);
 	%bot.idrDirX = getWord(%point, 2);
 	%bot.idrDirY = getWord(%point, 3);
-	%bot.setMoveDestination(%bot.idrTargetX SPC %bot.idrTargetY SPC ($IDR::Grid::BaseZ * 2.0));
+	%bot.setMoveDestination(%bot.idrTargetX SPC %bot.idrTargetY SPC $IDR::Grid::RoadTopZ);
 }
 
 // One update of %bot: if it reached or passed its point, select the next one.
@@ -460,38 +418,24 @@ function IDRBots::findSpawnPoint()
 {
 	%main = $IDR::Road::Main;
 	%first = %main.placedFirstIndex();
-	%end = %main.placedEndIndex();
 	%tail = %main.placedAtIndex(%first).arclen;
 	%target = getMax(%tail, IDRPipeline::leaderArclen()) + $IDR::Bot::SpawnAhead + IDRMath::randRange(-$IDR::Bot::SpawnSpread, $IDR::Bot::SpawnSpread);
 
-	%best = %first;
-	%bestDist = -1;
-	for (%i = %first; %i < %end; %i++)
-	{
-		%dist = mAbs(%main.placedAtIndex(%i).arclen - %target);
-		if (%bestDist < 0 || %dist < %bestDist)
-		{
-			%best = %i;
-			%bestDist = %dist;
-		}
-	}
+	%best = %first + IDRRoad::nearestNode(%target);
 
 	%node = %main.placedAtIndex(%best);
-	IDRVehicleSpawn::scan(0, %node.x SPC %node.y SPC ($IDR::Grid::BaseZ * 2.0));
+	IDRVehicleSpawn::scan(0, %node.x SPC %node.y SPC $IDR::Grid::RoadTopZ);
 
 	// Try the nearest node first, then its neighbors (best, best+1, best-1,
 	// best+2, ...).
 	for (%k = 0; %k <= 2 * $IDR::Spawn::SearchNodes; %k++)
 	{
-		%step = mCeil(%k / 2);
-		if (%k % 2 == 0)
-			%step = -%step;
-		%index = %best + %step;
+		%index = %best + IDRMath::outwardStep(%k);
 		if (%index < %first || !IDRBots::segmentReady(%index + 1))
 			continue;
 
 		%node = %main.placedAtIndex(%index);
-		%heading = IDRVehicleSpawn::headingAt(%index - %first);
+		%heading = IDRRoad::headingAt(%index - %first);
 		%half = getMax(0, %node.width / 2.0 - $IDR::Bot::EdgeMargin) * $IDR::Bot::LateralFraction;
 		%offset = IDRMath::randRange(-%half, %half);
 		%xy = IDRMath::pointAtOffset(%node.x, %node.y, %heading, %offset);
@@ -516,66 +460,49 @@ function IDRBots::spawn()
 	}
 	%index = getWord(%point, 0);
 	%pos = getWords(%point, 1, 3);
-	%rot = IDRVehicleSpawn::headingRotation(getWord(%point, 4));
+	%heading = getWord(%point, 4);
 
-	%vehicleData = $IDR::Spawn::VehicleDatablock;
 	%botData = $IDR::Bot::PlayerDatablock;
-	if (!isObject(%vehicleData) || !isObject(%botData))
+	if (!isObject(%botData))
 	{
-		error("Infinite Deathrace: IDRBots::spawn() -- datablock missing: vehicle" SPC %vehicleData SPC "=" SPC isObject(%vehicleData) SPC "bot" SPC %botData SPC "=" SPC isObject(%botData));
+		error("Infinite Deathrace: IDRBots::spawn() -- bot datablock" SPC %botData SPC "does not exist.");
 		return 0;
 	}
-
-	// As in IDRVehicleSpawn::spawnClient: no current quota object.
-	%oldQuotaObject = getCurrentQuotaObject();
-	if (isObject(%oldQuotaObject))
-		clearCurrentQuotaObject();
-	%vehicle = new WheeledVehicle()
-	{
-		dataBlock = %vehicleData;
-		initialPosition = %pos;
-	};
+	%vehicle = IDRVehicle::create(%pos, %heading, IDRMinigame());
+	if (!isObject(%vehicle))
+		return 0;
+	// As in IDRVehicle::create: no current quota object.
+	%oldQuota = IDRQuota::suspend();
 	%bot = new AIPlayer()
 	{
 		dataBlock = %botData;
 		position = %pos;
 	};
-	if (isObject(%oldQuotaObject))
-		setCurrentQuotaObject(%oldQuotaObject);
-
-	if (!isObject(%vehicle) || !isObject(%bot))
+	IDRQuota::restore(%oldQuota);
+	if (!isObject(%bot))
 	{
-		error("Infinite Deathrace: IDRBots::spawn() -- object creation failed: vehicle=" @ %vehicle SPC "bot=" @ %bot);
-		if (isObject(%vehicle))
-			%vehicle.delete();
-		if (isObject(%bot))
-			%bot.delete();
+		error("Infinite Deathrace: IDRBots::spawn() -- failed to create the bot.");
+		%vehicle.delete();
 		return 0;
 	}
-	MissionCleanup.add(%vehicle);
 	MissionCleanup.add(%bot);
 	$IDR::BotSet.add(%bot);
 
-	%vehicle.color = IDRVehicleSpawn::randomColor();
-	%vehicle.setNodeColor("ALL", %vehicle.color);
-	%vehicle.setTransform(%pos SPC %rot);
-	%vehicle.setVelocity("0 0 0");
-	%vehicle.miniGame = IDRMinigame();
-	%vehicle.spawnBrick = IDRVehicleSpawn::publicOwnerBrick();  // public owner, as for the road bricks
+	%vehicle.spawnBrick = IDRVehicle::publicOwnerBrick();  // public owner, as for the road bricks
 	%vehicle.idrBot = %bot;
 	// At least 1% health: a full damage level would leave a destroyed jeep.
 	%health = mClampF($IDR::Bot::VehicleHealthFraction, 0.01, 1.0);
-	%vehicle.setDamageLevel(%vehicleData.maxDamage * (1.0 - %health));
+	%vehicle.setDamageLevel(%vehicle.getDataBlock().maxDamage * (1.0 - %health));
 
 	%bot.isIDRBot = true;
 	%bot.idrVehicle = %vehicle;
 	%bot.miniGame = IDRMinigame();
 	%bot.color = %vehicle.color;  // applyDefaultCharacterPrefs colors the shirt with it
 	applyDefaultCharacterPrefs(%bot);
-	%bot.setTransform(%pos SPC %rot);
+	%bot.setTransform(%pos SPC IDRVehicle::headingRotation(%heading));
 	%vehicle.mountObject(%bot, 0);
-	IDRVehicleSpawn::reserve(%pos SPC getWord(%point, 4), %vehicle);
-	IDRVehicleSpawn::spawnEffect(%vehicle);
+	IDRVehicleSpawn::reserve(%pos SPC %heading, %vehicle);
+	IDRVehicle::spawnEffect(%vehicle);
 
 	IDRBots::startDriving(%bot, %vehicle, %index + 1);
 

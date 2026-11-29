@@ -1,6 +1,6 @@
 //-----------------------------------------------------------------------------
-// IDRItemDrops: what a drop does (stage 4.4). It replaces serverCmdDropTool for
-// the drop of one inventory slot.
+// IDRItemDrops: what a drop does. It replaces serverCmdDropTool for the drop of
+// one inventory slot.
 //
 // IN THE SPAWN ROOM (%player.inSpawnRoom): the item leaves the slot. No item
 // object is made, so items cannot pile up in the room.
@@ -14,45 +14,6 @@
 // A player who waits for Start Racing cannot drop. An item that cannot be
 // dropped (canDrop) is not dropped, as in the base game.
 //-----------------------------------------------------------------------------
-
-// Takes the image of slot %slot out of the hand of %player, if the player holds
-// it. Call this while the slot still has its item.
-function IDRItemDrops::unmountHeld(%player, %slot)
-{
-	%image = %player.tool[%slot].image;
-	if (!isObject(%image))
-		return;
-	%mounted = %player.getMountedImage(%image.mountPoint);
-	if (!%mounted)
-		return;
-	// For the held slot, the mounted image can be a different one: Weapon_AEBase
-	// mounts other images of the same gun (for example, to aim down the sights).
-	if (%player.currTool $= %slot || %mounted == %image.getId())
-		%player.unmountImage(%image.mountPoint);
-}
-
-// Takes the item of slot %slot out of the inventory of %player. Makes no world
-// item. It does the work that the base drop and the drop packages of the weapon
-// add-ons do for the player: the held image, the gun count, the grenade charges
-// and the ammo of the slot.
-function IDRItemDrops::remove(%player, %slot)
-{
-	IDRItemDrops::unmountHeld(%player, %slot);
-	%data = %player.tool[%slot];
-	if (%data.className $= "Weapon")
-		%player.weaponCount--;
-	%player.tool[%slot] = 0;
-	%player.weaponCharges[%slot] = "";
-	// An empty slot has no ammo. The weapon code then fills the next gun.
-	for (%i = 0; %i < 4; %i++)
-	{
-		%player.aeAmmo[%slot, "", %i] = "";
-		%typeCount = getWordCount(%data.AEAmmoTypes);
-		for (%t = 0; %t < %typeCount; %t++)
-			%player.aeAmmo[%slot, getWord(%data.AEAmmoTypes, %t), %i] = "";
-	}
-	messageClient(%player.client, 'MsgItemPickup', '', %slot, 0);
-}
 
 // Returns the player that %player looks at, within $IDR::Drop::GiveDistance, or 0.
 // Only a player counts: a brick or a static shape in front of it stops the ray.
@@ -73,53 +34,35 @@ function IDRItemDrops::give(%player, %position, %target)
 {
 	%client = %player.client;
 	%targetClient = %target.client;
-	if (!isObject(%targetClient) || !IDRVehicleSpawn::isMember(%client) || !IDRVehicleSpawn::isMember(%targetClient))
+	if (!isObject(%targetClient) || !IDRMinigame::isMember(%client) || !IDRMinigame::isMember(%targetClient))
 		return false;
 	if (%target.getState() $= "Dead" || IDRStartWait::isWaiting(%targetClient))
 		return false;
 
 	%data = %player.tool[%position];
-	// A player who has the item already gets a normal drop. This is the default
-	// for open question 2 of stage 4.4 (the user has not answered it yet).
-	if (IDRShop::findSlot(%target, %data) >= 0)
+	// A player who has the item already gets a normal drop.
+	if (IDRInventory::findSlot(%target, %data) >= 0)
 		return false;
-	%slot = IDRShop::freeSlot(%target);
+	%slot = IDRInventory::freeSlot(%target);
 	if (%slot < 0)
 		return false;
 
 	// Copy the state of the item before the dropper loses the slot. First put the
 	// held image away, as the weapon code can change the ammo at that time.
-	IDRItemDrops::unmountHeld(%player, %position);
-	%image = %data.image;
-	if (isObject(%image) && %image.weaponUseCount > 0)
-		%target.weaponCharges[%slot] = IDRLoadout::charges(%player, %position);
+	IDRInventory::unmountHeld(%player, %position);
+	if (IDRInventory::usesCharges(%data))
+		%target.weaponCharges[%slot] = IDRInventory::charges(%player, %position);
 	else
-		IDRItemDrops::copyAmmo(%player, %position, %target, %slot, %data);
+		IDRInventory::copyAmmo(%player, %position, %target, %slot, %data);
 
-	IDRItemDrops::remove(%player, %position);
-	IDRShop::putTool(%target, %slot, %data);
+	IDRInventory::removeTool(%player, %position);
+	IDRInventory::putTool(%target, %slot, %data);
 
 	%name = IDRShop::displayName(%data);
 	messageClient(%client, '', "\c2You gave" SPC %name SPC "to" SPC %targetClient.getPlayerName() @ ".");
 	messageClient(%targetClient, '', "\c2" @ %client.getPlayerName() SPC "gave you" SPC %name @ ".");
 	echo("Infinite Deathrace:" SPC %client.getPlayerName() SPC "gave" SPC %data.getName() SPC "to" SPC %targetClient.getPlayerName());
 	return true;
-}
-
-// Copies the magazine and reserve ammo of a gun from one slot to another (the
-// same fields as IDRShop::addToInventory).
-function IDRItemDrops::copyAmmo(%from, %fromSlot, %to, %toSlot, %data)
-{
-	for (%i = 0; %i < 4; %i++)
-	{
-		%to.aeAmmo[%toSlot, "", %i] = %from.aeAmmo[%fromSlot, "", %i];
-		%typeCount = getWordCount(%data.AEAmmoTypes);
-		for (%t = 0; %t < %typeCount; %t++)
-		{
-			%type = getWord(%data.AEAmmoTypes, %t);
-			%to.aeAmmo[%toSlot, %type, %i] = %from.aeAmmo[%fromSlot, %type, %i];
-		}
-	}
 }
 
 package IDRItemDrops
@@ -142,7 +85,7 @@ package IDRItemDrops
 
 		if (%player.inSpawnRoom)
 		{
-			IDRItemDrops::remove(%player, %position);
+			IDRInventory::removeTool(%player, %position);
 			return;
 		}
 

@@ -51,7 +51,7 @@ function IDRCredit::attackerFrom(%sourceObject, %target)
 
 	if (!isObject(%client) || %client.getClassName() !$= "GameConnection")
 		return 0;
-	if (!IDRVehicleSpawn::isMember(%client))
+	if (!IDRMinigame::isMember(%client))
 		return 0;
 	return %client;
 }
@@ -77,7 +77,7 @@ function IDRCredit::recent(%target, %excludeList)
 	for (%i = 0; %i < %count; %i++)
 	{
 		%client = getWord(%target.idrHitList, %i);
-		if (!isObject(%client) || !IDRVehicleSpawn::isMember(%client))
+		if (!isObject(%client) || !IDRMinigame::isMember(%client))
 			continue;
 		if (%target.idrHitTime[%client] < %oldest)
 			continue;

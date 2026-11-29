@@ -30,21 +30,9 @@
 $IDR::Initialized = false;
 $IDR::ResetPending = false;
 
-// Returns the minigame that runs the game mode of this add-on, or 0. The game
-// mode methods below set $IDR::MiniGame. isObject() is false for a minigame of
-// an earlier server, because object ids are not used again.
-function IDRMinigame()
-{
-	if (isObject($IDR::MiniGame))
-		return $IDR::MiniGame;
-	return 0;
-}
-
-// A plain wrapper (no namespace) for the scheduled calls below. Real uses in
-// the reference material of this project confirm only that schedule() can call
-// a plain global function by its name string. No test confirmed that it can
-// also resolve a "Namespace::Function" name string, as the parser does for
-// source code. This wrapper avoids the question.
+// A plain name (no namespace), so that schedule() can call it. Live tests showed
+// that schedule() and call() do not reliably resolve a "Namespace::Function"
+// name string.
 //
 // A reset also deletes every spawned vehicle and every bot, because they belong
 // to the old track. After the new road exists, each player who was still on the

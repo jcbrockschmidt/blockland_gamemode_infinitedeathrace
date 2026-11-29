@@ -63,25 +63,31 @@ function IDRScore::botKill(%bot, %sourceObject, %killer)
 		%mg.messageAll('', "\c3" @ %killer.getPlayerName() SPC getField(%special, 1));
 }
 
-// Returns the player and bot bodies on %vehicle (space-separated).
-function IDRScore::riders(%vehicle)
+// Call before the base game applies damage to the vehicle %obj of the datablock
+// %data. Returns the state for afterVehicleDamage(), or "" if the vehicle was
+// already destroyed (then the damage gives nothing). The state is from before the
+// damage, because a destroyed bot jeep loses its rider during the damage call:
+// "levelBefore TAB attacker TAB riders".
+function IDRScore::beforeVehicleDamage(%data, %obj, %sourceObject)
 {
-	%riders = "";
-	%count = %vehicle.getMountedObjectCount();
-	for (%i = 0; %i < %count; %i++)
-	{
-		%obj = %vehicle.getMountedObject(%i);
-		if (%obj.getType() & $TypeMasks::PlayerObjectType)
-			%riders = trim(%riders SPC %obj);
-	}
-	return %riders;
+	if (!isObject(%obj) || %obj.getDamageState() !$= "Enabled")
+		return "";
+	%levelBefore = %obj.getDamageLevel();
+	// The first damage call sees the health that the vehicle spawned with.
+	if (%obj.idrStartHealth $= "")
+		%obj.idrStartHealth = %data.maxDamage - %levelBefore;
+	return %levelBefore TAB IDRCredit::attackerFrom(%sourceObject, %obj) TAB IDRVehicle::riders(%obj);
 }
 
-// Called after the base game applied damage to a vehicle that was not destroyed
-// before the damage. %riders and %levelBefore are from before the damage,
-// because a destroyed bot jeep loses its rider during the damage call.
-function IDRScore::vehicleDamaged(%vehicle, %attacker, %riders, %levelBefore)
+// Call after the base game applied damage to the vehicle %vehicle. %state is from
+// beforeVehicleDamage().
+function IDRScore::afterVehicleDamage(%vehicle, %state)
 {
+	if (%state $= "")
+		return;
+	%levelBefore = getField(%state, 0);
+	%attacker = getField(%state, 1);
+	%riders = getField(%state, 2);
 	if (!isObject(%vehicle) || %vehicle.getDamageLevel() <= %levelBefore)
 		return;
 
@@ -133,7 +139,7 @@ package IDRScoring
 	{
 		// The base game clears %client.player in this call. Read it first.
 		%body = %client.player;
-		%counts = IDRVehicleSpawn::isMember(%client) && isObject(%body);
+		%counts = IDRMinigame::isMember(%client) && isObject(%body);
 		if (%counts)
 		{
 			if (!isObject(%sourceClient) || %sourceClient == %client)
@@ -165,7 +171,7 @@ package IDRScoring
 		if (!%counts)
 			return;
 		IDRStats::count(%client, "deaths");
-		if (isObject(%killer) && %killer != %client && IDRVehicleSpawn::isMember(%killer))
+		if (isObject(%killer) && %killer != %client && IDRMinigame::isMember(%killer))
 		{
 			IDRStats::count(%killer, "playerKills");
 			// After the parent, because Slayer counts the spree in it.
@@ -209,39 +215,16 @@ package IDRScoring
 
 	function WheeledVehicleData::Damage(%this, %obj, %sourceObject, %position, %damage, %damageType)
 	{
-		if (!isObject(%obj) || %obj.getDamageState() !$= "Enabled")
-		{
-			Parent::Damage(%this, %obj, %sourceObject, %position, %damage, %damageType);
-			return;
-		}
-		%levelBefore = %obj.getDamageLevel();
-		// The first damage call sees the health that the vehicle spawned with.
-		if (%obj.idrStartHealth $= "")
-			%obj.idrStartHealth = %this.maxDamage - %levelBefore;
-		%riders = IDRScore::riders(%obj);
-		%attacker = IDRCredit::attackerFrom(%sourceObject, %obj);
-
+		%state = IDRScore::beforeVehicleDamage(%this, %obj, %sourceObject);
 		Parent::Damage(%this, %obj, %sourceObject, %position, %damage, %damageType);
-
-		IDRScore::vehicleDamaged(%obj, %attacker, %riders, %levelBefore);
+		IDRScore::afterVehicleDamage(%obj, %state);
 	}
 
 	function FlyingVehicleData::Damage(%this, %obj, %sourceObject, %position, %damage, %damageType)
 	{
-		if (!isObject(%obj) || %obj.getDamageState() !$= "Enabled")
-		{
-			Parent::Damage(%this, %obj, %sourceObject, %position, %damage, %damageType);
-			return;
-		}
-		%levelBefore = %obj.getDamageLevel();
-		if (%obj.idrStartHealth $= "")
-			%obj.idrStartHealth = %this.maxDamage - %levelBefore;
-		%riders = IDRScore::riders(%obj);
-		%attacker = IDRCredit::attackerFrom(%sourceObject, %obj);
-
+		%state = IDRScore::beforeVehicleDamage(%this, %obj, %sourceObject);
 		Parent::Damage(%this, %obj, %sourceObject, %position, %damage, %damageType);
-
-		IDRScore::vehicleDamaged(%obj, %attacker, %riders, %levelBefore);
+		IDRScore::afterVehicleDamage(%obj, %state);
 	}
 };
 activatePackage(IDRScoring);

@@ -69,9 +69,8 @@ function IDRShop::addRow(%line)
 	// A grenade (an image with a use count): the pack has one carry limit for all
 	// players, in the image datablock. Set it to max_purchases. pickup.cs makes
 	// it lower for each player in the spawn room.
-	%image = %name.image;
-	if (isObject(%image) && %image.weaponUseCount > 0)
-		%image.weaponReserveMax = %max + 0;
+	if (IDRInventory::usesCharges(%name))
+		%name.image.weaponReserveMax = %max + 0;
 	return "";
 }
 

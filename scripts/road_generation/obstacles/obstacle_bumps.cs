@@ -120,15 +120,10 @@ function IDRBumps_isSupported(%obstacle, %px, %py)
 {
 	%q = $IDR::Grid::BumpQuarterSize;
 	%eps = $IDR::Obstacle::Epsilon;
-	%size = $IDR::Grid::BrickSize;
-	%gx0 = mFloor((%px - %q - %eps) / %size);
-	%gx1 = mFloor((%px + %q + %eps) / %size);
-	%gy0 = mFloor((%py - %q - %eps) / %size);
-	%gy1 = mFloor((%py + %q + %eps) / %size);
-
-	for (%gx = %gx0; %gx <= %gx1; %gx++)
+	%range = IDRObstacle_cellRange(%px, %py, %q + %eps);
+	for (%gx = getWord(%range, 0); %gx <= getWord(%range, 1); %gx++)
 	{
-		for (%gy = %gy0; %gy <= %gy1; %gy++)
+		for (%gy = getWord(%range, 2); %gy <= getWord(%range, 3); %gy++)
 		{
 			if (IDRBumps_cellDistL1(%px, %py, %gx, %gy) >= %q + %eps)
 				continue;  // the diamond floor does not touch this cell
@@ -152,43 +147,17 @@ function IDRBumps_isClear(%px, %py)
 {
 	%q = $IDR::Grid::BumpQuarterSize;
 	%eps = $IDR::Obstacle::Epsilon;
-	%size = $IDR::Grid::BrickSize;
 	%minDist = 2.0 * %q + $IDR::Obstacle::Bumps::Spacing;  // between two centers, on X or on Y
 
 	// Cells under the bounding box of this bump: no ramp there.
-	%gx0 = mFloor((%px - %q - %eps) / %size);
-	%gx1 = mFloor((%px + %q + %eps) / %size);
-	%gy0 = mFloor((%py - %q - %eps) / %size);
-	%gy1 = mFloor((%py + %q + %eps) / %size);
-	for (%gx = %gx0; %gx <= %gx1; %gx++)
-		for (%gy = %gy0; %gy <= %gy1; %gy++)
+	%range = IDRObstacle_cellRange(%px, %py, %q + %eps);
+	for (%gx = getWord(%range, 0); %gx <= getWord(%range, 1); %gx++)
+		for (%gy = getWord(%range, 2); %gy <= getWord(%range, 3); %gy++)
 			if (BrickGrid::shapeOf(%gx, %gy) $= "ramp")
 				return false;
 
 	// Cells that can hold the center of a bump that is too near.
-	%reach = %minDist + %eps;
-	%gx0 = mFloor((%px - %reach) / %size);
-	%gx1 = mFloor((%px + %reach) / %size);
-	%gy0 = mFloor((%py - %reach) / %size);
-	%gy1 = mFloor((%py + %reach) / %size);
-	for (%gx = %gx0; %gx <= %gx1; %gx++)
-	{
-		for (%gy = %gy0; %gy <= %gy1; %gy++)
-		{
-			%brick = BrickGrid::spawnedBrickAt(%gx, %gy);
-			if (!isObject(%brick))
-				continue;
-			for (%i = 0; %i < %brick.onTopCount; %i++)
-			{
-				%bump = %brick.onTop[%i];
-				if (!isObject(%bump) || %bump.class !$= "IDRBump")
-					continue;
-				if (mAbs(%bump.cx - %px) < %reach && mAbs(%bump.cy - %py) < %reach)
-					return false;
-			}
-		}
-	}
-	return true;
+	return !IDRObstacle_hasKindNear(%px, %py, %minDist + %eps, "bump");
 }
 
 // Plants the 4 bricks of one bump with its center at (%px, %py), and attaches
@@ -209,22 +178,14 @@ function IDRBumps_spawn(%px, %py)
 		%sx = getWord(%quarter, 1);
 		%sy = getWord(%quarter, 2);
 		%position = (%px + %sx * %half) SPC (%py + %sy * %half) SPC %z;
-		%brick = IDRBrickSpawner::plantBrick($IDR::Brick::BumpDatablock, %position,
-			$IDR::Brick::BumpAngleID[%key], $IDR::Brick::BumpColorID, $IDR::Brick::BumpPrintName);
+		%brick = IDRObstacle_plantExact($IDR::Brick::BumpDatablock, %position,
+			$IDR::Brick::BumpAngleID[%key], $IDR::Brick::BumpColorID, $IDR::Brick::BumpPrintName, "bump");
 		if (!isObject(%brick))
 		{
 			%bump.delete();  // also deletes the quarters that this loop already planted
 			return 0;
 		}
 		%bump.quarter[%i] = %brick;
-		// The support test is only correct for the real position. If the engine
-		// moved the brick, remove the full bump.
-		if (vectorDist(%brick.getPosition(), %position) > $IDR::Obstacle::Epsilon)
-		{
-			error("IDRBumps_spawn: engine moved a bump brick from" SPC %position SPC "to" SPC %brick.getPosition());
-			%bump.delete();
-			return 0;
-		}
 	}
 
 	// Attach the bump to each road brick under its floor. The same cells as in
@@ -236,13 +197,10 @@ function IDRBumps_spawn(%px, %py)
 	%centerGx = mFloor(%px / %size);
 	%centerGy = mFloor(%py / %size);
 	IDRBrickSpawner::attachOnTop(BrickGrid::spawnedBrickAt(%centerGx, %centerGy), %bump);
-	%gx0 = mFloor((%px - %q - %eps) / %size);
-	%gx1 = mFloor((%px + %q + %eps) / %size);
-	%gy0 = mFloor((%py - %q - %eps) / %size);
-	%gy1 = mFloor((%py + %q + %eps) / %size);
-	for (%gx = %gx0; %gx <= %gx1; %gx++)
+	%range = IDRObstacle_cellRange(%px, %py, %q + %eps);
+	for (%gx = getWord(%range, 0); %gx <= getWord(%range, 1); %gx++)
 	{
-		for (%gy = %gy0; %gy <= %gy1; %gy++)
+		for (%gy = getWord(%range, 2); %gy <= getWord(%range, 3); %gy++)
 		{
 			if (%gx == %centerGx && %gy == %centerGy)
 				continue;  // attached above
@@ -261,6 +219,7 @@ function IDRBump(%px, %py)
 	return new ScriptObject()
 	{
 		class = "IDRBump";
+		onTopKind = "bump";  // see IDRObstacle_hasKindNear
 		cx = %px;
 		cy = %py;
 	};

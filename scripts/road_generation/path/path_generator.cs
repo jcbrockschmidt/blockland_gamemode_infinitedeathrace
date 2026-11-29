@@ -4,12 +4,8 @@
 // in prototype/road_gen.py.
 //
 // This is a singleton module (plain $IDR::Road::* globals and namespace
-// functions with no %this), not a ScriptObject instance. The reason: each
-// server session has exactly one (see the Stage 2 plan).
-//
-// chain.cs calls IDRPipeline::onNewEdge/onNewSample directly by their literal
-// names. This file has no part in that. For why the earlier design with dynamic
-// hook dispatch was removed, see the header comment in chain.cs.
+// functions with no %this), not a ScriptObject instance, because a server has
+// exactly one road.
 //
 // $IDR::Road::Branches stays a plain SimSet. Each use of it here is a full
 // linear scan (search by branchId) or a removal pass in reverse that keeps or
@@ -57,14 +53,9 @@ function IDRPathGenerator::init()
 }
 
 // Makes an initial window of road immediately at startup, so that the very
-// first track segment exists as soon as the pipeline starts (see hooks.cs). A
-// tick limit changes a stall in the generation loop into a console error that
-// you can diagnose, not a silent freeze with no end. In a run on 2026-11-27,
-// startup needed 11 ticks to reach a GenerateAhead of 500.
-//
-// TODO: set a large production value again (for example, 10000). The limit was
-// TEMPORARILY lowered to 200 for fast debug iteration on a real stall of this
-// type. That stall was fixed on 2026-09-16.
+// first track segment exists as soon as the pipeline starts (see hooks.cs). The
+// limit $IDR::SeedMaxIterations changes a stall in the generation loop into a
+// console error that you can diagnose, not a silent freeze with no end.
 function IDRPathGenerator::seedStart()
 {
 	%guard = 0;
@@ -72,12 +63,27 @@ function IDRPathGenerator::seedStart()
 	{
 		IDRPathGenerator::tick();
 		%guard++;
-		if (%guard > 200)
+		if (%guard > $IDR::SeedMaxIterations)
 		{
-			error("IDRPathGenerator::seedStart(): exceeded 200 ticks without reaching GenerateAhead -- aborting to avoid an infinite loop. frontArclen=" @ IDRPathGenerator::frontArclen());
+			error("IDRPathGenerator::seedStart(): exceeded" SPC $IDR::SeedMaxIterations SPC "iterations without reaching GenerateAhead -- aborting to avoid an infinite loop. frontArclen=" @ IDRPathGenerator::frontArclen());
 			break;
 		}
 	}
+}
+
+// Deletes the main chain and every branch, with all their control nodes. init()
+// makes a new road.
+function IDRPathGenerator::clear()
+{
+	if (isObject($IDR::Road::Main))
+		$IDR::Road::Main.delete();
+	if (isObject($IDR::Road::Branches))
+	{
+		for (%i = $IDR::Road::Branches.getCount() - 1; %i >= 0; %i--)
+			$IDR::Road::Branches.getObject(%i).delete();
+		$IDR::Road::Branches.delete();
+	}
+	$IDR::Road::ForkBranch = 0;
 }
 
 // Mirrors samples[-1].arclen in Python, but keeps no sample list (see the
@@ -138,13 +144,10 @@ function IDRPathGenerator::isBranchRetired(%branchId)
 {
 	if (%branchId == 0)
 		return false;
-	for (%i = 0; %i < $IDR::Road::Branches.getCount(); %i++)
-	{
-		%branch = $IDR::Road::Branches.getObject(%i);
-		if (%branch.branchId == %branchId)
-			return %branch.retired;
-	}
-	return true;  // not found: already fully drained and deleted
+	%branch = IDRPathGenerator::getChain(%branchId);
+	if (!isObject(%branch))
+		return true;  // not found: already fully drained and deleted
+	return %branch.retired;
 }
 
 // Returns the branchId of the fork that merges into main now, or "" if there is

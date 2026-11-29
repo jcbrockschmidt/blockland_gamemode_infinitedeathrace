@@ -100,15 +100,15 @@ function serverCmdDSpawn(%client)
 	if (!IDRDebugAllowed(%client, "dspawn"))
 		return;
 
-	echo("Infinite Deathrace: /dspawn called by" SPC %client.name SPC "-- trackReady=" @ IDRVehicleSpawn::isTrackReady() SPC "hasPlayer=" @ isObject(%client.player) SPC "resetPending=" @ $IDR::ResetPending);
+	echo("Infinite Deathrace: /dspawn called by" SPC %client.name SPC "-- trackReady=" @ IDRRoad::isTrackReady() SPC "hasPlayer=" @ isObject(%client.player) SPC "resetPending=" @ $IDR::ResetPending);
 
-	if (!IDRVehicleSpawn::isTrackReady())
+	if (!IDRRoad::isTrackReady())
 	{
 		commandToClient(%client, 'centerPrint', "Infinite Deathrace: no track generated yet.", 3);
 		return;
 	}
 
-	if (!IDRVehicleSpawn::isMember(%client))
+	if (!IDRMinigame::isMember(%client))
 	{
 		commandToClient(%client, 'centerPrint', "Infinite Deathrace: join the minigame to get a vehicle.", 3);
 		return;

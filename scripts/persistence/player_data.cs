@@ -86,6 +86,18 @@ function IDRSave::set(%data, %key, %value)
 	%data.dirty = true;
 }
 
+// Returns the number of fields of %data. keyAt() returns their names, in file
+// order.
+function IDRSave::keyCount(%data)
+{
+	return %data.keyCount + 0;
+}
+
+function IDRSave::keyAt(%data, %i)
+{
+	return %data.keyName[%i];
+}
+
 function IDRSave::setDefault(%data, %key, %value)
 {
 	if (!%data.has[%key])
@@ -157,6 +169,16 @@ function IDRSave::lanKey(%name)
 	return %readable @ "_" @ getSubStr(sha1(%name), 0, 10);
 }
 
+// Returns the folder of the save files of this server type, with a "/" at the
+// end.
+function IDRSave::folder()
+{
+	%folder = $IDR::Save::Folder;
+	if ($IDR::Save::TestMode)
+		%folder = $IDR::Save::TestFolder;
+	return %folder @ IDRSave::category() @ "/";
+}
+
 // Returns the path (no extension) of the save file of %client, or "" if the
 // client can have no save data.
 function IDRSave::basePath(%client)
@@ -174,16 +196,11 @@ function IDRSave::basePath(%client)
 		else
 			%key = %blid;
 	}
-	%folder = $IDR::Save::Folder;
-	if ($IDR::Save::TestMode)
-	{
-		%folder = $IDR::Save::TestFolder;
-		if (%client.idrTestKey !$= "")
-			%key = %client.idrTestKey;
-	}
+	if ($IDR::Save::TestMode && %client.idrTestKey !$= "")
+		%key = %client.idrTestKey;
 	if (%key $= "")
 		return "";
-	return %folder @ %category @ "/" @ %key;
+	return IDRSave::folder() @ %key;
 }
 
 //-----------------------------------------------------------------------------
@@ -283,6 +300,42 @@ function IDRSave::load(%base)
 	IDR_SaveCache.add(%data);
 	IDR_SaveCache.byPath[%base] = %data;
 	return %data;
+}
+
+// Returns a new SimSet with the save data of each player of this server type who
+// is not in the game. The set does not own the objects: delete only the set.
+// Objects from the save cache have the newest data. The other files are read
+// into new objects in the group %temp, which the caller deletes. This function
+// writes no file and adds nothing to the save cache.
+function IDRSave::listOffline(%temp)
+{
+	%list = new SimSet();
+	%folder = IDRSave::folder();
+	if (isObject(IDR_SaveCache))
+	{
+		%count = IDR_SaveCache.getCount();
+		for (%i = 0; %i < %count; %i++)
+		{
+			%data = IDR_SaveCache.getObject(%i);
+			if (!isObject(%data.owner) && striPos(%data.path, %folder) == 0)
+				%list.add(%data);
+		}
+	}
+
+	%pattern = %folder @ "*.txt";
+	for (%path = findFirstFile(%pattern); %path !$= ""; %path = findNextFile(%pattern))
+	{
+		%base = getSubStr(%path, 0, strlen(%path) - 4);
+		if (isObject(IDR_SaveCache) && isObject(IDR_SaveCache.byPath[%base]))
+			continue;
+		%data = new ScriptObject() { keyCount = 0; };
+		%temp.add(%data);
+		if (!IDRSave::readFile(%data, %path))
+			continue;
+		IDRSave::setDefaults(%data);
+		%list.add(%data);
+	}
+	return %list;
 }
 
 // Writes the file of %data now. It writes a .tmp file first and then copies it
@@ -425,6 +478,16 @@ function IDRSave::detach(%client, %reason)
 	%client.idrSave = "";
 }
 
+// Returns the playtime of %data in seconds, with the time of the current period.
+// It does not change %data.
+function IDRSave::playtime(%data)
+{
+	%seconds = IDRSave::get(%data, "playtimeSeconds");
+	if (%data.sessionStart $= "")
+		return %seconds;
+	return IDRSave::addInt(%seconds, mFloor((getSimTime() - %data.sessionStart + %data.carryMS) / 1000));
+}
+
 // Adds the time since the last call to the playtime, if the player was in the
 // minigame then. Starts a new period if the player is in the minigame now.
 function IDRSave::updatePlaytime(%client)
@@ -442,7 +505,7 @@ function IDRSave::updatePlaytime(%client)
 		if (%seconds > 0)
 			IDRSave::set(%data, "playtimeSeconds", IDRSave::addInt(IDRSave::get(%data, "playtimeSeconds"), %seconds));
 	}
-	if (IDRVehicleSpawn::isMember(%client))
+	if (IDRMinigame::isMember(%client))
 		%data.sessionStart = %now;
 	else
 		%data.sessionStart = "";
@@ -457,7 +520,7 @@ function IDRSave::sync(%client)
 	if (!isObject(%data))
 		return;
 	IDRSave::updatePlaytime(%client);
-	if (!isObject(%client.miniGame) || IDRVehicleSpawn::isMember(%client))
+	if (!isObject(%client.miniGame) || IDRMinigame::isMember(%client))
 		%client.setScore(IDRSave::get(%data, "currentPoints"));
 }
 
@@ -472,7 +535,7 @@ function IDRSave::syncAll()
 function IDRSave::onScore(%client, %score)
 {
 	%data = %client.idrSave;
-	if (!isObject(%data) || $IDR::Save::Hold > 0 || !IDRVehicleSpawn::isMember(%client))
+	if (!isObject(%data) || $IDR::Save::Hold > 0 || !IDRMinigame::isMember(%client))
 		return;
 	%change = %score - IDRSave::get(%data, "currentPoints");
 	if (%change == 0)

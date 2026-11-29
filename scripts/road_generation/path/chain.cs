@@ -6,17 +6,11 @@
 // exists. The reason: Catmull-Rom needs a point on each side of a segment for
 // the tangent. Thus, sampling is always one chunk behind placement.
 //
-// Notes on data structures (see the leak-avoidance table in the Stage 2 plan).
-// REVISED 2026-09-16: live tests proved that a TorqueScript SimSet does NOT
-// keep the insertion order after a removal. A diagnostic confirmed it: the
-// removal of an element scrambled the array, exactly as a "swap with the last
-// element" removal would. This broke every part of this file that assumed
-// "index 0 = oldest, index count-1 = most recent", which was almost all of it.
-// The replacement is hand-written FIFO queues. They use arrays in object fields
-// of each chain (%chain.someArr[i]), with head and tail index counters. These
-// are only plain named variables, so no container can change their order. This
-// is the "4 rolling scalar handles" suggestion of the original plan, extended
-// to any length:
+// Data structures. A TorqueScript SimSet does NOT keep the insertion order
+// after a removal (measured 2026-09-16: a removal moves the last element into
+// the removed slot). Thus, the ordered windows here are hand-written FIFO
+// queues: arrays in object fields of each chain (%chain.someArr[i]), with head
+// and tail index counters. No container can change their order:
 //   nodeArr/nodeHead/nodeTail        A small window (~3-4 live entries) of the
 //                                    most recent control nodes, which the
 //                                    spline tangents need. It mirrors
@@ -31,23 +25,13 @@
 //                                    not necessary, because there is no object
 //                                    identity to track, only two numbers for
 //                                    each slot.
-// All three are FIFO only (add at the tail, remove only from the head). Every
-// user of them needs exactly this access pattern. No code here inserts or
-// removes in the middle.
+// All three are FIFO only (add at the tail, remove only from the head).
 //
-// Also: chain.cs no longer receives id allocators as callback names. It no
-// longer calls $IDR::Hook::OnNewEdge/OnNewSample through call() with a function
-// name string that is built at run time. Live tests also proved that call()
-// does not reliably return a value for a "Namespace::Function" string.
-// call(%allocControlIdFn) silently gave new control nodes an empty id. But
-// target arrival nodes were correct, because their id came from a literal,
-// direct call to IDRPathGenerator::allocControlId(). This file now calls
-// IDRPathGenerator:: and IDRPipeline:: directly by their literal names. This
-// small, intentional increase in coupling (hooks no longer fully separate
-// chain.cs from those two files) gives correct behavior. Two separate dynamic
-// dispatch mechanisms (schedule() and call()) have now both proven unreliable
-// in this environment with "Namespace::Function" strings that are built at run
-// time.
+// Calls out: this file calls IDRPathGenerator::allocControlId() and the
+// IDRPipeline::on* functions (generation_loop.cs) directly by their literal
+// names. Live tests showed that call() with a "Namespace::Function" string can
+// silently drop the return value, and that schedule() can fail to call such a
+// name. Thus, no dynamic hook dispatch is used here.
 //
 // The obstacle state of a chain is also here, as plain fields: the cooldown and
 // the pending run (obstacleCooldown and the pending* fields).
@@ -263,7 +247,7 @@ function IDRChain::recordHeading(%this, %heading, %currentArclen)
 
 // Places one new control node ahead of the current front of the chain. Calls
 // IDRPipeline::onNewEdge(chain, newNode) directly (see the header comment of
-// this file for why this is a literal call, not a hook with dynamic dispatch).
+// this file).
 // %obstaclesAllowed applies only to free extension. An edge that is made while
 // the chain converges on a fork merge target never allows obstacles. This
 // matches the default obstacles_allowed=False of ControlNode in the prototype.
@@ -386,8 +370,7 @@ function IDRChain::extendToTarget(%this)
 // IDRPipeline::onNewSample directly (see the header comment of this file) once
 // for each fine sample, synchronously. It keeps none of the samples. The only
 // consumer is the brick grid, which uses each sample exactly once, in the same
-// tick. See the leak-avoidance table in the Stage 2 plan: a retained sample
-// list, as in Python, would only add cost here.
+// tick. A retained sample list, as in Python, would only use memory here.
 //-----------------------------------------------------------------------------
 
 function IDRChain::trySample(%this)

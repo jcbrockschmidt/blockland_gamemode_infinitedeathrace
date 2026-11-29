@@ -58,46 +58,12 @@ function IDRShop::playSound(%client, %sound)
 function IDRShop::canShop(%client)
 {
 	%player = %client.player;
-	return isObject(%player) && %player.inSpawnRoom && %player.getState() !$= "Dead" && IDRVehicleSpawn::isMember(%client) && !IDRStartWait::isWaiting(%client);
+	return isObject(%player) && %player.inSpawnRoom && %player.getState() !$= "Dead" && IDRMinigame::isMember(%client) && !IDRStartWait::isWaiting(%client);
 }
 
 //-----------------------------------------------------------------------------
-// Transfer of an item to a player
+// Transfer of an item to a player (see gameplay/inventory.cs)
 //-----------------------------------------------------------------------------
-
-// Returns the first inventory slot of %player with the item %data, or -1.
-function IDRShop::findSlot(%player, %data)
-{
-	%slots = %player.getDatablock().maxTools;
-	for (%i = 0; %i < %slots; %i++)
-	{
-		if (%player.tool[%i] == %data.getId())
-			return %i;
-	}
-	return -1;
-}
-
-// Returns the first empty inventory slot of %player, or -1.
-function IDRShop::freeSlot(%player)
-{
-	%slots = %player.getDatablock().maxTools;
-	for (%i = 0; %i < %slots; %i++)
-	{
-		if (!%player.tool[%i])
-			return %i;
-	}
-	return -1;
-}
-
-function IDRShop::putTool(%player, %slot, %data)
-{
-	%player.tool[%slot] = %data.getId();
-	// The base game counts the guns of a player (its pickups check the count), as
-	// the drop code does too.
-	if (%data.className $= "Weapon")
-		%player.weaponCount++;
-	messageClient(%player.client, 'MsgItemPickup', '', %slot, %data.getId());
-}
 
 // Gives the item of the shop item %item to %player: a gun, or one grenade charge
 // (up to the owned count). Then the shop item is transparent for a short time.
@@ -118,52 +84,47 @@ function IDRShop::give(%player, %item)
 function IDRShop::addToInventory(%player, %item)
 {
 	%data = %item.getDatablock();
-	%image = %data.image;
-	%slot = IDRShop::findSlot(%player, %data);
+	%slot = IDRInventory::findSlot(%player, %data);
 
-	if (isObject(%image) && %image.weaponUseCount > 0)
+	if (IDRInventory::usesCharges(%data))
 	{
 		%limit = IDRShop::ownedCount(%player.client, %data.getName());
 		if (%limit < 1)
 			return "You do not own this item.";
 		if (%slot >= 0)
 		{
-			// An empty value: the grenade pack did not set the count yet. It would
-			// set it to the use count of the image.
-			%charges = %player.weaponCharges[%slot];
-			if (%charges $= "")
-				%charges = %image.weaponUseCount;
+			%charges = IDRInventory::charges(%player, %slot);
 			if (%charges >= %limit)
 				return "You already carry" SPC %limit SPC "of this grenade.";
 			%player.weaponCharges[%slot] = %charges + 1;
 			return "";
 		}
-		%slot = IDRShop::freeSlot(%player);
+		%slot = IDRInventory::freeSlot(%player);
 		if (%slot < 0)
 			return "Your inventory is full.";
 		%player.weaponCharges[%slot] = 1;
-		IDRShop::putTool(%player, %slot, %data);
+		IDRInventory::putTool(%player, %slot, %data);
 		return "";
 	}
 
 	if (%slot >= 0)
 		return "You already have this item.";
-	%slot = IDRShop::freeSlot(%player);
+	%slot = IDRInventory::freeSlot(%player);
 	if (%slot < 0)
 		return "Your inventory is full.";
 	// Weapon_AEBase keeps the ammo in the magazine for each slot. Copy it from the
 	// item, as its own pickup does. An old value of the slot must not stay.
+	%typeCount = getWordCount(%data.AEAmmoTypes);
 	for (%i = 0; %i < 4; %i++)
 	{
 		%player.aeAmmo[%slot, "", %i] = %item.aeAmmo["", %i];
-		%typeCount = getWordCount(%data.AEAmmoTypes);
 		for (%t = 0; %t < %typeCount; %t++)
 		{
 			%type = getWord(%data.AEAmmoTypes, %t);
 			%player.aeAmmo[%slot, %type, %i] = %item.aeAmmo[%type, %i];
 		}
 	}
-	IDRShop::putTool(%player, %slot, %data);
+	IDRInventory::putTool(%player, %slot, %data);
 	return "";
 }
 

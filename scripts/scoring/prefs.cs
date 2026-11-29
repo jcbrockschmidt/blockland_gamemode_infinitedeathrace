@@ -5,70 +5,33 @@
 // sets their values: "Points / Kill Player", "Kill Bot", "Suicide", "Die", and
 // the "Bonus Kills" settings.
 //
-// Each object below adds one setting to the "Points" category of Slayer. The
-// value is a field of the minigame (for example, %mini.idr_pointsAssistPlayer).
-// The defaults are in config/points.cs. The Slayer
-// compatibility file for Gamemode_ZAPT adds its settings in the same way.
+// Each IDRScorePrefs_add call below adds one setting to the "Points" category of
+// Slayer. The value is a field of the minigame (for example,
+// %mini.idr_pointsAssistPlayer). The defaults are in config/points.cs. The
+// Slayer compatibility file for Gamemode_ZAPT adds its settings in the same way.
 //
 // If a setting already exists (this file ran again), Slayer replaces it.
 //-----------------------------------------------------------------------------
 
-new ScriptObject(Slayer_PrefSO : Slayer_DefaultPrefSO)
+// Adds one integer setting to the "Points" category of Slayer. %field is the
+// field of the minigame that holds the value.
+function IDRScorePrefs_add(%title, %defaultValue, %field, %minValue, %maxValue)
 {
-	category = "Points";
-	title = "Kill Player Assist";
-	defaultValue = $IDR::Points::AssistPlayer;
-	variable = "%mini.idr_pointsAssistPlayer";
-	type = "int";
-	int_minValue = -999;
-	int_maxValue = 999;
-	guiTag = "advanced";
-};
+	new ScriptObject(Slayer_PrefSO : Slayer_DefaultPrefSO)
+	{
+		category = "Points";
+		title = %title;
+		defaultValue = %defaultValue;
+		variable = "%mini." @ %field;
+		type = "int";
+		int_minValue = %minValue;
+		int_maxValue = %maxValue;
+		guiTag = "advanced";
+	};
+}
 
-new ScriptObject(Slayer_PrefSO : Slayer_DefaultPrefSO)
-{
-	category = "Points";
-	title = "Kill Bot Assist";
-	defaultValue = $IDR::Points::AssistBot;
-	variable = "%mini.idr_pointsAssistBot";
-	type = "int";
-	int_minValue = -999;
-	int_maxValue = 999;
-	guiTag = "advanced";
-};
-
-new ScriptObject(Slayer_PrefSO : Slayer_DefaultPrefSO)
-{
-	category = "Points";
-	title = "Destroy Vehicle";
-	defaultValue = $IDR::Points::Vehicle;
-	variable = "%mini.idr_pointsVehicle";
-	type = "int";
-	int_minValue = -999;
-	int_maxValue = 999;
-	guiTag = "advanced";
-};
-
-new ScriptObject(Slayer_PrefSO : Slayer_DefaultPrefSO)
-{
-	category = "Points";
-	title = "Segments Per Point";
-	defaultValue = $IDR::Points::SegmentsPerPoint;
-	variable = "%mini.idr_segmentsPerPoint";
-	type = "int";
-	int_minValue = 0;
-	int_maxValue = 999;
-	guiTag = "advanced";
-};
-
-new ScriptObject(Slayer_PrefSO : Slayer_DefaultPrefSO)
-{
-	category = "Points";
-	title = "Kill Credit Seconds";
-	defaultValue = $IDR::Points::CreditSeconds;
-	variable = "%mini.idr_creditSeconds";
-	type = "int";
-	int_minValue = 0;
-	int_maxValue = 999;
-	guiTag = "advanced";
-};
+IDRScorePrefs_add("Kill Player Assist", $IDR::Points::AssistPlayer, "idr_pointsAssistPlayer", -999, 999);
+IDRScorePrefs_add("Kill Bot Assist", $IDR::Points::AssistBot, "idr_pointsAssistBot", -999, 999);
+IDRScorePrefs_add("Destroy Vehicle", $IDR::Points::Vehicle, "idr_pointsVehicle", -999, 999);
+IDRScorePrefs_add("Segments Per Point", $IDR::Points::SegmentsPerPoint, "idr_segmentsPerPoint", 0, 999);
+IDRScorePrefs_add("Kill Credit Seconds", $IDR::Points::CreditSeconds, "idr_creditSeconds", 0, 999);

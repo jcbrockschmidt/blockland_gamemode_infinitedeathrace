@@ -1,5 +1,6 @@
 //-----------------------------------------------------------------------------
-// IDRBrickSpawner: stage 4. This is the ONLY file that calls new fxDTSBrick().
+// IDRBrickSpawner: the last part of the road pipeline. This is the only road
+// file that calls new fxDTSBrick().
 // It spawns and deletes real Blockland bricks. In the prototype,
 // prototype/brick_placer.py takes this role and only draws colored polygons.
 //
@@ -34,8 +35,8 @@
 function IDRBrickSpawner::init()
 {
 	$IDR::Grid::BrickSet = new SimSet();
-	// TEMPORARY debug counters (Stage 2). Every IDRPipeline::init(), also on a
-	// reset, sets them to 0. The summary lines of IDRPipeline::init() and
+	// Debug counters. Every IDRPipeline::init(), also on a reset, sets them to
+	// 0. The summary lines of IDRPipeline::init() and
 	// advance() print them.
 	$IDR::Debug::SpawnSuccessCount = 0;
 	$IDR::Debug::SpawnFailureCount = 0;
@@ -175,9 +176,9 @@ function IDRBrickSpawner::deleteRoadBrick(%brick)
 
 // Deletes every spawned brick whose arclen is more than TrailBehind behind the
 // leader. IDRPipeline::advance() calls this once, with the same cutoff that
-// BrickGrid::prune() uses for pending cells. For why these are two independent
-// passes, and one does not call the other, see the leak-avoidance table in the
-// Stage 2 plan.
+// BrickGrid::prune() uses for pending cells. The two passes are independent:
+// each one goes through its own set ($IDR::Grid::BrickSet here,
+// $IDR::Grid::Pending there), and a cell is in only one of the two sets.
 function IDRBrickSpawner::pruneStaleBricks(%cutoff)
 {
 	for (%i = $IDR::Grid::BrickSet.getCount() - 1; %i >= 0; %i--)
@@ -198,4 +199,6 @@ function IDRBrickSpawner::shutdown()
 		return;
 	for (%i = $IDR::Grid::BrickSet.getCount() - 1; %i >= 0; %i--)
 		IDRBrickSpawner::deleteRoadBrick($IDR::Grid::BrickSet.getObject(%i));
+	// init() makes a new set.
+	$IDR::Grid::BrickSet.delete();
 }

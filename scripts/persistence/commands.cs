@@ -8,9 +8,9 @@
 //                                   named player, after an "Are you sure?"
 //                                   dialog.
 //
-// A part of the name is sufficient, but it must match only one player. A full
-// name wins over a part of a longer name. /resetPlayerData works only on players
-// who are in the game.
+// A part of the name is sufficient, but it must match only one player (see
+// util/commands.cs). /resetPlayerData works only on players who are in the
+// game.
 //
 // SAVED PLAYERS: /stats finds a player who is not in the game by the name in the
 // save file, only in the folder of the type of this server (see player_data.cs).
@@ -61,131 +61,30 @@ function IDRStats::recordSpree(%client)
 }
 
 //-----------------------------------------------------------------------------
-// The target of a command
-//
-// A "matches" object collects the players whose name fits. Fields: exact and
-// exactCount (full name), part and partCount (the name has the text in it, full
-// names included), names (some of those names, for a message). The caller
-// deletes it.
+// The target of /stats among the saved players (see util/commands.cs for the
+// players in the game)
 //-----------------------------------------------------------------------------
 
-// Adds %who, whose name is %otherName, to %matches if the name fits %name.
-function IDRStats::addMatch(%matches, %who, %otherName, %name)
-{
-	if (%otherName $= %name)
-	{
-		%matches.exact = %who;
-		%matches.exactCount++;
-	}
-	if (striPos(%otherName, %name) < 0)
-		return;
-	%matches.part = %who;
-	%matches.partCount++;
-	// Only some names, because a chat line has a length limit.
-	if (%matches.partCount <= 4)
-		%matches.names = %matches.names @ (%matches.partCount > 1 ? ", " : "") @ %otherName;
-}
-
-// Returns the matches of %name among the players in the game. "exact" and "part"
-// are clients.
-function IDRStats::matchOnline(%name)
-{
-	%matches = new ScriptObject() { exactCount = 0; partCount = 0; };
-	%count = ClientGroup.getCount();
-	for (%i = 0; %i < %count; %i++)
-	{
-		%other = ClientGroup.getObject(%i);
-		IDRStats::addMatch(%matches, %other, %other.getPlayerName(), %name);
-	}
-	return %matches;
-}
-
 // Returns the matches of %name among the saved players who are not in the game.
-// "exact" and "part" are save data objects. Those that are not in the save cache
-// are new objects in the group %temp.
+// "exact" and "part" are save data objects. New objects go into the group %temp
+// (see IDRSave::listOffline).
 function IDRStats::matchSaved(%name, %temp)
 {
-	%matches = new ScriptObject() { exactCount = 0; partCount = 0; };
-	%folder = $IDR::Save::Folder;
-	if ($IDR::Save::TestMode)
-		%folder = $IDR::Save::TestFolder;
-	%folder = %folder @ IDRSave::category() @ "/";
-
-	// First the cache: it has each player of this server session, with the newest
-	// data.
-	if (isObject(IDR_SaveCache))
+	%matches = IDRCommand::newMatches();
+	%list = IDRSave::listOffline(%temp);
+	%count = %list.getCount();
+	for (%i = 0; %i < %count; %i++)
 	{
-		%count = IDR_SaveCache.getCount();
-		for (%i = 0; %i < %count; %i++)
-		{
-			%data = IDR_SaveCache.getObject(%i);
-			if (!isObject(%data.owner) && striPos(%data.path, %folder) == 0)
-				IDRStats::addMatch(%matches, %data, IDRSave::get(%data, "name"), %name);
-		}
+		%data = %list.getObject(%i);
+		IDRCommand::addMatch(%matches, %data, IDRSave::get(%data, "name"), %name);
 	}
-
-	// Then the files of all other players. Read them, but do not cache them.
-	%pattern = %folder @ "*.txt";
-	for (%path = findFirstFile(%pattern); %path !$= ""; %path = findNextFile(%pattern))
-	{
-		%base = getSubStr(%path, 0, strlen(%path) - 4);
-		if (isObject(IDR_SaveCache) && isObject(IDR_SaveCache.byPath[%base]))
-			continue;
-		%data = new ScriptObject() { keyCount = 0; };
-		%temp.add(%data);
-		if (!IDRSave::readFile(%data, %path))
-			continue;
-		IDRSave::setDefaults(%data);
-		IDRStats::addMatch(%matches, %data, IDRSave::get(%data, "name"), %name);
-	}
+	%list.delete();
 	return %matches;
-}
-
-// Tells %client why %matches does not select one player.
-function IDRStats::tellNoMatch(%client, %matches, %name)
-{
-	if (%matches.partCount == 0)
-	{
-		messageClient(%client, '', "\c0No player has the name \"" @ %name @ "\".");
-		return;
-	}
-	%names = %matches.names;
-	if (%matches.partCount > 4)
-		%names = %names @ ", ...";
-	messageClient(%client, '', "\c0" @ %matches.partCount SPC "players match \"" @ %name @ "\": " @ %names @ ". Type more of the name.");
-}
-
-// Returns the player in the game whose name is %name, or has %name in it. If no
-// player or more than one player matches, tells %client and returns 0. The
-// findClientByName() function of the base game is not sufficient, because it
-// always selects one of the matches.
-function IDRStats::findTarget(%client, %name)
-{
-	%matches = IDRStats::matchOnline(%name);
-	%target = 0;
-	if (%matches.exactCount == 1)
-		%target = %matches.exact;
-	else if (%matches.partCount == 1)
-		%target = %matches.part;
-	else
-		IDRStats::tellNoMatch(%client, %matches, %name);
-	%matches.delete();
-	return %target;
 }
 
 //-----------------------------------------------------------------------------
 // /stats
 //-----------------------------------------------------------------------------
-
-// Returns the playtime of %data in seconds, with the time of the current period.
-// It does not change %data.
-function IDRStats::playtime(%data)
-{
-	%seconds = IDRSave::get(%data, "playtimeSeconds");
-	if (%data.sessionStart $= "")
-		return %seconds;
-	return IDRSave::addInt(%seconds, mFloor((getSimTime() - %data.sessionStart + %data.carryMS) / 1000));
-}
 
 // Returns %seconds as hours and minutes.
 function IDRStats::durationText(%seconds)
@@ -205,9 +104,10 @@ function IDRStats::sendItems(%client, %data)
 	%count = 0;
 	for (%pass = 0; %pass < 2; %pass++)
 	{
-		for (%i = 0; %i < %data.keyCount; %i++)
+		%keyCount = IDRSave::keyCount(%data);
+		for (%i = 0; %i < %keyCount; %i++)
 		{
-			%key = %data.keyName[%i];
+			%key = IDRSave::keyAt(%data, %i);
 			if (getSubStr(%key, 0, 6) !$= "owned_")
 				continue;
 			%name = getSubStr(%key, 6, strlen(%key) - 6);
@@ -238,7 +138,7 @@ function IDRStats::sendItems(%client, %data)
 function IDRStats::send(%client, %data, %name, %lastSeen)
 {
 	messageClient(%client, '', $IDR::Stats::TitleStyle @ "\c6Stats of\c3" SPC %name @ "\c6:");
-	messageClient(%client, '', "\c6Playtime:\c3" SPC IDRStats::durationText(IDRStats::playtime(%data)));
+	messageClient(%client, '', "\c6Playtime:\c3" SPC IDRStats::durationText(IDRSave::playtime(%data)));
 	// Only the date of each "date time" value.
 	messageClient(%client, '', "\c6First join:\c3" SPC getWord(IDRSave::get(%data, "firstJoin"), 0) SPC "\c6 Last seen:\c3" SPC %lastSeen);
 	messageClient(%client, '', "\c6Points:\c3" SPC IDRSave::get(%data, "currentPoints") SPC "\c6 All-time:\c3" SPC IDRSave::get(%data, "allTimePoints"));
@@ -272,7 +172,7 @@ function IDRStats::showSaved(%client, %data)
 // %client. If no player or more than one player matches, tells %client.
 function IDRStats::showByName(%client, %name)
 {
-	%online = IDRStats::matchOnline(%name);
+	%online = IDRCommand::matchOnline(%name);
 	// The temporary save data objects of this call.
 	%temp = new SimGroup();
 	%saved = 0;
@@ -287,11 +187,11 @@ function IDRStats::showByName(%client, %name)
 	else if (%online.partCount == 1)
 		IDRStats::showOnline(%client, %online.part);
 	else if (%online.partCount > 1)
-		IDRStats::tellNoMatch(%client, %online, %name);
+		IDRCommand::tellNoMatch(%client, %online, %name);
 	else if (%saved.partCount == 1)
 		IDRStats::showSaved(%client, %saved.part);
 	else
-		IDRStats::tellNoMatch(%client, %saved, %name);
+		IDRCommand::tellNoMatch(%client, %saved, %name);
 
 	%online.delete();
 	if (isObject(%saved))
@@ -299,7 +199,6 @@ function IDRStats::showByName(%client, %name)
 	%temp.delete();
 }
 
-// A name with spaces arrives as some words.
 function serverCmdStats(%client, %word0, %word1, %word2, %word3, %word4)
 {
 	%now = getSimTime();
@@ -311,7 +210,7 @@ function serverCmdStats(%client, %word0, %word1, %word2, %word3, %word4)
 	}
 	%client.idrStatsTime = %now;
 
-	%name = trim(%word0 SPC %word1 SPC %word2 SPC %word3 SPC %word4);
+	%name = IDRCommand::joinWords(%word0, %word1, %word2, %word3, %word4);
 	if (%name $= "")
 		IDRStats::showOnline(%client, %client);
 	else
@@ -334,24 +233,20 @@ function serverCmdStats(%client, %word0, %word1, %word2, %word3, %word4)
 
 function serverCmdResetPlayerData(%client, %word0, %word1, %word2, %word3, %word4)
 {
-	if (!%client.isAdmin)
-	{
-		echo("Infinite Deathrace: /resetPlayerData refused for" SPC %client.getPlayerName() SPC "(not an admin).");
-		messageClient(%client, '', "\c0Only an admin can use /resetPlayerData.");
+	if (!IDRCommand::requireAdmin(%client, "resetPlayerData"))
 		return;
-	}
 	// An earlier dialog must not stay valid.
 	%client.idrResetTarget = "";
 	%client.idrResetPath = "";
 
-	%name = trim(%word0 SPC %word1 SPC %word2 SPC %word3 SPC %word4);
+	%name = IDRCommand::joinWords(%word0, %word1, %word2, %word3, %word4);
 	if (%name $= "")
 	{
 		// No "<" in this text: the chat reads it as the start of a format tag.
 		messageClient(%client, '', "\c6Use: /resetPlayerData PLAYER NAME");
 		return;
 	}
-	%target = IDRStats::findTarget(%client, %name);
+	%target = IDRCommand::findTarget(%client, %name);
 	if (!isObject(%target))
 		return;
 	if (!isObject(%target.idrSave))

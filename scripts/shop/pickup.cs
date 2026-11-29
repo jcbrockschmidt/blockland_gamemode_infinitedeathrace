@@ -87,7 +87,7 @@ package IDRShopPickup
 			return;
 
 		%data = %item.getDatablock();
-		%slot = IDRShop::findSlot(%player, %data);
+		%slot = IDRInventory::findSlot(%player, %data);
 		if (%slot >= 0)
 		{
 			if (%player.weaponCharges[%slot] $= "")
@@ -100,7 +100,7 @@ package IDRShopPickup
 		%result = Parent::Pickup(%player, %item);
 		%image.weaponReserveMax = %oldMax;
 		// A new slot gets all charges of the item. Remove those above the limit.
-		%slot = IDRShop::findSlot(%player, %data);
+		%slot = IDRInventory::findSlot(%player, %data);
 		if (%slot >= 0 && %player.weaponCharges[%slot] > %limit)
 			%player.weaponCharges[%slot] = %limit;
 		return %result;

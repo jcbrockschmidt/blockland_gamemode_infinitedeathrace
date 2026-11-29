@@ -165,12 +165,9 @@ function IDRStartWait::armFailSafe(%client)
 	// an event cancel removes all schedules of that object.
 	// Measured 2026-11-28: when the portal starts the wait, the restore below does
 	// not take effect, so the tick of begin() also has no quota object.
-	%oldQuotaObject = getCurrentQuotaObject();
-	if (isObject(%oldQuotaObject))
-		clearCurrentQuotaObject();
+	%oldQuota = IDRQuota::suspend();
 	%client.idrWaitFailSafe = %client.schedule($IDR::StartWait::FailSafeMS, "idrStartWaitFailSafe");
-	if (isObject(%oldQuotaObject))
-		setCurrentQuotaObject(%oldQuotaObject);
+	IDRQuota::restore(%oldQuota);
 }
 
 // The wait did not end in time. Cleans it up and spawns the player again in the
@@ -255,10 +252,10 @@ function IDRStartWait::countMissing(%client, %bricks)
 // Returns the transform of the camera above the road at %arclen.
 function IDRStartWait::cameraTransform(%arclen)
 {
-	%pose = IDRVehicleSpawn::roadPose(%arclen);
-	%z = $IDR::Grid::BaseZ * 2.0 + $IDR::StartWait::CameraHeight;  // road surface + height
+	%pose = IDRRoad::pose(%arclen);
+	%z = $IDR::Grid::RoadTopZ + $IDR::StartWait::CameraHeight;
 	// First pitch down (a positive angle about +X), then turn to the road heading.
-	%yaw = "0 0 0" SPC IDRVehicleSpawn::headingRotation(getWord(%pose, 2));
+	%yaw = "0 0 0" SPC IDRVehicle::headingRotation(getWord(%pose, 2));
 	%pitch = "0 0 0 1 0 0" SPC mDegToRad($IDR::StartWait::CameraPitch);
 	%rotation = getWords(MatrixMultiply(%yaw, %pitch), 3, 6);
 	return getWords(%pose, 0, 1) SPC %z SPC %rotation;
@@ -348,7 +345,7 @@ function IDRStartWait::park(%body)
 function IDRStartWait::canContinue(%client)
 {
 	%body = %client.idrWaitBody;
-	return isObject(%body) && %client.player == %body && %body.getState() !$= "Dead" && IDRVehicleSpawn::isMember(%client) && !$IDR::ResetPending;
+	return isObject(%body) && %client.player == %body && %body.getState() !$= "Dead" && IDRMinigame::isMember(%client) && !$IDR::ResetPending;
 }
 
 // One step of the wait. GameConnection::idrStartWaitTick calls this.
@@ -469,12 +466,9 @@ function IDRStartWait::serveQueue()
 	for (%i = 0; %i < $IDR::SpawnQueue::Count; %i++)
 		IDRStartWait::armFailSafe($IDR::SpawnQueue::Client[%i]);
 	// No quota object, as for the fail-safe (see armFailSafe).
-	%oldQuotaObject = getCurrentQuotaObject();
-	if (isObject(%oldQuotaObject))
-		clearCurrentQuotaObject();
+	%oldQuota = IDRQuota::suspend();
 	$IDR::SpawnQueue::Schedule = schedule($IDR::Spawn::RetryMS, 0, "IDRSpawnQueueTick");
-	if (isObject(%oldQuotaObject))
-		setCurrentQuotaObject(%oldQuotaObject);
+	IDRQuota::restore(%oldQuota);
 }
 
 // A plain name (no namespace), so that schedule() can call it.
@@ -488,7 +482,7 @@ function IDRStartWait::finish(%client, %point)
 {
 	%home = %client.idrWaitHome;
 	IDRStartWait::end(%client);
-	// The loadout is the inventory now, before the body goes into the jeep (4.4).
+	// The loadout is the inventory now, before the body goes into the jeep.
 	IDRLoadout::save(%client);
 	if (isObject(IDRVehicleSpawn::spawnAt(%client, %point)))
 		return;
@@ -501,7 +495,7 @@ function IDRStartWait::finish(%client, %point)
 // cannot make the camera. Returns true on success.
 function IDRStartWait::spawn(%client)
 {
-	// The loadout is the inventory now, before the body goes into the jeep (4.4).
+	// The loadout is the inventory now, before the body goes into the jeep.
 	IDRLoadout::save(%client);
 	if (isObject(IDRVehicleSpawn::spawnClient(%client)))
 		return true;

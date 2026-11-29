@@ -6,8 +6,8 @@
 // hold() once for each item that it starts, and release() once for each item
 // that it completes. The owner calls seal() when nobody can add more items. The
 // callback must be a PLAIN global function name, because call() with a
-// "Namespace::Function" string is not reliable here (see the memory notes). The
-// code calls it as %callbackFn(%token). The owner reads its own data from the
+// "Namespace::Function" string is not reliable here (see the header comment of
+// road_generation/path/chain.cs). The code calls it as %callbackFn(%token). The owner reads its own data from the
 // fields that it put on the token.
 //
 // $IDR::Pipeline::WorkGroup contains every live token. It is a SimGroup, so it

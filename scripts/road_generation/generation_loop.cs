@@ -1,22 +1,18 @@
 //-----------------------------------------------------------------------------
 // IDRPipeline: the orchestrator. This is the ONLY file that knows all four
-// pipeline stages (path, obstacles, bricks, spawner) and the checkpoints, and
-// it connects them. Every other file knows only the stage or stages immediately
-// before it. This mirrors the rule in prototype/README.md: "each stage depends
-// only on the public interface of the stage before it."
+// parts of the road pipeline (path, obstacles, brick grid, brick spawner) and
+// the checkpoints, and it connects them. Every other part knows only the part
+// or parts immediately before it. This mirrors the rule in prototype/README.md:
+// "each stage depends only on the public interface of the stage before it."
 //
-// path_generator.cs and chain.cs still do not reference the obstacle, brick, or
-// checkpoint files by name. But chain.cs calls these functions directly by
-// their literal names, not through a hook variable with dynamic dispatch:
+// path_generator.cs and chain.cs do not reference the obstacle, brick, or
+// checkpoint files by name. chain.cs calls these functions directly by their
+// literal names (see the header comment in chain.cs):
 //   - IDRPipeline::onNewEdge
 //   - IDRPipeline::onSegmentBegin
 //   - IDRPipeline::onNewSample
 //   - IDRPipeline::onSegmentEnd
 //   - IDRPipeline::onNodeRemoved
-// Live tests proved that call() does not reliably return values for a
-// "Namespace::Function" string. This is the same class of bug that appeared
-// earlier with schedule() (see the header comment in chain.cs). This small
-// coupling is an intentional trade-off for correct behavior.
 //
 // Checkpoints drive generation (scripts/progress/checkpoints.cs):
 //   - Every generator iteration is one track section. Each segment that the
@@ -69,31 +65,10 @@ function IDRPipeline::resetAndRegenerate()
 	// work tokens, and a token whose checkpoint no longer exists does nothing.
 	IDRCheckpoints::clear();
 
-	IDRBrickSpawner::shutdown();
-	if (isObject($IDR::Grid::Pending))
-		$IDR::Grid::Pending.deleteAll();
-	if (isObject($IDR::Grid::Ready))
-		$IDR::Grid::Ready.deleteAll();
-	if (isObject($IDR::Grid::SampleQueue))
-		$IDR::Grid::SampleQueue.deleteAll();
+	BrickGrid::clear();
 	if (isObject($IDR::Pipeline::WorkGroup))
 		$IDR::Pipeline::WorkGroup.deleteAll();
-	// This code intentionally does not clear $IDR::Grid::CellObj (the spatial
-	// cache in a fake array). Each entry is already stale (isObject() on a
-	// deleted handle safely returns false), or the next placement at that
-	// coordinate will overwrite it.
-
-	if (isObject($IDR::Road::Main))
-		$IDR::Road::Main.delete();
-	if (isObject($IDR::Road::Branches))
-	{
-		for (%i = $IDR::Road::Branches.getCount() - 1; %i >= 0; %i--)
-			$IDR::Road::Branches.getObject(%i).delete();
-		$IDR::Road::Branches.delete();
-	}
-
-	$IDR::Debug::SpawnSuccessCount = 0;
-	$IDR::Debug::SpawnFailureCount = 0;
+	IDRPathGenerator::clear();
 
 	IDRPipeline::init();
 }
@@ -162,8 +137,7 @@ function IDRPipeline::onSegmentEnd(%chain, %p1, %p2)
 	%obb = IDRSectionVolume::finish();
 	if (%obb !$= "")
 	{
-		%roadTop = $IDR::Grid::BaseZ * 2.0;  // BaseZ is the height of the brick center
-		%cp = IDRCheckpoints::add(%p2.sectionId, %obb, -$IDR::Checkpoint::Below, %roadTop + $IDR::Checkpoint::Height, %p1.arclen);
+		%cp = IDRCheckpoints::add(%p2.sectionId, %obb, -$IDR::Checkpoint::Below, $IDR::Grid::RoadTopZ + $IDR::Checkpoint::Height, %p1.arclen);
 		%p2.checkpoint = %cp;
 		%work.checkpoint = %cp;
 	}
@@ -208,8 +182,7 @@ function IDRPipeline::processBricks()
 	BrickGrid::runPendingObstacleManipulations();
 }
 
-// Runs one generator iteration, then one brick pass (the same step size as the
-// old loop that ran on each tick).
+// Runs one generator iteration, then one brick pass.
 function IDRPipeline::runIteration()
 {
 	IDRPathGenerator::advance(1);

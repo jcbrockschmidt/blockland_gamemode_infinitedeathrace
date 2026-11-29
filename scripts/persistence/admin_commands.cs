@@ -4,7 +4,8 @@
 //   /setScore <amount>                  sets your own current points
 //   /setScore <amount> <player name>    sets the current points of a player who
 //                                       is in the game. A part of the name is
-//                                       sufficient.
+//                                       sufficient, if only one player matches
+//                                       (see util/commands.cs).
 //
 // The command changes only the current points (the points that the shop uses).
 // The all-time points do not change, because the player did not earn them.
@@ -31,12 +32,8 @@ function IDRAdmin::setScore(%target, %amount)
 
 function serverCmdSetScore(%client, %amount, %word0, %word1, %word2, %word3, %word4)
 {
-	if (!%client.isAdmin)
-	{
-		echo("Infinite Deathrace: /setScore refused for" SPC %client.getPlayerName() SPC "(not an admin).");
-		messageClient(%client, '', "\c0Only an admin can use /setScore.");
+	if (!IDRCommand::requireAdmin(%client, "setScore"))
 		return;
-	}
 	if (!IDRMath::isWholeNumber(%amount) || %amount > $IDR::Admin::MaxScore)
 	{
 		// No "<" in this text: the chat reads it as the start of a format tag.
@@ -45,16 +42,12 @@ function serverCmdSetScore(%client, %amount, %word0, %word1, %word2, %word3, %wo
 	}
 	%amount = %amount | 0;
 
-	// A name with spaces arrives as some words.
-	%name = trim(%word0 SPC %word1 SPC %word2 SPC %word3 SPC %word4);
+	%name = IDRCommand::joinWords(%word0, %word1, %word2, %word3, %word4);
 	%target = %client;
 	if (%name !$= "")
-		%target = findClientByName(%name);
+		%target = IDRCommand::findTarget(%client, %name);
 	if (!isObject(%target))
-	{
-		messageClient(%client, '', "\c0No player has the name \"" @ %name @ "\".");
 		return;
-	}
 
 	IDRAdmin::setScore(%target, %amount);
 	%note = "";

@@ -143,9 +143,9 @@ $EnvGuiServer::WaterScrollX 0
 $EnvGuiServer::WaterScrollY 0
 
 // Server quotas: copied from GameMode_Default. Examine MaxBricksPerSecond and
-// Quota::Environment again after tests measure the real brick spawn volume of
-// continuous generation (Stage 2 verification step 5). These values are start
-// points. It is not guaranteed that they are sufficient.
+// Quota::Environment again if a test measures the real brick spawn volume of
+// continuous generation. These values are start points. It is not guaranteed
+// that they are sufficient.
 $Server::Quota::Schedules 999;
 $Server::QuotaLAN::Schedules 999;
 $Server::WelcomeMessage \c2Welcome to Infinite Deathrace, %1.

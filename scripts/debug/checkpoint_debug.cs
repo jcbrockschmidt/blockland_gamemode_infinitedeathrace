@@ -124,7 +124,7 @@ function IDRCheckpointOutlines::build(%cp)
 	%cp.outlineColor = IDRCheckpointOutlines::colorFor(%cp);
 	%colorId = IDRCheckpointOutlines::colorId(%cp.outlineColor);
 
-	%roadTop = $IDR::Grid::BaseZ * 2.0;
+	%roadTop = $IDR::Grid::RoadTopZ;
 	// The corners, in sequence around the box.
 	%sx[0] = -1; %sy[0] = -1;
 	%sx[1] = 1;  %sy[1] = -1;
@@ -269,7 +269,7 @@ function IDRCheckpointOutlines::coverageReport()
 		return "0 0 0";
 
 	%half = $IDR::Grid::BrickSize / 2.0 - 0.01;
-	%top = $IDR::Grid::BaseZ * 2.0 - 0.01;
+	%top = $IDR::Grid::RoadTopZ - 0.01;
 	for (%i = 0; %i < $IDR::Grid::BrickSet.getCount(); %i++)
 	{
 		%brick = $IDR::Grid::BrickSet.getObject(%i);
@@ -336,8 +336,8 @@ function serverCmdDCPTele(%client, %offset)
 		return;
 	}
 
-	%pos = %found.cx SPC %found.cy SPC ($IDR::Grid::BaseZ * 2.0 + 2.0);
-	%rot = "0 0 1" SPC IDRMath::wrapAngle($piOver2 - %found.yaw);  // face along the box (see IDRVehicleSpawn::headingRotation)
+	%pos = %found.cx SPC %found.cy SPC ($IDR::Grid::RoadTopZ + 2.0);
+	%rot = "0 0 1" SPC IDRMath::wrapAngle($piOver2 - %found.yaw);  // face along the box (see IDRVehicle::headingRotation)
 	%vehicle = %client.player.getObjectMount();
 	if (isObject(%vehicle))
 	{

@@ -99,27 +99,9 @@ function IDRRamp_angleID(%heading)
 // spawned, square road brick of %obstacle.
 function IDRRamp_isSupported(%obstacle, %px, %py)
 {
-	// The box with the tolerance added: a cell that the ramp possibly touches
+	// The tolerance is added to the box: a cell that the ramp possibly touches
 	// must also give support.
-	%reach = $IDR::Grid::ObstacleRampWidth / 2.0 + $IDR::Obstacle::Epsilon;
-	%size = $IDR::Grid::BrickSize;
-	%gx0 = mFloor((%px - %reach) / %size);
-	%gx1 = mFloor((%px + %reach) / %size);
-	%gy0 = mFloor((%py - %reach) / %size);
-	%gy1 = mFloor((%py + %reach) / %size);
-
-	for (%gx = %gx0; %gx <= %gx1; %gx++)
-	{
-		for (%gy = %gy0; %gy <= %gy1; %gy++)
-		{
-			%brick = BrickGrid::spawnedBrickAt(%gx, %gy);
-			if (!isObject(%brick) || %brick.obstacleHandle != %obstacle)
-				return false;
-			if (BrickGrid::shapeOf(%gx, %gy) !$= "square")
-				return false;
-		}
-	}
-	return true;
+	return IDRObstacle_isSquareSupported(%obstacle, %px, %py, $IDR::Grid::ObstacleRampWidth / 2.0 + $IDR::Obstacle::Epsilon);
 }
 
 // Plants the ramp with its center at (%px, %py) and rotation %angleID, and
@@ -127,35 +109,6 @@ function IDRRamp_isSupported(%obstacle, %px, %py)
 // plant failed.
 function IDRRamp_spawn(%px, %py, %angleID)
 {
-	%position = %px SPC %py SPC $IDR::Grid::ObstacleRampZ;
-	%ramp = IDRBrickSpawner::plantBrick($IDR::Brick::ObstacleRampDatablock, %position,
-		%angleID, $IDR::Brick::RampColorID, $IDR::Brick::RampPrintName);
-	if (!isObject(%ramp))
-		return 0;
-	// The support test is only correct for the real position. If the engine moved
-	// the brick, remove it.
-	if (vectorDist(%ramp.getPosition(), %position) > $IDR::Obstacle::Epsilon)
-	{
-		error("IDRRamp_spawn: engine moved a ramp from" SPC %position SPC "to" SPC %ramp.getPosition());
-		%ramp.delete();
-		return 0;
-	}
-	// Keeps spawn points clear (see IDRObstacle_isNear).
-	%ramp.footprintHalf = $IDR::Grid::ObstacleRampWidth / 2.0;
-	%ramp.cx = %px;
-	%ramp.cy = %py;
-
-	// Attach the ramp to each road brick under it. The same cells as in
-	// IDRRamp_isSupported.
-	%reach = $IDR::Grid::ObstacleRampWidth / 2.0 + $IDR::Obstacle::Epsilon;
-	%size = $IDR::Grid::BrickSize;
-	%gx0 = mFloor((%px - %reach) / %size);
-	%gx1 = mFloor((%px + %reach) / %size);
-	%gy0 = mFloor((%py - %reach) / %size);
-	%gy1 = mFloor((%py + %reach) / %size);
-	for (%gx = %gx0; %gx <= %gx1; %gx++)
-		for (%gy = %gy0; %gy <= %gy1; %gy++)
-			IDRBrickSpawner::attachOnTop(BrickGrid::spawnedBrickAt(%gx, %gy), %ramp);
-
-	return %ramp;
+	return IDRObstacle_placeSquare($IDR::Brick::ObstacleRampDatablock, %px, %py, $IDR::Grid::ObstacleRampZ,
+		%angleID, $IDR::Brick::RampColorID, $IDR::Brick::RampPrintName, $IDR::Grid::ObstacleRampWidth, "ramp");
 }

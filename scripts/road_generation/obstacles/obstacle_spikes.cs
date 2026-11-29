@@ -98,30 +98,11 @@ function IDRObstacleModifyBricks_Spikes(%obstacle, %cellSet)
 }
 
 // True if every cell that the bounding box of a spike at (%px, %py) touches is a
-// spawned, square road brick of %obstacle.
+// spawned, square road brick of %obstacle. The tolerance is added to the box: a
+// cell that the spike possibly touches must also give support.
 function IDRSpikes_isSupported(%obstacle, %px, %py)
 {
-	// The box with the tolerance added: a cell that the spike possibly touches
-	// must also give support.
-	%reach = $IDR::Grid::SpikeWidth / 2.0 + $IDR::Obstacle::Epsilon;
-	%size = $IDR::Grid::BrickSize;
-	%gx0 = mFloor((%px - %reach) / %size);
-	%gx1 = mFloor((%px + %reach) / %size);
-	%gy0 = mFloor((%py - %reach) / %size);
-	%gy1 = mFloor((%py + %reach) / %size);
-
-	for (%gx = %gx0; %gx <= %gx1; %gx++)
-	{
-		for (%gy = %gy0; %gy <= %gy1; %gy++)
-		{
-			%brick = BrickGrid::spawnedBrickAt(%gx, %gy);
-			if (!isObject(%brick) || %brick.obstacleHandle != %obstacle)
-				return false;
-			if (BrickGrid::shapeOf(%gx, %gy) !$= "square")
-				return false;
-		}
-	}
-	return true;
+	return IDRObstacle_isSquareSupported(%obstacle, %px, %py, $IDR::Grid::SpikeWidth / 2.0 + $IDR::Obstacle::Epsilon);
 }
 
 // True if the bounding box of a spike at (%px, %py) keeps the minimum spacing to
@@ -134,29 +115,7 @@ function IDRSpikes_isSpread(%px, %py)
 {
 	// Minimum distance between two centers, on X or on Y.
 	%reach = $IDR::Grid::SpikeWidth + $IDR::Obstacle::Spikes::Spacing - $IDR::Obstacle::Epsilon;
-	%size = $IDR::Grid::BrickSize;
-	%gx0 = mFloor((%px - %reach) / %size);
-	%gx1 = mFloor((%px + %reach) / %size);
-	%gy0 = mFloor((%py - %reach) / %size);
-	%gy1 = mFloor((%py + %reach) / %size);
-	for (%gx = %gx0; %gx <= %gx1; %gx++)
-	{
-		for (%gy = %gy0; %gy <= %gy1; %gy++)
-		{
-			%brick = BrickGrid::spawnedBrickAt(%gx, %gy);
-			if (!isObject(%brick))
-				continue;
-			for (%i = 0; %i < %brick.onTopCount; %i++)
-			{
-				%spike = %brick.onTop[%i];
-				if (!isObject(%spike) || !%spike.isSpike)
-					continue;
-				if (mAbs(%spike.cx - %px) < %reach && mAbs(%spike.cy - %py) < %reach)
-					return false;
-			}
-		}
-	}
-	return true;
+	return !IDRObstacle_hasKindNear(%px, %py, %reach, "spike");
 }
 
 // Plants one spike with its center at (%px, %py), and attaches it to every road
@@ -164,40 +123,12 @@ function IDRSpikes_isSpread(%px, %py)
 function IDRSpikes_spawn(%px, %py)
 {
 	%dataBlock = getField($IDR::Brick::SpikeDatablocks, getRandom(0, getFieldCount($IDR::Brick::SpikeDatablocks) - 1));
-	// The spike sits on the road surface (2 * BaseZ). The datablocks have
-	// different heights. One brickSizeZ plate is 0.2 units tall.
-	%spikeId = nameToID(%dataBlock);
-	%z = $IDR::Grid::BaseZ * 2.0 + %spikeId.brickSizeZ * 0.2 / 2.0;
-	%position = %px SPC %py SPC %z;
-	%spike = IDRBrickSpawner::plantBrick(%dataBlock, %position, getRandom(0, 3),
-		$IDR::Brick::SpikeColorID, $IDR::Brick::SpikePrintName);
-	if (!isObject(%spike))
-		return 0;
-	// The support test is only correct for the real position. If the engine moved
-	// the brick, remove it.
-	if (vectorDist(%spike.getPosition(), %position) > $IDR::Obstacle::Epsilon)
-	{
-		error("IDRSpikes_spawn: engine moved a spike from" SPC %position SPC "to" SPC %spike.getPosition());
-		%spike.delete();
-		return 0;
-	}
-	%spike.isSpike = 1;
-	// Keeps spawn points clear (see IDRObstacle_isNear).
-	%spike.footprintHalf = $IDR::Grid::SpikeWidth / 2.0;
-	%spike.cx = %px;
-	%spike.cy = %py;
-
-	// Attach the spike to each road brick under it. The same cells as in
-	// IDRSpikes_isSupported.
-	%reach = $IDR::Grid::SpikeWidth / 2.0 + $IDR::Obstacle::Epsilon;
-	%size = $IDR::Grid::BrickSize;
-	%gx0 = mFloor((%px - %reach) / %size);
-	%gx1 = mFloor((%px + %reach) / %size);
-	%gy0 = mFloor((%py - %reach) / %size);
-	%gy1 = mFloor((%py + %reach) / %size);
-	for (%gx = %gx0; %gx <= %gx1; %gx++)
-		for (%gy = %gy0; %gy <= %gy1; %gy++)
-			IDRBrickSpawner::attachOnTop(BrickGrid::spawnedBrickAt(%gx, %gy), %spike);
-
+	// The spike sits on the road surface. The datablocks have different heights.
+	// One brickSizeZ plate is 0.2 units tall.
+	%z = $IDR::Grid::RoadTopZ + nameToID(%dataBlock).brickSizeZ * 0.2 / 2.0;
+	%spike = IDRObstacle_placeSquare(%dataBlock, %px, %py, %z, getRandom(0, 3),
+		$IDR::Brick::SpikeColorID, $IDR::Brick::SpikePrintName, $IDR::Grid::SpikeWidth, "spike");
+	if (isObject(%spike))
+		%spike.onTopKind = "spike";
 	return %spike;
 }

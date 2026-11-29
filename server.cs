@@ -1,28 +1,34 @@
 //-----------------------------------------------------------------------------
-// Infinite Deathrace: Stage 2 (road generation).
+// Infinite Deathrace: players race and fight on a road that has no end.
 //
 // This file is only a small loader. Every real file is in scripts/, divided by
 // subject:
 //
 //   scripts/config/*                      all tunable constants (main.cs loads
 //                                         them)
-//   scripts/road_generation/path/*        stage 1: the road centerline
-//   scripts/road_generation/obstacles/*   stage 2: obstacle positions
-//   scripts/road_generation/bricks/*      stages 3 and 4: brick grid and spawn
+//   scripts/util/*                        shared helpers: math, work counters,
+//                                         quota objects, the gamemode
+//                                         minigame, chat command helpers
+//   scripts/road_generation/path/*        the road centerline
+//   scripts/road_generation/obstacles/*   obstacle positions and their bricks
+//   scripts/road_generation/bricks/*      the brick grid and the brick spawner
 //   scripts/progress/*                    checkpoints that permit generation
 //                                         only on real player progress
 //   scripts/road_generation/generation_loop.cs
-//                                         orchestrator that connects stages
-//                                         1-4 and the checkpoints
+//                                         orchestrator that connects the road
+//                                         pipeline and the checkpoints
+//   scripts/gameplay/road_query.cs        read-only queries of the main road
+//   scripts/gameplay/vehicles.cs          makes vehicles, vehicle helpers
+//   scripts/gameplay/inventory.cs         inventory slots of a player
 //   scripts/gameplay/vehicle_spawn.cs     puts players on the track in a jeep
+//   scripts/gameplay/hazards.cs           immediate lava death, vehicle suicide
+//   scripts/gameplay/bots.cs              AI drivers in jeeps (not players)
 //   scripts/spawn_room/spawn_room.cs      loads the spawn room high above the
 //                                         track, /reloadSpawn
 //   scripts/spawn_room/start_racing.cs    the Start Racing output event
 //   scripts/spawn_room/ghost_icon.cs      the ghosting icon: off on the track
 //   scripts/spawn_room/start_wait.cs      waits for ghosting before the spawn
 //                                         onto the track
-//   scripts/gameplay/hazards.cs           immediate lava death, vehicle suicide
-//   scripts/gameplay/bots.cs              AI drivers in jeeps (not players)
 //   scripts/scoring/*                     points: kills, assists, vehicles,
 //                                         track progress
 //   scripts/persistence/player_data.cs    one save file for each player
@@ -45,18 +51,22 @@
 // Slayer (Gamemode_Slayer) runs the minigame. slayer.mgame.csv in this folder
 // has its settings. spawn_room.bls in this folder is the spawn room.
 //
-// The load order is important:
+// A function call resolves when it runs, so most files can call functions of
+// files that load later. The load order is important for code that runs when a
+// file loads, and for packages:
 //   - config/main.cs is before all other files.
-//   - util/* is before all files that use it.
+//   - util/* is before all other script files.
 //   - progress/* is before generation_loop.cs and checkpoint_debug.cs, because
 //     both register checkpoint listeners when they load.
 //   - path/* is before obstacles/*, because the obstacle files reference
 //     IDRControlNode.
 //   - brick_spawner.cs is before brick_grid.cs, because brick_grid.cs calls
 //     the spawner.
-//   - generation_loop.cs is after all four stages, because it connects them.
+//   - generation_loop.cs is after all parts of the road pipeline, because it
+//     connects them.
 //   - gameplay/* is after the road, because it reads the road chain and the
-//     bricks.
+//     bricks. inventory.cs is before shop/*, because the shop reads its item
+//     list when it loads.
 //   - spawn_room/* is after gameplay/*, because it uses it.
 //   - scoring/* is after progress/* (it registers a checkpoint listener),
 //     after gameplay/* (its damage packages must wrap those of bots.cs), and
@@ -84,6 +94,9 @@ forceRequiredAddOn("Weapon_Grenades");
 exec("./scripts/config/main.cs");
 exec("./scripts/util/math.cs");
 exec("./scripts/util/pending_work.cs");
+exec("./scripts/util/quota.cs");
+exec("./scripts/util/minigame.cs");
+exec("./scripts/util/commands.cs");
 
 exec("./scripts/progress/section_volume.cs");
 exec("./scripts/progress/checkpoints.cs");
@@ -105,6 +118,9 @@ exec("./scripts/road_generation/bricks/brick_grid.cs");
 
 exec("./scripts/road_generation/generation_loop.cs");
 
+exec("./scripts/gameplay/road_query.cs");
+exec("./scripts/gameplay/vehicles.cs");
+exec("./scripts/gameplay/inventory.cs");
 exec("./scripts/gameplay/vehicle_spawn.cs");
 exec("./scripts/gameplay/hazards.cs");
 exec("./scripts/gameplay/bots.cs");
