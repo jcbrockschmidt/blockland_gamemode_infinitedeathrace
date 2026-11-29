@@ -64,7 +64,5 @@ $IDR::Bot::EdgeMargin = 4.0;
 // AIPlayer move tolerance. Keep it less than ReachDistance, so that a bot
 // selects its next point before the engine stops it at the current point.
 $IDR::Bot::MoveTolerance = 3.0;
-// A new bot does not spawn within this distance of another vehicle or player.
-$IDR::Bot::SpawnClearance = 10.0;
 $IDR::Bot::ThinkMS = 200;                       // time between bot updates
 $IDR::Bot::PlayerDatablock = "PlayerNoJet";     // body of a bot ("No-Jet Player")

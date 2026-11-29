@@ -10,7 +10,7 @@
 // show the icon (%val = 1) or to hide it (%val = 0). The package keeps the last
 // value in %client.idrGhostIcon, also when it does not send it.
 //
-// %client.idrOnTrack is true from IDRVehicleSpawn::spawnClient until the next
+// %client.idrOnTrack is true from IDRVehicleSpawn::spawnAt until the next
 // new player body.
 //-----------------------------------------------------------------------------
 

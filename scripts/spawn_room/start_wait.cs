@@ -26,7 +26,15 @@
 //
 // The preview point is where a spawn would be at the start of the wait. The code
 // uses it only for the camera and the bricks. It selects the real spawn point at
-// the end of the wait (IDRVehicleSpawn::spawnClient).
+// the end of the wait.
+//
+// Spawn queue: when the wait for ghosting ends, the player enters a queue, in
+// the order of arrival. The first player in the queue spawns as soon as a point
+// passes the spawn rules (IDRVehicleSpawn::findSpawnPoint). Often that is at
+// once. While no point is free, the player stays in the wait state (camera and
+// centerprint), and the code tries again each $IDR::Spawn::RetryMS. After
+// $IDR::Spawn::PathMaxWaitMS in the queue, the path rule does not apply to that
+// player. The code never spawns a player into a vehicle or a player.
 //
 // Fail-safe: if a wait does not end within $IDR::StartWait::FailSafeMS, the code
 // cleans it up and spawns the player again in the spawn room. The schedule of the
@@ -34,15 +42,23 @@
 // Events) does not remove it.
 //
 // The wait is cancelled (no spawn) at: disconnect, death, a new player body
-// (respawn), leaving the minigame, and a track reset.
+// (respawn), leaving the minigame, and a track reset. This also removes the
+// player from the queue.
 //
 // Fields of a waiting client: idrWaiting, idrWaitBody, idrWaitHome (transform
 // before the wait), idrWaitBricks (SimSet of the bricks still missing),
 // idrWaitScoped (SimSet of the bricks in its scope), idrWaitCamera,
 // idrWaitStart, idrWaitSchedule, idrWaitFailSafe, idrWaitText, idrWaitTool and
 // idrWaitInvSlot (the selection before the wait), idrWaitImage[0] and [1] (the
-// images in the hands before the wait).
+// images in the hands before the wait), idrQueued and idrQueueTime (in the spawn
+// queue). The queue is $IDR::SpawnQueue::Client[0 .. Count - 1], oldest first.
 //-----------------------------------------------------------------------------
+
+// Globals and global schedules stay after a server stop and start in the same
+// game process, and this file runs again at every server start.
+cancel($IDR::SpawnQueue::Schedule);
+$IDR::SpawnQueue::Schedule = 0;
+$IDR::SpawnQueue::Count = 0;
 
 function IDRStartWait::isWaiting(%client)
 {
@@ -62,7 +78,7 @@ function IDRStartWait::begin(%client)
 	}
 
 	// Only for the camera and the bricks. The spawn point comes later.
-	%point = IDRVehicleSpawn::previewPoint();
+	%point = IDRVehicleSpawn::previewPoint(%client);
 	if (%point $= "")
 	{
 		IDRStartRacing::refuse(%client, "There is no clear road now. Try again.");
@@ -328,22 +344,36 @@ function IDRStartWait::park(%body)
 	%body.setVelocity("0 0 0");
 }
 
+// Returns false if the wait of %client must stop with no spawn.
+function IDRStartWait::canContinue(%client)
+{
+	%body = %client.idrWaitBody;
+	return isObject(%body) && %client.player == %body && %body.getState() !$= "Dead" && IDRVehicleSpawn::isMember(%client) && !$IDR::ResetPending;
+}
+
 // One step of the wait. GameConnection::idrStartWaitTick calls this.
 function IDRStartWait::tick(%client)
 {
 	if (!IDRStartWait::isWaiting(%client))
 		return;
-	%body = %client.idrWaitBody;
-	if (!isObject(%body) || %client.player != %body || %body.getState() $= "Dead" || !IDRVehicleSpawn::isMember(%client) || $IDR::ResetPending)
+	if (!IDRStartWait::canContinue(%client))
 	{
 		IDRStartWait::cancel(%client);
 		return;
 	}
 
-	IDRStartWait::park(%body);
+	IDRStartWait::park(%client.idrWaitBody);
+
+	%time = getSimTime() - %client.idrWaitStart;
+	// In the queue, the wait for ghosting is over. The queue spawns the player.
+	if (%client.idrQueued)
+	{
+		IDRStartWait::showText(%client, %time);
+		%client.idrWaitSchedule = %client.schedule($IDR::StartWait::PollMS, "idrStartWaitTick");
+		return;
+	}
 
 	%missing = IDRStartWait::countMissing(%client, %client.idrWaitBricks);
-	%time = getSimTime() - %client.idrWaitStart;
 	if (%time < $IDR::StartWait::MinMS || (%missing > 0 && %time < $IDR::StartWait::TimeoutMS))
 	{
 		IDRStartWait::showText(%client, %time);
@@ -359,10 +389,10 @@ function IDRStartWait::tick(%client)
 	}
 
 	echo("Infinite Deathrace:" SPC %client.getPlayerName() SPC "wait ended after" SPC %time SPC "ms," SPC %missing SPC "road brick(s) missing.");
-	%home = %client.idrWaitHome;
-	IDRStartWait::end(%client);
-	if (!IDRStartWait::spawn(%client) && isObject(%client.player))
-		%client.player.setTransform(%home);
+	IDRStartWait::showText(%client, %time);
+	// Schedule the next step first: a spawn from the queue cancels it.
+	%client.idrWaitSchedule = %client.schedule($IDR::StartWait::PollMS, "idrStartWaitTick");
+	IDRStartWait::enqueue(%client);
 }
 
 function GameConnection::idrStartWaitTick(%this)
@@ -370,7 +400,105 @@ function GameConnection::idrStartWaitTick(%this)
 	IDRStartWait::tick(%this);
 }
 
-// Puts the player on the track. Returns true on success.
+// Adds %client to the end of the spawn queue. If no other player is in the
+// queue, the code tries to spawn them at once.
+function IDRStartWait::enqueue(%client)
+{
+	%client.idrQueued = true;
+	%client.idrQueueTime = getSimTime();
+	$IDR::SpawnQueue::Client[$IDR::SpawnQueue::Count + 0] = %client;
+	$IDR::SpawnQueue::Count++;
+	if ($IDR::SpawnQueue::Count == 1)
+		IDRStartWait::serveQueue();
+	if (%client.idrQueued)
+		echo("Infinite Deathrace:" SPC %client.getPlayerName() SPC "waits in the spawn queue for a free point. Players in the queue:" SPC $IDR::SpawnQueue::Count);
+}
+
+// Removes %client from the spawn queue. It is safe if they are not in it.
+function IDRStartWait::dequeue(%client)
+{
+	%client.idrQueued = false;
+	%kept = 0;
+	for (%i = 0; %i < $IDR::SpawnQueue::Count; %i++)
+	{
+		%other = $IDR::SpawnQueue::Client[%i];
+		if (%other == %client || !isObject(%other))
+			continue;
+		$IDR::SpawnQueue::Client[%kept] = %other;
+		%kept++;
+	}
+	$IDR::SpawnQueue::Count = %kept;
+}
+
+// Spawns the players at the front of the queue while a point is free for them.
+// If players stay in the queue, it runs again after $IDR::Spawn::RetryMS.
+function IDRStartWait::serveQueue()
+{
+	cancel($IDR::SpawnQueue::Schedule);
+	$IDR::SpawnQueue::Schedule = 0;
+	while ($IDR::SpawnQueue::Count > 0)
+	{
+		%client = $IDR::SpawnQueue::Client[0];
+		if (!isObject(%client) || !%client.idrQueued)
+		{
+			IDRStartWait::dequeue(%client);
+			continue;
+		}
+		if (!IDRStartWait::canContinue(%client))
+		{
+			IDRStartWait::cancel(%client);
+			continue;
+		}
+
+		%time = getSimTime() - %client.idrQueueTime;
+		%rules = "full";
+		if (%time >= $IDR::Spawn::PathMaxWaitMS)
+			%rules = "nopath";
+		%point = IDRVehicleSpawn::findSpawnPoint(%client, %rules);
+		// The players behind this one entered later. Thus, no point is free for
+		// them also.
+		if (%point $= "")
+			break;
+		echo("Infinite Deathrace:" SPC %client.getPlayerName() SPC "leaves the spawn queue after" SPC %time SPC "ms, rules=" @ %rules);
+		IDRStartWait::finish(%client, %point);
+	}
+	if ($IDR::SpawnQueue::Count == 0)
+		return;
+
+	// A wait in the queue can be longer than the fail-safe time.
+	for (%i = 0; %i < $IDR::SpawnQueue::Count; %i++)
+		IDRStartWait::armFailSafe($IDR::SpawnQueue::Client[%i]);
+	// No quota object, as for the fail-safe (see armFailSafe).
+	%oldQuotaObject = getCurrentQuotaObject();
+	if (isObject(%oldQuotaObject))
+		clearCurrentQuotaObject();
+	$IDR::SpawnQueue::Schedule = schedule($IDR::Spawn::RetryMS, 0, "IDRSpawnQueueTick");
+	if (isObject(%oldQuotaObject))
+		setCurrentQuotaObject(%oldQuotaObject);
+}
+
+// A plain name (no namespace), so that schedule() can call it.
+function IDRSpawnQueueTick()
+{
+	IDRStartWait::serveQueue();
+}
+
+// Ends the wait of %client and puts them on the track at %point.
+function IDRStartWait::finish(%client, %point)
+{
+	%home = %client.idrWaitHome;
+	IDRStartWait::end(%client);
+	// The loadout is the inventory now, before the body goes into the jeep (4.4).
+	IDRLoadout::save(%client);
+	if (isObject(IDRVehicleSpawn::spawnAt(%client, %point)))
+		return;
+	IDRStartRacing::refuse(%client, "The vehicle did not spawn. Try again.");
+	if (isObject(%client.player))
+		%client.player.setTransform(%home);
+}
+
+// Puts the player on the track at once, with no wait. begin() uses this if it
+// cannot make the camera. Returns true on success.
 function IDRStartWait::spawn(%client)
 {
 	// The loadout is the inventory now, before the body goes into the jeep (4.4).
@@ -389,6 +517,7 @@ function IDRStartWait::end(%client)
 	cancel(%client.idrWaitSchedule);
 	cancel(%client.idrWaitFailSafe);
 	%client.idrWaiting = false;
+	IDRStartWait::dequeue(%client);
 	commandToClient(%client, 'clearCenterPrint');
 	%client.idrWaitText = "";
 
@@ -441,6 +570,9 @@ function IDRStartWait::cancel(%client)
 // Before a track reset.
 function IDRStartWait::cancelAll()
 {
+	// Backward, because cancel() removes the client from the queue.
+	for (%i = $IDR::SpawnQueue::Count - 1; %i >= 0; %i--)
+		IDRStartWait::cancel($IDR::SpawnQueue::Client[%i]);
 	%count = ClientGroup.getCount();
 	for (%i = 0; %i < %count; %i++)
 		IDRStartWait::cancel(ClientGroup.getObject(%i));

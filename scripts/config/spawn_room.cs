@@ -48,7 +48,8 @@ $IDR::StartWait::MinMS = 3000;
 $IDR::StartWait::TimeoutMS = 10000;
 // The fail-safe. If a wait did not end after this time (for example, because an
 // event cancel removed its schedule), the player spawns again in the spawn room.
-// It must be much more than MinMS and TimeoutMS.
+// It must be much more than MinMS, TimeoutMS and $IDR::Spawn::RetryMS. While a
+// player waits in the spawn queue, the queue starts this time again at each try.
 $IDR::StartWait::FailSafeMS = 30000;
 $IDR::StartWait::PollMS = 200;                  // time between two ghost checks
 // The centerprint of a waiting player. During MinMS, it counts down the seconds

@@ -1,7 +1,7 @@
 //-----------------------------------------------------------------------------
 // IDRLoadout: the items that a player carries onto the track (stage 4.4).
 //
-// SAVE: when the wait of Start Racing ends (IDRStartWait::spawn), the code writes
+// SAVE: when the wait of Start Racing ends (IDRStartWait::finish), the code writes
 // the inventory of the player to the save field "loadout". The field has one
 // entry for each inventory slot, in slot order. Entries are separated by spaces:
 //   <item datablock>:<charges>   a slot with a shop item (charges is 1 for a gun)

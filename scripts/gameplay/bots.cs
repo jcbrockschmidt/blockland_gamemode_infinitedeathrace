@@ -424,19 +424,38 @@ function IDRBots::steer(%bot)
 	}
 }
 
+// Makes the AIPlayer %body, which drives %vehicle, follow the road. Its first
+// target is in the segment that ends at absolute index %seg. If that segment is
+// not ready, the body waits. After this call, call steer() for the body each
+// $IDR::Bot::ThinkMS. Bots and the test drivers of spawn_stress.cs use this.
+function IDRBots::startDriving(%body, %vehicle, %seg)
+{
+	%body.idrVehicle = %vehicle;
+	%body.setMoveTolerance($IDR::Bot::MoveTolerance);
+	%body.setMoveSlowdown(0);
+	%body.setMoveSpeed($IDR::Bot::MoveSpeed);
+	%body.clearAim();
+	if (IDRBots::segmentReady(%seg))
+	{
+		IDRBots::setTarget(%body, %seg);
+		return;
+	}
+	// A target at the position of the vehicle: steer() then asks for segment
+	// %seg and waits until it is ready.
+	%body.idrSeg = %seg - 1;
+	%body.idrWaiting = true;
+	%body.idrTargetX = getWord(%vehicle.getPosition(), 0);
+	%body.idrTargetY = getWord(%vehicle.getPosition(), 1);
+}
+
 //-----------------------------------------------------------------------------
 // Spawn
 //-----------------------------------------------------------------------------
 
-// Returns true if a vehicle or a player is within SpawnClearance of %pos.
-function IDRBots::isOccupied(%pos)
-{
-	initContainerRadiusSearch(%pos, $IDR::Bot::SpawnClearance, $TypeMasks::VehicleObjectType | $TypeMasks::PlayerObjectType);
-	return isObject(containerSearchNext());
-}
-
 // Returns "index x y z heading" for a new bot, or "". index is the absolute
-// index of the spawn node. The segment after it must be ready.
+// index of the spawn node. The segment after it must be ready. The point obeys
+// the same rules as a player spawn (IDRVehicleSpawn::testPoint). A bot never
+// ignores the path rule: if no point passes, the code tries again later.
 function IDRBots::findSpawnPoint()
 {
 	%main = $IDR::Road::Main;
@@ -457,6 +476,9 @@ function IDRBots::findSpawnPoint()
 		}
 	}
 
+	%node = %main.placedAtIndex(%best);
+	IDRVehicleSpawn::scan(0, %node.x SPC %node.y SPC ($IDR::Grid::BaseZ * 2.0));
+
 	// Try the nearest node first, then its neighbors (best, best+1, best-1,
 	// best+2, ...).
 	for (%k = 0; %k <= 2 * $IDR::Spawn::SearchNodes; %k++)
@@ -471,16 +493,12 @@ function IDRBots::findSpawnPoint()
 		%node = %main.placedAtIndex(%index);
 		%heading = IDRVehicleSpawn::headingAt(%index - %first);
 		%half = getMax(0, %node.width / 2.0 - $IDR::Bot::EdgeMargin) * $IDR::Bot::LateralFraction;
-		%xy = IDRMath::pointAtOffset(%node.x, %node.y, %heading, IDRMath::randRange(-%half, %half));
+		%offset = IDRMath::randRange(-%half, %half);
+		%xy = IDRMath::pointAtOffset(%node.x, %node.y, %heading, %offset);
 		%x = getWord(%xy, 0);
 		%y = getWord(%xy, 1);
-		%z = IDRVehicleSpawn::roadSurfaceZ(%x, %y);
+		%z = IDRVehicleSpawn::testPoint(%x, %y, %heading, %node.arclen, %offset, "full");
 		if (%z $= "")
-			continue;
-		if (IDRObstacle_isNear(%x, %y, $IDR::Spawn::ObstacleClearance))
-			continue;
-		%z = %z + $IDR::Spawn::HeightAboveRoad;
-		if (IDRBots::isOccupied(%x SPC %y SPC %z))
 			continue;
 		return %index SPC %x SPC %y SPC %z SPC %heading;
 	}
@@ -556,13 +574,10 @@ function IDRBots::spawn()
 	applyDefaultCharacterPrefs(%bot);
 	%bot.setTransform(%pos SPC %rot);
 	%vehicle.mountObject(%bot, 0);
+	IDRVehicleSpawn::reserve(%pos SPC getWord(%point, 4), %vehicle);
 	IDRVehicleSpawn::spawnEffect(%vehicle);
 
-	%bot.setMoveTolerance($IDR::Bot::MoveTolerance);
-	%bot.setMoveSlowdown(0);
-	%bot.setMoveSpeed($IDR::Bot::MoveSpeed);
-	%bot.clearAim();
-	IDRBots::setTarget(%bot, %index + 1);
+	IDRBots::startDriving(%bot, %vehicle, %index + 1);
 
 	$IDR::Bot::SpawnCount++;
 	echo("Infinite Deathrace: bot" SPC %bot SPC "spawned in" SPC %vehicle SPC "at" SPC %pos SPC "node=" @ %index SPC "nodeArclen=" @ $IDR::Road::Main.placedAtIndex(%index).arclen SPC "leaderArclen=" @ IDRPipeline::leaderArclen() SPC "mounted=" @ (%bot.getObjectMount() == %vehicle) SPC "alive=" @ $IDR::BotSet.getCount() SPC "spawned=" @ $IDR::Bot::SpawnCount);

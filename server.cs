@@ -37,6 +37,8 @@
 //   scripts/gameplay/item_drops.cs        what a drop does
 //   scripts/debug/debug_harness.cs        TEMPORARY test commands
 //   scripts/debug/checkpoint_debug.cs     TEMPORARY checkpoint outlines/tools
+//   scripts/debug/spawn_stress.cs         TEMPORARY spawn stress test with fake
+//                                         players
 //   scripts/hooks.cs                      the Slayer game mode; starts the
 //                                         pipeline on the first player spawn
 //
@@ -134,5 +136,6 @@ exec("./scripts/gameplay/item_drops.cs");
 
 exec("./scripts/debug/debug_harness.cs");
 exec("./scripts/debug/checkpoint_debug.cs");
+exec("./scripts/debug/spawn_stress.cs");
 
 exec("./scripts/hooks.cs");

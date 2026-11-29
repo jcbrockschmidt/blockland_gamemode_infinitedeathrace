@@ -20,19 +20,59 @@ $IDR::Spawn::VehicleDatablock = "JeepVehicle";   // Vehicle_Jeep
 $IDR::Spawn::PlayerDatablock = "PlayerNoJet";     // "No-Jet Player"
 $IDR::Spawn::HeightAboveRoad = 1.0;             // world units above the road surface
 // The code puts players who spawn at the same node in different lanes across
-// the road. It cycles through LaneCount lanes, with this distance between them
-// (limited by the road width).
+// the road, with this distance between them. A node has as many lanes as its
+// width permits.
 $IDR::Spawn::LaneSpacing = 7.0;
-$IDR::Spawn::LaneCount = 3;
 $IDR::Spawn::EdgeMargin = 3.0;                  // keep each lane at least this far inside the road edge
 // A spawn point is at least this far from every spike, obstacle ramp and hole. The jeep reaches 4.2
 // units from its origin (measured 2026-11-27: object box x +-2.02, y -3.18 to
 // 3.65).
 $IDR::Spawn::ObstacleClearance = 4.5;
-// If there is no brick under the selected node (a gap, or bricks that are not
-// spawned yet), or a spike or ramp is too near, try this many nodes on each side before
-// you stop.
+// If the selected node has no free point (no brick under it, a spike or ramp
+// too near, or vehicles), try this many nodes on each side before you stop.
 $IDR::Spawn::SearchNodes = 6;
+// Safe spawns (IDRVehicleSpawn::testPoint), for players and bots.
+// The box of a new jeep relative to its origin: half of its width, and its
+// reach to the back, the front, below and above. Measured 2026-11-29
+// (getObjectBox): x +-2.02, y -3.18 to 3.65, z -1.23 to 5.11.
+$IDR::Spawn::BoxHalfWidth = 2.02;
+$IDR::Spawn::BoxBack = 3.18;
+$IDR::Spawn::BoxFront = 3.65;
+$IDR::Spawn::BoxBottom = -1.23;
+$IDR::Spawn::BoxTop = 5.11;
+// The free space between the box of a new jeep and a vehicle or player: across
+// and along the heading of the new jeep, and vertically. LaneSpacing minus the
+// jeep width must be more than ClearanceAcross, else an adjacent lane is never
+// free.
+$IDR::Spawn::ClearanceAcross = 0.5;
+$IDR::Spawn::ClearanceAlong = 1.0;
+$IDR::Spawn::ClearanceVertical = 2.0;
+// A new spawn also avoids the point of each spawn of the last ReserveMS.
+$IDR::Spawn::ReserveMS = 500;
+// The spawn tests use the vehicles and players within this distance of the
+// target node. It must be much more than the distance that SearchNodes and the
+// look-ahead distance of the path rule cover.
+$IDR::Spawn::ScanRadius = 1500.0;
+// Path rule. A vehicle moves if its horizontal speed is more than PathMinSpeed.
+// A point is in its path if it is ahead of the vehicle, at most (speed x
+// PathTimeS) away, but this distance is at least PathMinDistance, and less than
+// PathHalfWidth to the side of the path. PathHalfWidth must be less than
+// LaneSpacing, so that an adjacent lane stays usable. A jeep at full throttle
+// makes 30 units per second.
+$IDR::Spawn::PathMinSpeed = 3.0;
+$IDR::Spawn::PathTimeS = 2.0;
+$IDR::Spawn::PathMinDistance = 20.0;
+$IDR::Spawn::PathHalfWidth = 5.0;
+// A player for whom no point is free waits in a queue (see start_wait.cs). The
+// code tries again after RetryMS. After PathMaxWaitMS in the queue, the path
+// rule does not apply to that player. The occupancy rule always applies.
+// Keep PathMaxWaitMS much more than the queue time of a large burst: a spawn
+// without the path rule can be directly in front of a vehicle. Measured
+// 2026-11-29 with 64 players at the same time: the longest queue time was 14 s
+// with the path rule. With 5 s, 7 of 34 spawns without the rule were hit from
+// behind in less than 0.5 s.
+$IDR::Spawn::RetryMS = 500;
+$IDR::Spawn::PathMaxWaitMS = 30000;
 // The spline parameter step that measures the road direction at the spawn node
 // (see IDRVehicleSpawn::headingAt). sampleSegment uses 0.001. That step is only
 // ~0.05 units long. Because TorqueScript numbers have 6 digits, such a step
