@@ -31,6 +31,7 @@ exec("./spawn.cs");
 exec("./bots.cs");
 exec("./points.cs");
 exec("./checkpoints.cs");
+exec("./persistence.cs");
 exec("./debug.cs");
 
 // bricks.cs set the values that depend on the brick size to 0. If the brick grid

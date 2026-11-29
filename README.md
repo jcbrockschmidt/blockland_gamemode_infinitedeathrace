@@ -42,6 +42,7 @@ If you add a new top-level file that the game needs, add it to the list in the
 
 - Points: `scripts/config/points.cs`.
 - Other minigame settings: `slayer.mgame.csv`.
+- Player save data: `scripts/config/persistence.cs`.
 - Track, obstacles, bricks, spawns, bots and checkpoints: the other files in
   `scripts/config/`.
 
@@ -53,3 +54,21 @@ exec("Add-Ons/Gamemode_InfiniteDeathrace/scripts/config/main.cs");
 ```
 
 The comment in `scripts/config/main.cs` tells you when a new value applies.
+
+## Player save data
+
+The server keeps one file for each player in
+`Blockland\config\server\InfiniteDeathrace\players\`. The file has the current
+points, the all-time points and the playtime in the minigame. Each type of
+server has its own folder, so the types do not share data:
+
+| Server | File | The player is identified by |
+|---|---|---|
+| Internet | `internet\<BL_ID>.txt` | BL_ID |
+| LAN | `lan\<name>_<hash>.txt` | LAN name (case is ignored) |
+| Single player | `singleplayer\player.txt` | (only one player) |
+
+All LAN clients have the same BL_ID, so a LAN server uses the LAN name. A player
+who changes the LAN name starts a new file. A player who joins with the name of
+another player gets a chat warning to change it. The server does not remove that
+player, but does not save their points.

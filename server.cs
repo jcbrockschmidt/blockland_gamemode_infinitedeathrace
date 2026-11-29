@@ -19,6 +19,7 @@
 //   scripts/gameplay/bots.cs              AI drivers in jeeps (not players)
 //   scripts/scoring/*                     points: kills, assists, vehicles,
 //                                         track progress
+//   scripts/persistence/player_data.cs    one save file for each player
 //   scripts/debug/debug_harness.cs        TEMPORARY test commands
 //   scripts/debug/checkpoint_debug.cs     TEMPORARY checkpoint outlines/tools
 //   scripts/hooks.cs                      the Slayer game mode; starts the
@@ -42,6 +43,8 @@
 //   - scoring/* is after progress/* (it registers a checkpoint listener),
 //     after gameplay/* (its damage packages must wrap those of bots.cs), and
 //     after Slayer (its packages must wrap those of Slayer).
+//   - persistence/* is after Slayer, because its packages must wrap those of
+//     Slayer (it must write the save data before Slayer closes).
 //   - hooks.cs is last, because it starts the full pipeline.
 //-----------------------------------------------------------------------------
 
@@ -83,6 +86,8 @@ exec("./scripts/scoring/prefs.cs");
 exec("./scripts/scoring/credit.cs");
 exec("./scripts/scoring/combat.cs");
 exec("./scripts/scoring/segments.cs");
+
+exec("./scripts/persistence/player_data.cs");
 
 exec("./scripts/debug/debug_harness.cs");
 exec("./scripts/debug/checkpoint_debug.cs");
