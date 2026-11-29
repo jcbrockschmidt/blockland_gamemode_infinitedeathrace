@@ -101,8 +101,9 @@ function IDRVehicleSpawn::segmentPose(%i1, %t)
 	%t1 = getWord(%knots, 1);
 	%t2 = getWord(%knots, 2);
 	%t3 = getWord(%knots, 3);
-	%pa = IDRMath::centripetalEval(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %ta);
-	%pb = IDRMath::centripetalEval(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %tb);
+	// Relative to p1, for precision (see IDRMath::centripetalEvalRel).
+	%pa = IDRMath::centripetalEvalRel(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %ta);
+	%pb = IDRMath::centripetalEvalRel(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %tb);
 	%dx = getWord(%pb, 0) - getWord(%pa, 0);
 	%dy = getWord(%pb, 1) - getWord(%pa, 1);
 	if (%dx == 0 && %dy == 0)
@@ -112,8 +113,8 @@ function IDRVehicleSpawn::segmentPose(%i1, %t)
 
 	%point = %pa;
 	if (%ta != %t)
-		%point = IDRMath::centripetalEval(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %t);
-	return getWords(%point, 0, 1) SPC %heading;
+		%point = IDRMath::centripetalEvalRel(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %t);
+	return (%p1.x + getWord(%point, 0)) SPC (%p1.y + getWord(%point, 1)) SPC %heading;
 }
 
 // Returns "x y heading" of the road centerline at %arclen of the main chain,

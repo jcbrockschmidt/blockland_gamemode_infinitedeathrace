@@ -100,6 +100,20 @@ function IDRMath::centripetalEval(%p0x, %p0y, %p1x, %p1y, %p2x, %p2y, %p3x, %p3y
 	return IDRMath::_lerp2(getWord(%b1, 0), getWord(%b1, 1), getWord(%b2, 0), getWord(%b2, 1), %t1, %t2, %tt);
 }
 
+// The same as centripetalEval, but the result is relative to p1: the caller
+// adds p1 to get the world point. Use this to get a heading from two near
+// points. TorqueScript keeps 6 significant digits for each value that it
+// passes or returns. Far from the origin, a world coordinate keeps only 2
+// decimals (more than 1000) or 1 decimal (more than 10000). Two world points
+// about 0.05 units apart then gave heading errors of 5 to 54 degrees
+// (measured 2026-11-29). This made holes in the road, and bites at its edges.
+// Values relative to p1 stay small, so they keep their precision.
+function IDRMath::centripetalEvalRel(%p0x, %p0y, %p1x, %p1y, %p2x, %p2y, %p3x, %p3y, %t0, %t1, %t2, %t3, %t)
+{
+	return IDRMath::centripetalEval(%p0x - %p1x, %p0y - %p1y, 0, 0, %p2x - %p1x, %p2y - %p1y,
+		%p3x - %p1x, %p3y - %p1y, %t0, %t1, %t2, %t3, %t);
+}
+
 function IDRMath::_lerp2(%ax, %ay, %bx, %by, %ta, %tb, %tt)
 {
 	if (%tb == %ta)

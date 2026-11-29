@@ -455,14 +455,15 @@ function IDRChain::sampleSegment(%this, %p0, %p1, %p2, %p3, %advancesFrontier)
 	for (%k = 1; %k <= %n; %k++)
 	{
 		%t = %k / %n;
-		%pt = IDRMath::centripetalEval(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %t);
-		%x = getWord(%pt, 0);
-		%y = getWord(%pt, 1);
+		// Relative to p1, for precision (see IDRMath::centripetalEvalRel).
+		%pt = IDRMath::centripetalEvalRel(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %t);
+		%x = %p1.x + getWord(%pt, 0);
+		%y = %p1.y + getWord(%pt, 1);
 
 		%ta = getMax(0.0, %t - %headingEps);
 		%tb = getMin(1.0, %t + %headingEps);
-		%pa = IDRMath::centripetalEval(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %ta);
-		%pb = IDRMath::centripetalEval(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %tb);
+		%pa = IDRMath::centripetalEvalRel(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %ta);
+		%pb = IDRMath::centripetalEvalRel(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %tb);
 		%xa = getWord(%pa, 0); %ya = getWord(%pa, 1);
 		%xb = getWord(%pb, 0); %yb = getWord(%pb, 1);
 

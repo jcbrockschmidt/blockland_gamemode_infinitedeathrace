@@ -363,9 +363,11 @@ function IDRBots::segmentPoint(%seg, %t, %side)
 		%ta = %t - %step;
 		%tb = %t;
 	}
-	%pt = IDRMath::centripetalEval(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %t);
-	%pa = IDRMath::centripetalEval(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %ta);
-	%pb = IDRMath::centripetalEval(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %tb);
+	// Relative to p1, for precision (see IDRMath::centripetalEvalRel).
+	%pt = IDRMath::centripetalEvalRel(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %t);
+	%pt = (%p1.x + getWord(%pt, 0)) SPC (%p1.y + getWord(%pt, 1));
+	%pa = IDRMath::centripetalEvalRel(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %ta);
+	%pb = IDRMath::centripetalEvalRel(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %tb);
 	%dx = getWord(%pb, 0) - getWord(%pa, 0);
 	%dy = getWord(%pb, 1) - getWord(%pa, 1);
 	if (%dx == 0 && %dy == 0)
