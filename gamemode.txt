@@ -87,6 +87,9 @@ ADDON Weapon_Rocket_Launcher
 ADDON Weapon_Spear
 ADDON Weapon_Sword
 
+// Runs the minigame (see slayer.mgame.csv and scripts/hooks.cs)
+ADDON Gamemode_Slayer
+
 // This gamemode
 ADDON Gamemode_InfiniteDeathrace
 
@@ -118,7 +121,7 @@ $EnvGuiServer::GroundColor 255 255 255 255
 // units tall (z 0..4). Thus, a water height of 2 hides the ground but stays
 // below the road surface. Anything that drops from the road or into a gap lands
 // in the water. scripts/gameplay/hazards.cs makes ANY liquid explode vehicles
-// and kill players immediately. Players who are not in the default minigame are
+// and kill players immediately. Players who are not in the gamemode minigame are
 // safe. Thus, you can change the look here (for example, to
 // Add-Ons/Water_Lava/lava.water) without a change in behavior for members. (The
 // base game lava damage still applies to non-members.) The gamemode loader
@@ -147,28 +150,7 @@ $Server::Quota::Projectile 200
 $Server::Quota::Schedules 1000
 $Server::Quota::Vehicle 100
 
-// TODO: Replace these placeholder values after basic gameplay is implemented
-$MiniGame::Enabled 1
-$MiniGame::GameColor 0
-$MiniGame::InviteOnly 0
-$MiniGame::IncludeAllPlayersBricks 1
-$MiniGame::PlayersUseOwnBricks 0
-
-// Seconds. Every spawn or respawn puts the player in a jeep on the track (see
-// scripts/gameplay/vehicle_spawn.cs).
-$MiniGame::RespawnTime 3
-
-$MiniGame::UseSpawnBricks 0
-$MiniGame::FallingDamage 0
-$MiniGame::WeaponDamage 0
-$MiniGame::SelfDamage 0
-$MiniGame::VehicleDamage 1
-$MiniGame::BrickDamage 0
-$MiniGame::EnableWand 0
-$MiniGame::EnableBuilding 0
-$MiniGame::EnablePainting 0
-
-$MiniGame::PlayerDataBlockName No-Jet Player
-
-// Start equipment: slot 0 of 5. The value is the UI name of the item.
-$MiniGame::StartEquipName0 Guns Akimbo
+// Slayer makes the minigame. Its settings are in slayer.mgame.csv, and the
+// point settings are in scripts/config.cs. This line turns off the default
+// minigame of the base game.
+$MiniGame::Enabled 0

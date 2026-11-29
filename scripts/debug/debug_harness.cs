@@ -75,8 +75,8 @@ function serverCmdDReset(%client)
 
 // TEMPORARY debug tool: spawns (or respawns) the caller in a new vehicle on the
 // track, at the usual spawn point (see scripts/gameplay/vehicle_spawn.cs). If
-// the caller has no live body, it spawns one. The GameConnection::spawnPlayer
-// hook (hooks.cs) then puts that body in a vehicle.
+// the caller has no live body, it spawns one. The onPlayerSpawn method of
+// the game mode (hooks.cs) then puts that body in a vehicle.
 function serverCmdDSpawn(%client)
 {
 	echo("Infinite Deathrace: /dspawn called by" SPC %client.name SPC "-- trackReady=" @ IDRVehicleSpawn::isTrackReady() SPC "hasPlayer=" @ isObject(%client.player) SPC "resetPending=" @ $IDR::ResetPending);

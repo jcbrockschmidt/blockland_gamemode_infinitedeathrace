@@ -9,6 +9,7 @@ files := (
     "gamemode.txt " +
     "colorSet.txt " +
     "save.bls " +
+    "slayer.mgame.csv " +
     "preview.jpg " +
     "thumb.jpg " +
     "scripts"

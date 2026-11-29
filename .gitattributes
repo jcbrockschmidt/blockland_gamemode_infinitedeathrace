@@ -10,6 +10,7 @@
 *.blb text
 *.json text
 *.txt text
+*.csv text
 
 # Python
 *.py text diff=python

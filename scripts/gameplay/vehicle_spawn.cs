@@ -22,10 +22,10 @@
 //     %obj.spawnBrick.getGroup().client. A vehicle that a script makes has no
 //     spawnBrick.
 //
-// Hooks: hooks.cs calls spawnClient() after every GameConnection::spawnPlayer
-// (spawn and respawn). It calls clearAll() before a reset and
-// placeAllMembers() after it. Only members of the default minigame get a
-// vehicle.
+// Hooks: hooks.cs calls spawnClient() at every player spawn and respawn
+// (the onPlayerSpawn method of the Slayer game mode). It calls clearAll()
+// before a track reset and placeAllMembers() after it. Only members of the
+// gamemode minigame (IDRMinigame) get a vehicle.
 //-----------------------------------------------------------------------------
 
 function IDRVehicleSpawn::init()
@@ -325,14 +325,15 @@ function IDRVehicleSpawn::releaseOldVehicle(%client)
 		%old.delete();
 }
 
-// Returns true if %client is in the default minigame.
+// Returns true if %client is in the gamemode minigame.
 function IDRVehicleSpawn::isMember(%client)
 {
-	return isObject($DefaultMiniGame) && %client.miniGame == $DefaultMiniGame;
+	%mg = IDRMinigame();
+	return isObject(%mg) && %client.miniGame == %mg;
 }
 
 // Puts the current player body of %client in a new vehicle on the track. This
-// is only for members of the default minigame. Returns the vehicle, or 0 if the
+// is only for members of the gamemode minigame. Returns the vehicle, or 0 if the
 // function cannot do this.
 function IDRVehicleSpawn::spawnClient(%client)
 {
@@ -405,6 +406,8 @@ function IDRVehicleSpawn::spawnClient(%client)
 	%vehicle.miniGame = %client.miniGame;
 	%client.idrVehicle = %vehicle;
 
+	IDRSegments::onTeleport(%client);
+
 	// First move the body to the vehicle. Then seat it as the driver (mount
 	// node 0). Armor::onMount gives the client control of the vehicle.
 	if (%player.isMounted())
@@ -430,12 +433,12 @@ function IDRVehicleSpawn::clearAll()
 	echo("Infinite Deathrace: IDRVehicleSpawn::clearAll() deleted" SPC %count SPC "vehicle(s).");
 }
 
-// After a reset, puts every member of the default minigame on the new track. A
-// member with no body gets one. GameConnection::spawnPlayer (hooks.cs) then
-// calls spawnClient for that member.
+// After a reset, puts every member of the gamemode minigame on the new track. A
+// member with no body gets one. The onPlayerSpawn method of the game mode
+// (hooks.cs) then calls spawnClient for that member.
 function IDRVehicleSpawn::placeAllMembers()
 {
-	%mg = $DefaultMiniGame;
+	%mg = IDRMinigame();
 	if (!isObject(%mg))
 		return;
 	for (%i = 0; %i < %mg.numMembers; %i++)

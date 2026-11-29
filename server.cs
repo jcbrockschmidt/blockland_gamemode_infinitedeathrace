@@ -15,10 +15,15 @@
 //   scripts/gameplay/vehicle_spawn.cs     puts players on the track in a jeep
 //   scripts/gameplay/hazards.cs           immediate lava death, vehicle suicide
 //   scripts/gameplay/bots.cs              AI drivers in jeeps (not players)
+//   scripts/scoring/*                     points: kills, assists, vehicles,
+//                                         track progress
 //   scripts/debug/debug_harness.cs        TEMPORARY test commands
 //   scripts/debug/checkpoint_debug.cs     TEMPORARY checkpoint outlines/tools
-//   scripts/hooks.cs                      starts the pipeline on the first
-//                                         player spawn
+//   scripts/hooks.cs                      the Slayer game mode; starts the
+//                                         pipeline on the first player spawn
+//
+// Slayer (Gamemode_Slayer) runs the minigame. slayer.mgame.csv in this folder
+// has its settings.
 //
 // The load order is important:
 //   - config.cs is before all other files.
@@ -32,9 +37,13 @@
 //   - generation_loop.cs is after all four stages, because it connects them.
 //   - gameplay/* is after the road, because it reads the road chain and the
 //     bricks.
+//   - scoring/* is after progress/* (it registers a checkpoint listener),
+//     after gameplay/* (its damage packages must wrap those of bots.cs), and
+//     after Slayer (its packages must wrap those of Slayer).
 //   - hooks.cs is last, because it starts the full pipeline.
 //-----------------------------------------------------------------------------
 
+forceRequiredAddOn("Gamemode_Slayer");
 forceRequiredAddOn("Brick_ModTer_BasicPack");
 forceRequiredAddOn("Vehicle_Jeep");
 
@@ -67,6 +76,11 @@ exec("./scripts/gameplay/hazards.cs");
 exec("./scripts/gameplay/bots.cs");
 IDRVehicleSpawn::init();
 IDRBots::init();
+
+exec("./scripts/scoring/prefs.cs");
+exec("./scripts/scoring/credit.cs");
+exec("./scripts/scoring/combat.cs");
+exec("./scripts/scoring/segments.cs");
 
 exec("./scripts/debug/debug_harness.cs");
 exec("./scripts/debug/checkpoint_debug.cs");

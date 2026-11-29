@@ -2,6 +2,17 @@
 
 A [Blockland](https://www.blockland.us/) gamemode where players race and fight on an infinitely generating track.
 
+## Requirements
+
+[Slayer](https://forum.blockland.us/index.php?topic=256245.0)
+(`Gamemode_Slayer`) runs the minigame. Put it in the `Add-Ons` folder.
+
+## Settings
+
+- Points: the "Points" section of `scripts/config.cs`.
+- Other minigame settings: `slayer.mgame.csv`.
+- Track, bots and spawns: the other sections of `scripts/config.cs`.
+
 ## Building
 
 ### Setup

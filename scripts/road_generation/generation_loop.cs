@@ -61,7 +61,7 @@ function IDRPipeline::init()
 // make a new, clean track. It is safe to call at any time. This IS the "reset
 // the gamemode" operation. It matches real gamemodes such as
 // Gamemode_Crumbling_Arena, whose MinigameSO::reset clears and builds again
-// every time, with no first-time guard. The MinigameSO::reset hook in hooks.cs
+// every time, with no first-time guard. A minigame reset (hooks.cs)
 // and /dreset both use it.
 function IDRPipeline::resetAndRegenerate()
 {

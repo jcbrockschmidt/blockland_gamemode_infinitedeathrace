@@ -26,17 +26,17 @@
 //-----------------------------------------------------------------------------
 
 // Returns true if the liquid must not kill %player: the player has a client
-// that is not in the default minigame. A body with no client (a bot) is not
+// that is not in the gamemode minigame. A body with no client (a bot) is not
 // safe.
 // Do not use getMiniGameFromObject() here. If an object has no minigame, that
-// function returns $DefaultMiniGame.
+// function can still return a minigame.
 function IDRHazards::isSafe(%player)
 {
 	return isObject(%player.client) && !IDRVehicleSpawn::isMember(%player.client);
 }
 
 // Returns true if %vehicle carries at least one safe player and no member of
-// the default minigame.
+// the gamemode minigame.
 function IDRHazards::isVehicleSafe(%vehicle)
 {
 	%safe = false;

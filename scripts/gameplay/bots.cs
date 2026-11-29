@@ -159,11 +159,12 @@ function IDRBots::update()
 	}
 }
 
-// Returns true if the default minigame has a member. Without a player, there
+// Returns true if the gamemode minigame has a member. Without a player, there
 // is no leader to spawn ahead of.
 function IDRBots::hasMembers()
 {
-	return isObject($DefaultMiniGame) && $DefaultMiniGame.numMembers > 0;
+	%mg = IDRMinigame();
+	return isObject(%mg) && %mg.numMembers > 0;
 }
 
 // Returns "" if %bot can stay, else a short reason for its removal.
@@ -539,7 +540,7 @@ function IDRBots::spawn()
 	%vehicle.setNodeColor("ALL", %vehicle.color);
 	%vehicle.setTransform(%pos SPC %rot);
 	%vehicle.setVelocity("0 0 0");
-	%vehicle.miniGame = $DefaultMiniGame;
+	%vehicle.miniGame = IDRMinigame();
 	%vehicle.spawnBrick = IDRVehicleSpawn::publicOwnerBrick();  // public owner, as for the road bricks
 	%vehicle.idrBot = %bot;
 	// At least 1% health: a full damage level would leave a destroyed jeep.
@@ -548,7 +549,7 @@ function IDRBots::spawn()
 
 	%bot.isIDRBot = true;
 	%bot.idrVehicle = %vehicle;
-	%bot.miniGame = $DefaultMiniGame;
+	%bot.miniGame = IDRMinigame();
 	%bot.color = %vehicle.color;  // applyDefaultCharacterPrefs colors the shirt with it
 	applyDefaultCharacterPrefs(%bot);
 	%bot.setTransform(%pos SPC %rot);

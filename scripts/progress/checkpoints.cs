@@ -27,9 +27,10 @@
 // reach several sections in one poll, only the highest section counts. The
 // total advance is the same as with one section at a time.
 //
-// Tracked players: real (not AI) clients in the default minigame, with a live
-// player body. The poll tests the position of the body, also when the body is
-// in a vehicle. It never tests vehicles or bots (AIPlayer, no client).
+// Tracked players: real (not AI) clients in the gamemode minigame
+// (IDRMinigame, see hooks.cs), with a live player body. The poll tests the
+// position of the body, also when the body is in a vehicle. It never tests
+// vehicles or bots (AIPlayer, no client).
 //
 // Listeners: register them with IDRCheckpoints::addListener(%prefix). The
 // module calls these plain global functions, if they exist:
@@ -37,6 +38,9 @@
 //   - %prefix_onArmed(%cp)
 //   - %prefix_onRemoved(%cp)
 //   - %prefix_onReached(%sectionId, %advanceBy, %anchor)
+//   - %prefix_onClientSection(%client, %sectionId): at each poll, for each
+//     tracked player who is inside an armed checkpoint. %sectionId is the
+//     highest section that contains the player, also a section <= W.
 //   - %prefix_onCleared()
 // The names are plain, because call() with a "Namespace::Function" string is
 // not reliable here.
@@ -81,6 +85,16 @@ function IDRCheckpoints::notify1(%event, %a)
 		%fn = $IDR::CP::Listener[%i] @ "_" @ %event;
 		if (isFunction(%fn))
 			call(%fn, %a);
+	}
+}
+
+function IDRCheckpoints::notify2(%event, %a, %b)
+{
+	for (%i = 0; %i < $IDR::CP::ListenerCount; %i++)
+	{
+		%fn = $IDR::CP::Listener[%i] @ "_" @ %event;
+		if (isFunction(%fn))
+			call(%fn, %a, %b);
 	}
 }
 
@@ -220,7 +234,8 @@ function IDRCheckpoints::isTracked(%client)
 {
 	if (%client.isAIControlled())
 		return false;
-	if (!isObject($DefaultMiniGame) || %client.miniGame != $DefaultMiniGame)
+	%mg = IDRMinigame();
+	if (!isObject(%mg) || %client.miniGame != %mg)
 		return false;
 	%player = %client.player;
 	return isObject(%player) && %player.getState() !$= "Dead";
@@ -246,17 +261,23 @@ function IDRCheckpoints::pollOnce()
 			continue;
 		%pos = %client.player.getPosition();
 
+		%section = 0;  // the highest armed section that contains this player
 		for (%i = 0; %i < %cpCount; %i++)
 		{
 			%cp = $IDR::CP::Set.getObject(%i);
-			if (!%cp.armed || %cp.sectionId <= %bestId)
+			if (!%cp.armed || %cp.sectionId <= %section)
 				continue;
 			if (!IDRCheckpoints::contains(%cp, %pos))
 				continue;
-			%bestId = %cp.sectionId;
+			%section = %cp.sectionId;
+			if (%section <= %bestId)
+				continue;
+			%bestId = %section;
 			%bestCp = %cp;
 			%bestClient = %client;
 		}
+		if (%section > 0)
+			IDRCheckpoints::notify2("onClientSection", %client, %section);
 	}
 
 	if (%bestCp)
