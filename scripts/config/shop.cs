@@ -54,11 +54,14 @@ $IDR::Shop::AimRadius = 1.2;
 $IDR::Shop::LookCheckMS = 200;                  // time between two aim checks
 // The centerprint shows the item name and, below it, the state of this player.
 // Each style is the text before the line: a font tag (<font:name:size>) and a
-// color. The name has a line below it if the player owns the item or the item is
-// free (that line and name are white, see display.cs).
+// color. The name is underlined and green if the player owns the item or the item
+// is free. If the player owns only some of the item, the name is light blue
+// (see display.cs).
 $IDR::Shop::TitleStyle = "<font:Arial Bold:30><color:ffffff>";
 $IDR::Shop::DetailStyle = "<font:Arial:24>";
-$IDR::Shop::OwnedColor = "<color:00ff00>";      // "Owned" and "Free"
+$IDR::Shop::OwnedHex = "00ff00";                // the name, fully owned or free
+$IDR::Shop::PartOwnedHex = "80c8ff";            // the name, partly owned
+$IDR::Shop::OwnedColor = "<color:" @ $IDR::Shop::OwnedHex @ ">";  // "Owned" and "Free"
 $IDR::Shop::PriceColor = "<color:ffff00>";
 $IDR::Shop::CannotPayColor = "<color:ff0000>";  // a price above the points
 $IDR::Shop::NoPriceTextColor = "<color:ff0000>";
@@ -71,7 +74,15 @@ $IDR::Shop::ConfirmTimeoutMS = 30000;
 // A message (for example, "Not enough points") replaces the information
 // centerprint for this time.
 $IDR::Shop::MessageSec = 3;
+// The "Not enough points" message lasts this time, in seconds.
+$IDR::Shop::NotEnoughMessageSec = 2.5;
 $IDR::Shop::MessageStyle = "<font:Arial:24><color:ffffff>";
+// A message with two lines (for example, "Not enough points" and "Need $5 more").
+// The sizes are those of the item name and the price (TitleStyle, DetailStyle).
+$IDR::Shop::MessageTitleStyle = "<font:Arial:30><color:ffffff>";
+$IDR::Shop::MessageDetailStyle = "<font:Arial:24><color:ffffff>";
+// The amount in the second line.
+$IDR::Shop::MessageAmountStyle = "<font:Arial Bold:24><color:ffff00>";
 // The item name and the price in the "Bought" message.
 $IDR::Shop::HighlightStyle = "<font:Arial Bold:24><color:ffff00>";
 // After a player gets a shop item (a walk or a click), the item is transparent

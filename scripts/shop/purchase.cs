@@ -4,7 +4,7 @@
 //
 // A CLICK (pickup.cs calls IDRShop::onClick):
 //   owned count below max_purchases, enough points    buy dialog
-//   owned count below max_purchases, too few points   "Not enough points"
+//   owned count below max_purchases, too few points   "Not enough points" + "Need $N more"
 //   owned count at max_purchases, or a free item      gives the item, no cost
 //
 // A player buys one gun, or one grenade charge, with each confirmation. The code
@@ -19,12 +19,33 @@
 // "pointsSpent". The code writes the file at once after a purchase.
 //-----------------------------------------------------------------------------
 
-// Shows a shop message. It replaces the information centerprint for a short time.
-function IDRShop::message(%client, %text)
+// Shows a shop message. It replaces the information centerprint for a short time,
+// or until the player aims at another weapon (display.cs, updateLook).
+// %sec is the time in seconds; "" uses $IDR::Shop::MessageSec.
+function IDRShop::message(%client, %text, %sec)
 {
-	%client.idrShopHoldUntil = getSimTime() + $IDR::Shop::MessageSec * 1000;
+	if (%sec $= "")
+		%sec = $IDR::Shop::MessageSec;
+	// The weapon at which the player aims now, or "".
+	%client.idrShopHoldName = "";
+	if (isObject(%client.player))
+	{
+		%item = IDRShop::aim(%client.player);
+		if (isObject(%item))
+			%client.idrShopHoldName = %item.getDatablock().getName();
+	}
+	%client.idrShopHoldUntil = getSimTime() + %sec * 1000;
 	%client.idrShopLook = "";
-	commandToClient(%client, 'centerPrint', $IDR::Shop::MessageStyle @ %text, $IDR::Shop::MessageSec);
+	commandToClient(%client, 'centerPrint', $IDR::Shop::MessageStyle @ %text, %sec);
+}
+
+// Shows a refusal from payRefusal. The "Not enough points" message uses its own time.
+function IDRShop::refusalMessage(%client, %reason)
+{
+	%sec = $IDR::Shop::MessageSec;
+	if (strstr(%reason, "Not enough points") >= 0)
+		%sec = $IDR::Shop::NotEnoughMessageSec;
+	IDRShop::message(%client, %reason, %sec);
 }
 
 function IDRShop::playSound(%client, %sound)
@@ -193,7 +214,7 @@ function IDRShop::click(%client, %item)
 	%reason = IDRShop::payRefusal(%client, %price);
 	if (%reason !$= "")
 	{
-		IDRShop::message(%client, %reason);
+		IDRShop::refusalMessage(%client, %reason);
 		return;
 	}
 
@@ -226,7 +247,12 @@ function IDRShop::payRefusal(%client, %price)
 		return "Your data is not saved, so you cannot buy.";
 	%points = IDRShop::points(%client);
 	if (%points < %price)
-		return "Not enough points (need" SPC IDRShop::priceText(%price) @ ", have" SPC IDRShop::priceText(%points) @ ")";
+	{
+		// The detail style comes again after the amount.
+		%detail = $IDR::Shop::MessageDetailStyle;
+		%amount = $IDR::Shop::MessageAmountStyle @ IDRShop::priceText(%price - %points);
+		return $IDR::Shop::MessageTitleStyle @ "Not enough points\n" @ %detail @ "Need" SPC %amount @ %detail SPC "more";
+	}
 	return "";
 }
 
@@ -259,7 +285,7 @@ function serverCmdIDRShopConfirm(%client)
 	if (%reason !$= "")
 	{
 		echo("Infinite Deathrace: shop refused" SPC %name SPC "for" SPC %client.getPlayerName() @ ":" SPC %reason);
-		IDRShop::message(%client, %reason);
+		IDRShop::refusalMessage(%client, %reason);
 		return;
 	}
 	IDRShop::buy(%client, %name);

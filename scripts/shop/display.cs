@@ -166,17 +166,18 @@ function IDRShop::coloredPrice(%client, %price)
 	return %color @ IDRShop::priceText(%price);
 }
 
-// Returns %text with a line below it. The format of the game has no underline
-// tag, but it underlines a link. The link has the color of the title. It does
-// nothing in the game, because the player has no mouse pointer there.
-function IDRShop::underline(%text)
+// Returns %text in the color %hex (a hex color) with a line below it. The format
+// of the game has no underline tag, but it underlines a link. The link has the
+// color of the name. It does nothing in the game, because the player has no mouse
+// pointer there.
+function IDRShop::underline(%text, %hex)
 {
-	return "<linkcolor:ffffff><linkcolorhl:ffffff><a:idrshop>" @ %text @ "</a>";
+	return "<linkcolor:" @ %hex @ "><linkcolorhl:" @ %hex @ "><a:idrshop><color:" @ %hex @ ">" @ %text @ "</a>";
 }
 
 // Returns the centerprint of %item for %client: the name, and below it the state
-// of this player. The name of an item that the player owns, or that is free, has
-// a line below it.
+// of this player. The name of an item that the player owns, or that is free, is
+// in the owned color and has a line below it.
 function IDRShop::infoText(%client, %item)
 {
 	%data = %item.getDatablock();
@@ -189,19 +190,20 @@ function IDRShop::infoText(%client, %item)
 		%price = $IDR::ShopRow::Price[%name];
 		%max = $IDR::ShopRow::Max[%name];
 		%owned = IDRShop::ownedCount(%client, %name);
-		// A free item has an owned count of %max.
+		// A free item has an owned count of %max. The name and the state have one color.
+			%hex = %owned >= %max ? $IDR::Shop::OwnedHex : $IDR::Shop::PartOwnedHex;
 		if (%owned > 0)
-			%title = IDRShop::underline(%title);
+			%title = IDRShop::underline(%title, %hex);
 		if (%price == 0)
 			%detail = $IDR::Shop::OwnedColor @ "Free";
 		else if (%owned >= %max)
 		{
-			%detail = $IDR::Shop::OwnedColor @ "Owned";
+			%detail = "<color:" @ %hex @ ">" @ "Own";
 			if (%max > 1)
 				%detail = %detail SPC %owned @ "/" @ %max;
 		}
 		else if (%owned > 0)
-			%detail = $IDR::Shop::OwnedColor @ "Owned" SPC %owned @ "/" @ %max @ " <color:ffffff>- " @ IDRShop::coloredPrice(%client, %price);
+			%detail = "<color:" @ %hex @ ">Own" SPC %owned @ "/" @ %max @ " <color:ffffff>- " @ IDRShop::coloredPrice(%client, %price);
 		else
 			%detail = IDRShop::coloredPrice(%client, %price);
 	}
@@ -219,11 +221,16 @@ function IDRShop::updateLook(%client)
 		%client.idrShopLook = "";
 		return;
 	}
-	// A shop message is on the screen.
-	if (getSimTime() < %client.idrShopHoldUntil)
-		return;
-
 	%item = IDRShop::aim(%player);
+	// A shop message is on the screen. It stays until its time ends, or until the
+	// player aims at another weapon.
+	if (getSimTime() < %client.idrShopHoldUntil)
+	{
+		if (!isObject(%item) || %item.getDatablock().getName() $= %client.idrShopHoldName)
+			return;
+		%client.idrShopHoldUntil = 0;
+	}
+
 	if (!isObject(%item))
 	{
 		if (%client.idrShopLook !$= "")
