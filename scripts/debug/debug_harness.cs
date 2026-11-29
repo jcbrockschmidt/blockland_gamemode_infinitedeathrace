@@ -13,13 +13,30 @@
 // Every command here writes a line to console.log when a player calls it. The
 // line has sufficient state to debug from the log alone. This is intentional
 // self-instrumentation, not only feedback for the user.
+//
+// Only an admin can use a debug command (here and in checkpoint_debug.cs). Each
+// one calls IDRDebugAllowed() first.
 //-----------------------------------------------------------------------------
+
+// Returns true if %client is an admin. If not, tells the client and writes the
+// refusal to console.log. %command is the name without the slash.
+function IDRDebugAllowed(%client, %command)
+{
+	if (%client.isAdmin)
+		return true;
+	echo("Infinite Deathrace: /" @ %command SPC "refused for" SPC %client.getPlayerName() SPC "(not an admin).");
+	messageClient(%client, '', "\c0Only an admin can use /" @ %command @ ".");
+	return false;
+}
 
 // Teleports the caller to the middle control node of the active window of the
 // main chain. This excludes branches, because a player considers the main chain
 // to be "the track."
 function serverCmdDTele(%client)
 {
+	if (!IDRDebugAllowed(%client, "dtele"))
+		return;
+
 	%node = IDRPathGenerator::midControlNode();
 	echo("Infinite Deathrace: /dtele called by" SPC %client.name SPC "-- midControlNode=" @ %node SPC "placedCount=" @ (isObject($IDR::Road::Main) ? $IDR::Road::Main.placedCount() : "N/A"));
 
@@ -65,6 +82,9 @@ function serverCmdDTele(%client)
 // resetAndRegenerate at any time, any number of times.
 function serverCmdDReset(%client)
 {
+	if (!IDRDebugAllowed(%client, "dreset"))
+		return;
+
 	echo("Infinite Deathrace: /dreset called by" SPC %client.name SPC "-- bricks before=" @ (isObject($IDR::Grid::BrickSet) ? $IDR::Grid::BrickSet.getCount() : "N/A"));
 	// This is the same path as a minigame reset (hooks.cs). It deletes the
 	// vehicles, regenerates, and then spawns every racer again in the spawn room.
@@ -77,6 +97,9 @@ function serverCmdDReset(%client)
 // track. If the caller has no live body, it spawns one first.
 function serverCmdDSpawn(%client)
 {
+	if (!IDRDebugAllowed(%client, "dspawn"))
+		return;
+
 	echo("Infinite Deathrace: /dspawn called by" SPC %client.name SPC "-- trackReady=" @ IDRVehicleSpawn::isTrackReady() SPC "hasPlayer=" @ isObject(%client.player) SPC "resetPending=" @ $IDR::ResetPending);
 
 	if (!IDRVehicleSpawn::isTrackReady())
@@ -108,6 +131,9 @@ function serverCmdDSpawn(%client)
 // group. It is safe to run at any time. It never changes the real track.
 function serverCmdDClearTest(%client)
 {
+	if (!IDRDebugAllowed(%client, "dcleartest"))
+		return;
+
 	%center = "330 375 50";
 	%halfSize = "250 300 400";  // large: includes the ztest area (~200-320,200) and the geomtest area (~340-460,340-460), with a margin
 	initContainerBoxSearch(%center, %halfSize, $TypeMasks::FxBrickAlwaysObjectType);
@@ -132,6 +158,9 @@ function serverCmdDClearTest(%client)
 // and wait state.
 function serverCmdDBots(%client)
 {
+	if (!IDRDebugAllowed(%client, "dbots"))
+		return;
+
 	%count = isObject($IDR::BotSet) ? $IDR::BotSet.getCount() : 0;
 	echo("Infinite Deathrace: /dbots called by" SPC %client.name SPC "-- alive=" @ %count SPC "target=" @ $IDR::Bot::Count SPC "spawned=" @ $IDR::Bot::SpawnCount SPC "removed=" @ $IDR::Bot::RemoveCount SPC "leaderArclen=" @ IDRPipeline::leaderArclen());
 	for (%i = 0; %i < %count; %i++)

@@ -1,6 +1,7 @@
 //-----------------------------------------------------------------------------
-// TEMPORARY: debug tools for checkpoints. This file is self-contained: no other
-// file in the add-on calls it. It listens to IDRCheckpoints events.
+// TEMPORARY: debug tools for checkpoints. No other file in the add-on calls
+// this file. It listens to IDRCheckpoints events. Its commands are for admins
+// only: they use IDRDebugAllowed() from debug_harness.cs.
 //
 // To remove it later:
 //   1. Make this file empty. Do not delete it (see the exec-cache note in the
@@ -229,6 +230,9 @@ function IDRCheckpointOutlines_onCleared()
 
 function serverCmdDCPOutlines(%client)
 {
+	if (!IDRDebugAllowed(%client, "dcpoutlines"))
+		return;
+
 	$IDR::Debug::ShowCheckpoints = !$IDR::Debug::ShowCheckpoints;
 	%count = IDRCheckpoints::count();
 	for (%i = 0; %i < %count; %i++)
@@ -297,6 +301,9 @@ function IDRCheckpointOutlines::coverageReport()
 
 function serverCmdDCPCheck(%client)
 {
+	if (!IDRDebugAllowed(%client, "dcpcheck"))
+		return;
+
 	%report = IDRCheckpointOutlines::coverageReport();
 	%msg = "bricks=" @ getWord(%report, 0) SPC "uncoveredBricks=" @ getWord(%report, 1) SPC "uncoveredPoints=" @ getWord(%report, 2) SPC "checkpoints=" @ IDRCheckpoints::count() SPC "W=" @ IDRCheckpoints::watermark();
 	echo("Infinite Deathrace: /dcpcheck called by" SPC %client.getPlayerName() SPC "--" SPC %msg);
@@ -305,6 +312,9 @@ function serverCmdDCPCheck(%client)
 
 function serverCmdDCPTele(%client, %offset)
 {
+	if (!IDRDebugAllowed(%client, "dcptele"))
+		return;
+
 	if (%offset $= "")
 		%offset = 1;
 	%target = IDRCheckpoints::watermark() + %offset;
