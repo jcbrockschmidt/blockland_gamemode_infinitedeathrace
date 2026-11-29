@@ -60,7 +60,7 @@ ADDON Projectile_Pong
 ADDON Projectile_Radio_Wave
 
 //ADDON Script_Player_Persistence
-//ADDON Server_VehicleGore
+ADDON Server_VehicleGore
 
 ADDON Sound_Beeps
 ADDON Sound_Phone
