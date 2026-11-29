@@ -42,6 +42,7 @@ ADDON Player_Jump_Jet
 ADDON Player_Leap_Jet
 ADDON Player_No_Jet
 ADDON Player_Quake
+ADDON Player_InvincibleQuake
 
 ADDON Print_1x2f_BLPRemote
 ADDON Print_1x2f_Default
