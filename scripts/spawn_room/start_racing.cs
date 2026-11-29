@@ -1,5 +1,6 @@
 //-----------------------------------------------------------------------------
-// The Start Racing output event: puts the player on the track in a jeep.
+// The Start Racing output event: puts the player on the track in a jeep. First,
+// the player can wait until the road has ghosted (see start_wait.cs).
 //
 // The portal of the spawn room uses it: onPlayerTouch -> Client -> StartRacing.
 // The event has no check for the spawn room, because only bricks in the room
@@ -29,25 +30,29 @@ function IDRStartRacing::refusal(%client)
 	return "";
 }
 
+function IDRStartRacing::refuse(%client, %reason)
+{
+	echo("Infinite Deathrace: Start Racing refused for" SPC %client.getPlayerName() @ ":" SPC %reason);
+	commandToClient(%client, 'centerPrint', "\c6" @ %reason, 3);
+}
+
 function GameConnection::StartRacing(%client)
 {
+	if (IDRStartWait::isWaiting(%client))
+		return;
 	// A second activation directly after the first does nothing.
 	if (%client.idrStartRacingTime !$= "" && getSimTime() - %client.idrStartRacingTime < $IDR::StartRacing::CooldownMS)
 		return;
 	%client.idrStartRacingTime = getSimTime();
 
-	%reason = IDRStartRacing::refusal(%client);
-	if (%reason $= "")
-	{
-		// Stage 4.4: save the loadout of the player here.
-		if (!isObject(IDRVehicleSpawn::spawnClient(%client)))
-			%reason = "There is no clear road now. Try again.";
-	}
-	if (%reason !$= "")
-	{
-		echo("Infinite Deathrace: Start Racing refused for" SPC %client.getPlayerName() @ ":" SPC %reason);
-		commandToClient(%client, 'centerPrint', "\c6" @ %reason, 3);
-	}
+	// One tick later, because the wait moves the body, and the engine can call
+	// this event during a collision of that body.
+	%client.schedule(0, "idrStartRacingNow");
+}
+
+function GameConnection::idrStartRacingNow(%client)
+{
+	IDRStartWait::begin(%client);
 }
 
 package IDRStartRacing

@@ -32,3 +32,48 @@ $IDR::SpawnRoom::RespawnDelayMS = 100;
 // After a Start Racing attempt (successful or refused), more activations by the
 // same player do nothing for this time.
 $IDR::StartRacing::CooldownMS = 500;
+
+//=============================================================================
+// Wait for ghosting at Start Racing (scripts/spawn_room/start_wait.cs)
+//=============================================================================
+// After Start Racing, the player watches the track through a locked camera until
+// the road bricks near the spawn point have ghosted to their client. The server
+// puts these bricks into the scope of the client.
+//
+// The shortest wait. The camera shows for at least this time, also when the
+// client already has all bricks.
+$IDR::StartWait::MinMS = 3000;
+// The longest wait. After this time, the player spawns also when some bricks are
+// missing. If it is less than MinMS, MinMS applies.
+$IDR::StartWait::TimeoutMS = 10000;
+// The fail-safe. If a wait did not end after this time (for example, because an
+// event cancel removed its schedule), the player spawns again in the spawn room.
+// It must be much more than MinMS and TimeoutMS.
+$IDR::StartWait::FailSafeMS = 30000;
+$IDR::StartWait::PollMS = 200;                  // time between two ghost checks
+// The centerprint of a waiting player. During MinMS, it counts down the seconds
+// that remain. After that, it shows LoadingText. Each style is the text before
+// the message: a font tag (<font:name:size>) and a color.
+$IDR::StartWait::CountdownStyle = "<font:Impact:72>\c6";
+$IDR::StartWait::LoadingStyle = "<font:Arial:24>\c6";
+$IDR::StartWait::LoadingText = "loading";    // the dots come after this text
+// The time between two steps of the dots (none, ".", "..", "...", none and so
+// on).
+// It must be more than 0.
+$IDR::StartWait::DotMS = 500;
+// The wait covers the road bricks within this distance of the preview point (the
+// spawn point as it is at the start of the wait). The code also limits it to the
+// visible distance of the environment, because the player cannot see farther.
+$IDR::StartWait::GhostRadius = 500;
+// The camera starts above the preview point. It moves forward above the centerline
+// of the main road, and looks along the road.
+$IDR::StartWait::CameraHeight = 15;             // world units above the road surface
+$IDR::StartWait::CameraPitch = 30;              // degrees below the horizon
+// World units per second. A jeep at full throttle makes 30 (measured
+// 2026-11-28). 0 holds the camera still.
+$IDR::StartWait::CameraSpeed = 15;
+// The path camera datablock. This one is part of Slayer.
+$IDR::StartWait::CameraDatablock = "Slayer_PathCamData";
+// The waiting player body is hidden and held this far above
+// SpawnRoom::HeightOffset, away from the portal.
+$IDR::StartWait::ParkHeight = 500;

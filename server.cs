@@ -18,6 +18,9 @@
 //   scripts/spawn_room/spawn_room.cs      loads the spawn room high above the
 //                                         track, /reloadSpawn
 //   scripts/spawn_room/start_racing.cs    the Start Racing output event
+//   scripts/spawn_room/ghost_icon.cs      the ghosting icon: off on the track
+//   scripts/spawn_room/start_wait.cs      waits for ghosting before the spawn
+//                                         onto the track
 //   scripts/gameplay/hazards.cs           immediate lava death, vehicle suicide
 //   scripts/gameplay/bots.cs              AI drivers in jeeps (not players)
 //   scripts/scoring/*                     points: kills, assists, vehicles,
@@ -90,6 +93,8 @@ IDRBots::init();
 
 exec("./scripts/spawn_room/spawn_room.cs");
 exec("./scripts/spawn_room/start_racing.cs");
+exec("./scripts/spawn_room/ghost_icon.cs");
+exec("./scripts/spawn_room/start_wait.cs");
 IDRSpawnRoom::init();
 
 exec("./scripts/scoring/prefs.cs");

@@ -53,6 +53,7 @@ function IDRMinigame()
 function IDRScheduledReset()
 {
 	echo("Infinite Deathrace: IDRScheduledReset firing, calling IDRPipeline::resetAndRegenerate()...");
+	IDRStartWait::cancelAll();
 	IDRVehicleSpawn::clearAll();
 	IDRBots::clearAll();
 	IDRPipeline::resetAndRegenerate();
@@ -117,7 +118,10 @@ function Slayer_InfiniteDeathrace::onGameModeEnd(%this)
 function Slayer_InfiniteDeathrace::preMiniGameReset(%this, %client)
 {
 	if (%this.miniGame == IDRMinigame() && $IDR::Initialized)
+	{
 		$IDR::ResetPending = true;
+		IDRStartWait::cancelAll();
+	}
 }
 
 function Slayer_InfiniteDeathrace::onMiniGameReset(%this, %client)
@@ -147,25 +151,3 @@ function Slayer_InfiniteDeathrace::onPlayerSpawn(%this, %client)
 		schedule(0, 0, "IDRScheduledReset");
 	}
 }
-
-package IDRHooks
-{
-	// Hides the animated "ghosting" icon (the client control HUD_Ghosting)
-	// after a player joins. The server calls this function to tell one client
-	// to show the icon (%val = 1) or to hide it (%val = 0).
-	//
-	// The code blocks nothing until the first %val = 0 for this client. That
-	// message ends the icon of the join sequence, and it also sets the
-	// "initial ghost finished" flag on the client. After that message, the code
-	// drops every %val = 1.
-	function GameConnection::setLoadingIndicator(%this, %val)
-	{
-		if (%val && %this.idrJoinGhostDone)
-			return;
-		if (!%val)
-			%this.idrJoinGhostDone = true;
-
-		Parent::setLoadingIndicator(%this, %val);
-	}
-};
-activatePackage(IDRHooks);

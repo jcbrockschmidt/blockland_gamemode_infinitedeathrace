@@ -77,17 +77,20 @@ function IDRVehicleSpawn::headingAt(%index)
 		return $IDR::NorthHeading;
 
 	if (%index + 1 < %count)
-	{
-		%i1 = %index;
-		%ta = 0.0;
-		%tb = $IDR::Spawn::TangentStep;
-	}
-	else
-	{
-		%i1 = %index - 1;
-		%ta = 1.0 - $IDR::Spawn::TangentStep;
-		%tb = 1.0;
-	}
+		return getWord(IDRVehicleSpawn::segmentPose(%index, 0.0), 2);
+	return getWord(IDRVehicleSpawn::segmentPose(%index - 1, 1.0), 2);
+}
+
+// Returns "x y heading" of the road centerline at spline parameter %t (0 to 1) of
+// the segment [node %i1, node %i1 + 1] of the main chain. Both nodes must exist.
+// The heading is the direction from %t to a point TangentStep farther. At the end
+// of the segment, it is the direction of the last step.
+function IDRVehicleSpawn::segmentPose(%i1, %t)
+{
+	%main = $IDR::Road::Main;
+	%count = %main.placedCount();
+	%ta = getMin(%t, 1.0 - $IDR::Spawn::TangentStep);
+	%tb = %ta + $IDR::Spawn::TangentStep;
 	%p1 = %main.placedAt(%i1);
 	%p2 = %main.placedAt(%i1 + 1);
 	%p0 = (%i1 > 0) ? %main.placedAt(%i1 - 1) : %p1;
@@ -103,8 +106,36 @@ function IDRVehicleSpawn::headingAt(%index)
 	%dx = getWord(%pb, 0) - getWord(%pa, 0);
 	%dy = getWord(%pb, 1) - getWord(%pa, 1);
 	if (%dx == 0 && %dy == 0)
-		return mAtan(%p2.y - %p1.y, %p2.x - %p1.x);  // degenerate case: use the chord instead
-	return mAtan(%dy, %dx);
+		%heading = mAtan(%p2.y - %p1.y, %p2.x - %p1.x);  // degenerate case: use the chord instead
+	else
+		%heading = mAtan(%dy, %dx);
+
+	%point = %pa;
+	if (%ta != %t)
+		%point = IDRMath::centripetalEval(%p0.x, %p0.y, %p1.x, %p1.y, %p2.x, %p2.y, %p3.x, %p3.y, %t0, %t1, %t2, %t3, %t);
+	return getWords(%point, 0, 1) SPC %heading;
+}
+
+// Returns "x y heading" of the road centerline at %arclen of the main chain,
+// limited to the placed road. Between two nodes, the spline parameter is
+// proportional to the arclen. Returns "" if the chain has less than two nodes.
+function IDRVehicleSpawn::roadPose(%arclen)
+{
+	%main = $IDR::Road::Main;
+	if (!isObject(%main) || %main.placedCount() < 2)
+		return "";
+	%count = %main.placedCount();
+	for (%i = 0; %i < %count - 2; %i++)
+	{
+		if (%main.placedAt(%i + 1).arclen > %arclen)
+			break;
+	}
+	%a = %main.placedAt(%i).arclen;
+	%b = %main.placedAt(%i + 1).arclen;
+	%t = 0;
+	if (%b > %a)
+		%t = mClampF((%arclen - %a) / (%b - %a), 0, 1);
+	return IDRVehicleSpawn::segmentPose(%i, %t);
 }
 
 // Returns the lateral offset for the next player. The offsets cycle through
@@ -128,7 +159,8 @@ function IDRVehicleSpawn::nextLaneOffset(%width)
 	return %offset;
 }
 
-// Returns "x y z heading" for the next spawn. Returns "" when no placed node
+// Returns "x y z heading arclen" for the next spawn (arclen is that of the road
+// node). Returns "" when no placed node
 // near the target arclen has a brick under it and is clear of spikes, ramps and holes.
 function IDRVehicleSpawn::findSpawnPoint()
 {
@@ -198,11 +230,21 @@ function IDRVehicleSpawn::findSpawnPoint()
 			continue;
 
 		echo("Infinite Deathrace: spawn point node" SPC %index @ "/" @ %count SPC "arclen=" @ %node.arclen SPC "target=" @ %target SPC "tail=" @ %tail SPC "leader=" @ %leader SPC "lane=" @ %offset);
-		return %x SPC %y SPC (%z + $IDR::Spawn::HeightAboveRoad) SPC %heading;
+		return %x SPC %y SPC (%z + $IDR::Spawn::HeightAboveRoad) SPC %heading SPC %node.arclen;
 	}
 
 	error("Infinite Deathrace: IDRVehicleSpawn::findSpawnPoint() found no clear road near node" SPC %best SPC "(target arclen" SPC %target @ ")");
 	return "";
+}
+
+// Returns the point that findSpawnPoint() gives now, but does not use up a lane.
+// The Start Racing wait aims its camera with it. A spawn does not use it.
+function IDRVehicleSpawn::previewPoint()
+{
+	%lane = $IDR::Spawn::NextLane;
+	%point = IDRVehicleSpawn::findSpawnPoint();
+	$IDR::Spawn::NextLane = %lane;
+	return %point;
 }
 
 // Returns the axis-angle rotation that turns a vehicle to face %heading
@@ -424,6 +466,8 @@ function IDRVehicleSpawn::spawnClient(%client)
 	%player.setVelocity("0 0 0");
 	%vehicle.mountObject(%player, 0);
 	IDRVehicleSpawn::spawnEffect(%vehicle);
+	// The player is on the track: no ghosting icon until the next respawn.
+	IDRGhostIcon::setOnTrack(%client, true);
 
 	echo("Infinite Deathrace: spawned" SPC %client.getPlayerName() SPC "in" SPC %dataBlock SPC %vehicle SPC "at" SPC %pos SPC "rot" SPC %rot SPC "-- mounted=" @ (%player.getObjectMount() == %vehicle) SPC "color=" @ %vehicle.color SPC "vehicles=" @ $IDR::Vehicles.getCount());
 	return %vehicle;
