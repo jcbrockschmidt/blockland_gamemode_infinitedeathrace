@@ -15,6 +15,9 @@
 //                                         orchestrator that connects stages
 //                                         1-4 and the checkpoints
 //   scripts/gameplay/vehicle_spawn.cs     puts players on the track in a jeep
+//   scripts/spawn_room/spawn_room.cs      loads the spawn room high above the
+//                                         track, /reloadSpawn
+//   scripts/spawn_room/start_racing.cs    the Start Racing output event
 //   scripts/gameplay/hazards.cs           immediate lava death, vehicle suicide
 //   scripts/gameplay/bots.cs              AI drivers in jeeps (not players)
 //   scripts/scoring/*                     points: kills, assists, vehicles,
@@ -26,7 +29,7 @@
 //                                         pipeline on the first player spawn
 //
 // Slayer (Gamemode_Slayer) runs the minigame. slayer.mgame.csv in this folder
-// has its settings.
+// has its settings. spawn_room.bls in this folder is the spawn room.
 //
 // The load order is important:
 //   - config/main.cs is before all other files.
@@ -40,6 +43,7 @@
 //   - generation_loop.cs is after all four stages, because it connects them.
 //   - gameplay/* is after the road, because it reads the road chain and the
 //     bricks.
+//   - spawn_room/* is after gameplay/*, because it uses it.
 //   - scoring/* is after progress/* (it registers a checkpoint listener),
 //     after gameplay/* (its damage packages must wrap those of bots.cs), and
 //     after Slayer (its packages must wrap those of Slayer).
@@ -51,6 +55,8 @@
 forceRequiredAddOn("Gamemode_Slayer");
 forceRequiredAddOn("Brick_ModTer_BasicPack");
 forceRequiredAddOn("Vehicle_Jeep");
+forceRequiredAddOn("Player_No_Jet");
+forceRequiredAddOn("Player_InvincibleQuake");
 
 exec("./scripts/config/main.cs");
 exec("./scripts/util/math.cs");
@@ -81,6 +87,10 @@ exec("./scripts/gameplay/hazards.cs");
 exec("./scripts/gameplay/bots.cs");
 IDRVehicleSpawn::init();
 IDRBots::init();
+
+exec("./scripts/spawn_room/spawn_room.cs");
+exec("./scripts/spawn_room/start_racing.cs");
+IDRSpawnRoom::init();
 
 exec("./scripts/scoring/prefs.cs");
 exec("./scripts/scoring/credit.cs");

@@ -20,6 +20,7 @@
 //     that exist can keep their old values.
 //   - Track, obstacle and brick values: new road uses them. Reset the minigame
 //     (/resetMiniGame) to build the full track again.
+//   - Spawn room values: see spawn_room.cs (/reloadSpawn).
 //   - Point values: a reload is not sufficient, because Slayer keeps a copy
 //     (see scripts/scoring/prefs.cs and scripts/hooks.cs). Restart the server.
 //-----------------------------------------------------------------------------
@@ -28,6 +29,7 @@ exec("./track.cs");
 exec("./obstacles.cs");
 exec("./bricks.cs");
 exec("./spawn.cs");
+exec("./spawn_room.cs");
 exec("./bots.cs");
 exec("./points.cs");
 exec("./checkpoints.cs");

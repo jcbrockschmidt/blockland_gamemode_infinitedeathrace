@@ -7,13 +7,17 @@
 //=============================================================================
 // Player and vehicle spawns (scripts/gameplay/vehicle_spawn.cs)
 //=============================================================================
-// The track position of a player who spawns or respawns. It is this fraction of
-// the distance from the leader (the start of the furthest-reached section) BACK
-// to the oldest end of the track. 0.0 = at the leader. 1.0 = at the oldest end,
-// which is about to be deleted. The position is always behind the leader. Thus,
-// a respawn never reaches a live checkpoint and never advances the track.
+// The track position of a player who starts racing (Start Racing). It is this
+// fraction of the distance from the leader (the start of the furthest-reached
+// section) BACK to the oldest end of the track. 0.0 = at the leader. 1.0 = at the
+// oldest end, which is about to be deleted. The position is always behind the
+// leader. Thus, a new racer never reaches a live checkpoint and never advances
+// the track.
 $IDR::Spawn::BehindLeaderFraction = 0.5;
 $IDR::Spawn::VehicleDatablock = "JeepVehicle";   // Vehicle_Jeep
+// The player type of a racer. The player gets it at Start Racing. The player
+// type in the spawn room is the one of the minigame (slayer.mgame.csv).
+$IDR::Spawn::PlayerDatablock = "PlayerNoJet";     // "No-Jet Player"
 $IDR::Spawn::HeightAboveRoad = 1.0;             // world units above the road surface
 // The code puts players who spawn at the same node in different lanes across
 // the road. It cycles through LaneCount lanes, with this distance between them

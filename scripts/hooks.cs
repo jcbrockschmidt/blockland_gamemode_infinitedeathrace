@@ -47,10 +47,9 @@ function IDRMinigame()
 // source code. This wrapper avoids the question.
 //
 // A reset also deletes every spawned vehicle and every bot, because they belong
-// to the old track. After the new road exists, the reset puts every minigame
-// member on that road in a new vehicle. While this call is still in the queue,
-// $IDR::ResetPending prevents onPlayerSpawn (below) from making vehicles on the
-// old road.
+// to the old track. After the new road exists, each player who was still on the
+// track spawns again, in the spawn room. While this call is in the queue,
+// $IDR::ResetPending prevents Start Racing (no vehicles on the old road).
 function IDRScheduledReset()
 {
 	echo("Infinite Deathrace: IDRScheduledReset firing, calling IDRPipeline::resetAndRegenerate()...");
@@ -59,7 +58,8 @@ function IDRScheduledReset()
 	IDRPipeline::resetAndRegenerate();
 	echo("Infinite Deathrace: IDRPipeline::resetAndRegenerate() returned. Main chain object:" SPC $IDR::Road::Main SPC "placedNodes:" SPC (isObject($IDR::Road::Main) ? $IDR::Road::Main.placedCount() : "N/A"));
 	$IDR::ResetPending = false;
-	IDRVehicleSpawn::placeAllMembers();
+	// A minigame reset already spawned everyone again. /dreset did not.
+	IDRSpawnRoom::respawnMembers(false);
 }
 
 //-----------------------------------------------------------------------------
@@ -102,6 +102,8 @@ function Slayer_InfiniteDeathrace::onGameModeStart(%this)
 	}
 	$IDR::MiniGame = %this.miniGame;
 	echo("Infinite Deathrace: game mode started in minigame" SPC %this.miniGame);
+	cancel($IDR::SpawnRoom::LoadSchedule);
+	$IDR::SpawnRoom::LoadSchedule = schedule(0, 0, "IDRSpawnRoomFirstLoad");
 }
 
 function Slayer_InfiniteDeathrace::onGameModeEnd(%this)
@@ -111,8 +113,7 @@ function Slayer_InfiniteDeathrace::onGameModeEnd(%this)
 }
 
 // Slayer calls this before the base game respawns the members. Thus, set
-// $IDR::ResetPending here, so that onPlayerSpawn makes no vehicles on the old
-// road.
+// $IDR::ResetPending here, so that nothing uses the old road.
 function Slayer_InfiniteDeathrace::preMiniGameReset(%this, %client)
 {
 	if (%this.miniGame == IDRMinigame() && $IDR::Initialized)
@@ -127,14 +128,16 @@ function Slayer_InfiniteDeathrace::onMiniGameReset(%this, %client)
 	schedule(0, 0, "IDRScheduledReset");
 }
 
-// Runs once for each player spawn, respawns included. The very first spawn
-// builds the track, and that step puts every player in a vehicle. Every later
-// spawn puts the player directly in a vehicle on the track.
+// Runs once for each player spawn, respawns included. Every spawn is in the
+// spawn room (on one of its spawn bricks). The very first spawn also builds the
+// track.
 function Slayer_InfiniteDeathrace::onPlayerSpawn(%this, %client)
 {
 	if (%this.miniGame != IDRMinigame())
 		return;
-	IDRSegments::onTeleport(%client);
+	IDRSpawnRoom::onPlayerSpawn(%client);
+	// The empty jeep of the earlier life of this player.
+	IDRVehicleSpawn::releaseOldVehicle(%client);
 
 	if (!$IDR::Initialized)
 	{
@@ -142,12 +145,7 @@ function Slayer_InfiniteDeathrace::onPlayerSpawn(%this, %client)
 		$IDR::ResetPending = true;
 		echo("Infinite Deathrace: first player spawned, building the track...");
 		schedule(0, 0, "IDRScheduledReset");
-		return;
 	}
-	if ($IDR::ResetPending)
-		return;  // IDRScheduledReset places all players after the new road exists
-	if (isObject(%client.player) && IDRVehicleSpawn::isTrackReady())
-		IDRVehicleSpawn::spawnClient(%client);
 }
 
 package IDRHooks

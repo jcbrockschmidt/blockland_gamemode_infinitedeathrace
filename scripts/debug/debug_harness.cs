@@ -67,16 +67,14 @@ function serverCmdDReset(%client)
 {
 	echo("Infinite Deathrace: /dreset called by" SPC %client.name SPC "-- bricks before=" @ (isObject($IDR::Grid::BrickSet) ? $IDR::Grid::BrickSet.getCount() : "N/A"));
 	// This is the same path as a minigame reset (hooks.cs). It deletes the
-	// vehicles, regenerates, and then puts every member on the new road in a
-	// vehicle again.
+	// vehicles, regenerates, and then spawns every racer again in the spawn room.
 	IDRScheduledReset();
 	commandToClient(%client, 'centerPrint', "Infinite Deathrace: reset and regenerated fresh.", 3);
 }
 
-// TEMPORARY debug tool: spawns (or respawns) the caller in a new vehicle on the
-// track, at the usual spawn point (see scripts/gameplay/vehicle_spawn.cs). If
-// the caller has no live body, it spawns one. The onPlayerSpawn method of
-// the game mode (hooks.cs) then puts that body in a vehicle.
+// TEMPORARY debug tool: puts the caller in a new vehicle on the track, at the
+// usual spawn point (see scripts/gameplay/vehicle_spawn.cs), also from the
+// track. If the caller has no live body, it spawns one first.
 function serverCmdDSpawn(%client)
 {
 	echo("Infinite Deathrace: /dspawn called by" SPC %client.name SPC "-- trackReady=" @ IDRVehicleSpawn::isTrackReady() SPC "hasPlayer=" @ isObject(%client.player) SPC "resetPending=" @ $IDR::ResetPending);
@@ -93,13 +91,9 @@ function serverCmdDSpawn(%client)
 		return;
 	}
 
-	if (isObject(%client.player) && %client.player.getState() !$= "Dead")
-		%vehicle = IDRVehicleSpawn::spawnClient(%client);
-	else
-	{
+	if (!isObject(%client.player) || %client.player.getState() $= "Dead")
 		%client.spawnPlayer();
-		%vehicle = %client.idrVehicle;
-	}
+	%vehicle = IDRVehicleSpawn::spawnClient(%client);
 
 	if (!isObject(%vehicle))
 		commandToClient(%client, 'centerPrint', "Infinite Deathrace: vehicle spawn failed -- see console.", 3);

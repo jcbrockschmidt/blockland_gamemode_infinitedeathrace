@@ -50,6 +50,7 @@ If you add a new top-level file that the game needs, add it to the list in the
 
 - Points: `scripts/config/points.cs`.
 - Other minigame settings: `slayer.mgame.csv`.
+- Spawn room and Start Racing: `scripts/config/spawn_room.cs`.
 - Player save data: `scripts/config/persistence.cs`.
 - Track, obstacles, bricks, spawns, bots and checkpoints: the other files in
   `scripts/config/`.

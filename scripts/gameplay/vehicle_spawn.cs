@@ -22,10 +22,10 @@
 //     %obj.spawnBrick.getGroup().client. A vehicle that a script makes has no
 //     spawnBrick.
 //
-// Hooks: hooks.cs calls spawnClient() at every player spawn and respawn
-// (the onPlayerSpawn method of the Slayer game mode). It calls clearAll()
-// before a track reset and placeAllMembers() after it. Only members of the
-// gamemode minigame (IDRMinigame) get a vehicle.
+// Players do not spawn on the track. They spawn in the spawn room (see
+// scripts/spawn_room/). The Start Racing event calls spawnClient(). hooks.cs
+// calls releaseOldVehicle() at every player spawn, and clearAll() before a track
+// reset. Only members of the gamemode minigame (IDRMinigame) get a vehicle.
 //-----------------------------------------------------------------------------
 
 function IDRVehicleSpawn::init()
@@ -332,9 +332,10 @@ function IDRVehicleSpawn::isMember(%client)
 	return isObject(%mg) && %client.miniGame == %mg;
 }
 
-// Puts the current player body of %client in a new vehicle on the track. This
-// is only for members of the gamemode minigame. Returns the vehicle, or 0 if the
-// function cannot do this.
+// Puts the current player body of %client in a new vehicle on the track, and
+// makes it a racer: the player type of a racer, not in the spawn room, and spawn
+// protection. This is only for members of the gamemode minigame. Returns the
+// vehicle, or 0 if the function cannot do this (the player does not change then).
 function IDRVehicleSpawn::spawnClient(%client)
 {
 	if (!IDRVehicleSpawn::isMember(%client))
@@ -408,6 +409,13 @@ function IDRVehicleSpawn::spawnClient(%client)
 
 	IDRSegments::onTeleport(%client);
 
+	%player.inSpawnRoom = 0;
+	%player.changeDataBlock($IDR::Spawn::PlayerDatablock);
+	// The spawn protection of the base game starts again, as at a spawn
+	// (Armor::Damage tests these two fields).
+	%player.spawnTime = getSimTime();
+	%player.hasShotOnce = false;
+
 	// First move the body to the vehicle. Then seat it as the driver (mount
 	// node 0). Armor::onMount gives the client control of the vehicle.
 	if (%player.isMounted())
@@ -431,24 +439,4 @@ function IDRVehicleSpawn::clearAll()
 		$IDR::Vehicles.getObject(%i).delete();
 	$IDR::Spawn::NextLane = 0;
 	echo("Infinite Deathrace: IDRVehicleSpawn::clearAll() deleted" SPC %count SPC "vehicle(s).");
-}
-
-// After a reset, puts every member of the gamemode minigame on the new track. A
-// member with no body gets one. The onPlayerSpawn method of the game mode
-// (hooks.cs) then calls spawnClient for that member.
-function IDRVehicleSpawn::placeAllMembers()
-{
-	%mg = IDRMinigame();
-	if (!isObject(%mg))
-		return;
-	for (%i = 0; %i < %mg.numMembers; %i++)
-	{
-		%client = %mg.member[%i];
-		if (!isObject(%client))
-			continue;
-		if (isObject(%client.player))
-			IDRVehicleSpawn::spawnClient(%client);
-		else
-			%client.spawnPlayer();
-	}
 }
