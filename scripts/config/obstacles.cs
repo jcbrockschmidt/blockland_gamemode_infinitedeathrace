@@ -41,6 +41,10 @@ $IDR::Obstacle::ModifiesBricks["Holes"] = 1;
 // cells are classified. With one instance for a long run, the road of the first
 // section would wait for the last section.
 $IDR::Obstacle::PerSection["Holes"] = 1;
+// StopsAtFork = 1: a run of this type never continues onto a split road (a new
+// obstacle never starts there). Use it only with PerSection = 1. One instance
+// for the full run would wait for the sections that the run no longer gets.
+$IDR::Obstacle::StopsAtFork["Holes"] = 1;
 
 $IDR::Obstacle::Chance["Bumps"] = 0.04;
 $IDR::Obstacle::MinSections["Bumps"] = 1;

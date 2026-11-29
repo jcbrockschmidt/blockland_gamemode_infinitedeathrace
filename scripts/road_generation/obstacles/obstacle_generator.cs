@@ -38,6 +38,11 @@ function IDRObstacleGen::considerEdge(%chain, %node)
 	if (%chain.obstacleCooldown == -1)
 		%chain.obstacleCooldown = IDRMath::randRange(0.0, $IDR::Obstacle::CooldownEdges);
 
+	// A run that started before a fork continues onto the split road, but not
+	// for a type with StopsAtFork. Its run ends here.
+	if (%chain.pendingType !$= "" && !%node.obstaclesAllowed && $IDR::Obstacle::StopsAtFork[%chain.pendingType])
+		IDRObstacleGen::endRun(%chain);
+
 	if (%chain.pendingType !$= "")
 	{
 		if ($IDR::Obstacle::PerSection[%chain.pendingType])
@@ -48,12 +53,7 @@ function IDRObstacleGen::considerEdge(%chain, %node)
 		%node.obstacleHandle = %obstacle;
 		%chain.pendingEdgesPlaced++;
 		if (%chain.pendingEdgesPlaced >= %chain.pendingSections)
-		{
-			%chain.pendingType = "";
-			%chain.pendingObstacleHandle = 0;
-			%chain.pendingEdgesPlaced = 0;
-			%chain.obstacleCooldown = $IDR::Obstacle::CooldownEdges;
-		}
+			IDRObstacleGen::endRun(%chain);
 		return;
 	}
 
@@ -84,6 +84,15 @@ function IDRObstacleGen::considerEdge(%chain, %node)
 		%chain.pendingObstacleHandle = %obstacle;  // not used for a PerSection type
 		%chain.pendingEdgesPlaced = 1;  // the edge of the roll already counts as one
 	}
+}
+
+// Ends the pending run of a chain and starts the cooldown.
+function IDRObstacleGen::endRun(%chain)
+{
+	%chain.pendingType = "";
+	%chain.pendingObstacleHandle = 0;
+	%chain.pendingEdgesPlaced = 0;
+	%chain.obstacleCooldown = $IDR::Obstacle::CooldownEdges;
 }
 
 // One shared random roll against the ordered, weighted obstacle registry
