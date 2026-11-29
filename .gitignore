@@ -1,1 +1,4 @@
 *.zip
+
+# Local MCP server config: it has a path that is only valid on one computer
+.mcp.json
