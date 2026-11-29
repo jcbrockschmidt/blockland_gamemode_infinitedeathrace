@@ -6,6 +6,7 @@ zip_name := "Gamemode_InfiniteDeathrace.zip"
 files := (
     "server.cs " +
     "description.txt " +
+    "namecheck.txt " +
     "gamemode.txt " +
     "colorSet.txt " +
     "save.bls " +
