@@ -15,7 +15,8 @@
 // "end" is the last line. The code keeps keys that it does not know. Thus, an
 // older build does not delete the fields of a newer one. Fields:
 //   version, name (last seen), currentPoints, allTimePoints, playtimeSeconds,
-//   firstJoin, lastSeen
+//   firstJoin, lastSeen, purchases, pointsSpent,
+//   owned_<item datablock> (one for each bought item, see shop/catalog.cs)
 //
 // CACHE: one ScriptObject for each save file, in the IDR_SaveCache group. The
 // code loads it when the player connects and keeps it until the server closes.
@@ -261,6 +262,8 @@ function IDRSave::load(%base)
 	IDRSave::setDefault(%data, "playtimeSeconds", 0);
 	IDRSave::setDefault(%data, "firstJoin", getDateTime());
 	IDRSave::setDefault(%data, "lastSeen", getDateTime());
+	IDRSave::setDefault(%data, "purchases", 0);
+	IDRSave::setDefault(%data, "pointsSpent", 0);
 
 	IDR_SaveCache.add(%data);
 	IDR_SaveCache.byPath[%base] = %data;

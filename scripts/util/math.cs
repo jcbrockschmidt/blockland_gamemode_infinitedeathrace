@@ -1,6 +1,7 @@
 //-----------------------------------------------------------------------------
-// IDRMath: pure math helpers that the road, obstacle, and brick pipeline share.
-// It has no state and depends on nothing else in this add-on.
+// IDRMath: pure math helpers that the road, obstacle, and brick pipeline share,
+// and a number check for typed values. It has no state and depends on nothing
+// else in this add-on.
 //-----------------------------------------------------------------------------
 
 // Wraps an angle to (-pi, pi], so that heading differences take the short way
@@ -27,6 +28,12 @@ function IDRMath::smoothstep(%t)
 function IDRMath::randRange(%min, %max)
 {
 	return %min + (getRandom() * (%max - %min));
+}
+
+// Returns true if %text is a whole number of 0 or more (digits only).
+function IDRMath::isWholeNumber(%text)
+{
+	return %text !$= "" && stripChars(%text, "0123456789") $= "";
 }
 
 // Returns the multiple of %step that is nearest to %v.

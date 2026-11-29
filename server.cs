@@ -26,6 +26,10 @@
 //   scripts/scoring/*                     points: kills, assists, vehicles,
 //                                         track progress
 //   scripts/persistence/player_data.cs    one save file for each player
+//   scripts/persistence/admin_commands.cs /setScore
+//   scripts/shop/*                        the item shop in the spawn room: item
+//                                         list, nametags and animation, buy
+//                                         dialog, pickup and grenade limits
 //   scripts/debug/debug_harness.cs        TEMPORARY test commands
 //   scripts/debug/checkpoint_debug.cs     TEMPORARY checkpoint outlines/tools
 //   scripts/hooks.cs                      the Slayer game mode; starts the
@@ -52,6 +56,9 @@
 //     after Slayer (its packages must wrap those of Slayer).
 //   - persistence/* is after Slayer, because its packages must wrap those of
 //     Slayer (it must write the save data before Slayer closes).
+//   - shop/* is after persistence/*, spawn_room/* and the weapon add-ons (its
+//     packages must wrap those of the weapon add-ons, and the item list needs
+//     their datablocks).
 //   - hooks.cs is last, because it starts the full pipeline.
 //-----------------------------------------------------------------------------
 
@@ -60,6 +67,12 @@ forceRequiredAddOn("Brick_ModTer_BasicPack");
 forceRequiredAddOn("Vehicle_Jeep");
 forceRequiredAddOn("Player_No_Jet");
 forceRequiredAddOn("Player_InvincibleQuake");
+// The weapons of the shop.
+forceRequiredAddOn("Weapon_Rocket_Launcher");
+forceRequiredAddOn("Weapon_AEBase");
+forceRequiredAddOn("Weapon_AEBase_BreachEnter");
+forceRequiredAddOn("Weapon_AEBase_Rallypack");
+forceRequiredAddOn("Weapon_Grenades");
 
 exec("./scripts/config/main.cs");
 exec("./scripts/util/math.cs");
@@ -103,6 +116,12 @@ exec("./scripts/scoring/combat.cs");
 exec("./scripts/scoring/segments.cs");
 
 exec("./scripts/persistence/player_data.cs");
+exec("./scripts/persistence/admin_commands.cs");
+
+exec("./scripts/shop/catalog.cs");
+exec("./scripts/shop/display.cs");
+exec("./scripts/shop/purchase.cs");
+exec("./scripts/shop/pickup.cs");
 
 exec("./scripts/debug/debug_harness.cs");
 exec("./scripts/debug/checkpoint_debug.cs");

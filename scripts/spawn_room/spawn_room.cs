@@ -144,6 +144,7 @@ function IDRSpawnRoom::onLoaded(%total, %failed)
 	echo("Infinite Deathrace:" SPC %msg SPC "failed=" @ (%failed + 0));
 	if (%spawns == 0)
 		error("Infinite Deathrace: the spawn room has no spawn brick. Players cannot spawn in it.");
+	echo("Infinite Deathrace: the spawn room has" SPC IDRShop::registerAll() SPC "shop item(s).");
 
 	if (isObject($IDR::SpawnRoom::Requester))
 		messageClient($IDR::SpawnRoom::Requester, '', "\c6" @ %msg);
