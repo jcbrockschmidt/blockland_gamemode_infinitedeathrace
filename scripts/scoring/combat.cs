@@ -26,6 +26,10 @@
 // the ram does no damage. Thus, a player who pushes a jeep into the water gets the
 // points. The player who is rammed gets nothing.
 //
+// Kill icon: if a player dies with no enemy as the cause, and the latest hit of
+// the killer was a ram or a run-over, the kill message shows the car icon of
+// $DamageType::Vehicle. Other credited kills show the skull.
+//
 // This file also increases the stat counters of /stats (see
 // persistence/commands.cs).
 //-----------------------------------------------------------------------------
@@ -175,10 +179,10 @@ function IDRScore::ram(%a, %b)
 		%rider = getWord(%riders, %i);
 		%own = trim(%own SPC %rider.client);
 		if (%rider.client != %attacker)
-			IDRCredit::record(%rider, %attacker);
+			IDRCredit::record(%rider, %attacker, true);
 	}
 	if (!IDRCredit::isIn(%own, %attacker))
-		IDRCredit::record(%victim, %attacker);
+		IDRCredit::record(%victim, %attacker, true);
 }
 
 package IDRScoring
@@ -198,7 +202,10 @@ package IDRScoring
 					echo("Infinite Death Race: kill credit for" SPC %client.getPlayerName() SPC "goes to" SPC %credit.getPlayerName());
 					%sourceClient = %credit;
 					// A suicide damage type has no message for a kill.
-					%damageType = $DamageType::Default;
+					if (%body.idrHitByVehicle[%credit])
+						%damageType = $DamageType::Vehicle;
+					else
+						%damageType = $DamageType::Default;
 				}
 			}
 			if (isObject(%sourceClient) && %sourceClient != %client)
@@ -248,7 +255,7 @@ package IDRScoring
 		// passenger). Only real damage gives credit.
 		if (isObject(%attacker) && %obj.getDamageLevel() > %levelBefore)
 		{
-			IDRCredit::record(%obj, %attacker);
+			IDRCredit::record(%obj, %attacker, %damageType == $DamageType::Vehicle);
 			IDRHitMarker::hit(%attacker, %sourceObject, %obj, %position);
 		}
 

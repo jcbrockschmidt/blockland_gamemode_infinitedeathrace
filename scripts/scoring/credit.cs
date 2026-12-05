@@ -6,6 +6,8 @@
 //   %target.idrHitList          the clients that hit it (space-separated)
 //   %target.idrHitTime[client]  the sim time of the latest hit by a client
 //   %target.idrHitOver[client]  true when the credit of that hit has ended
+//   %target.idrHitByVehicle[client]  true if the latest hit by a client was a
+//                                    ram or a run-over
 // A new body or vehicle has an empty record. Thus, a respawn clears it, and no
 // cleanup is necessary.
 //
@@ -65,8 +67,10 @@ function IDRCredit::attackerFrom(%sourceObject, %target)
 	return %client;
 }
 
-function IDRCredit::record(%target, %client)
+// %byVehicle is true for a ram or a run-over. It can be omitted.
+function IDRCredit::record(%target, %client, %byVehicle)
 {
+	%target.idrHitByVehicle[%client] = %byVehicle;
 	if (%target.idrHitTime[%client] $= "")
 		%target.idrHitList = trim(%target.idrHitList SPC %client);
 	%target.idrHitTime[%client] = getSimTime();
