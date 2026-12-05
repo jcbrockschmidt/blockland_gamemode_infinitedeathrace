@@ -171,6 +171,7 @@ function IDRSpawnRoom::onPlayerSpawn(%client)
 {
 	if (isObject(%client.player))
 		%client.player.inSpawnRoom = 1;
+	IDRPaint::update(%client);
 	// A normal spawn in the room gives back the loadout of the last Start Racing.
 	IDRLoadout::apply(%client);
 }

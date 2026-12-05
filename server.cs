@@ -25,6 +25,7 @@
 //   scripts/gameplay/bots.cs              AI drivers in jeeps (not players)
 //   scripts/gameplay/walkers.cs           groups of bots on foot (Bot_Hole AI)
 //   scripts/gameplay/gunners.cs           hostile bots with a gun in bot jeeps
+//   scripts/gameplay/paint.cs             the paint can: on the track only
 //   scripts/spawn_room/spawn_room.cs      loads the spawn room high above the
 //                                         track, /reloadSpawn
 //   scripts/spawn_room/start_racing.cs    the Start Racing output event
@@ -147,6 +148,7 @@ exec("./scripts/gameplay/hazards.cs");
 exec("./scripts/gameplay/bots.cs");
 exec("./scripts/gameplay/walkers.cs");
 exec("./scripts/gameplay/gunners.cs");
+exec("./scripts/gameplay/paint.cs");
 IDRVehicleSpawn::init();
 IDRBots::init();
 IDRWalkers::init();

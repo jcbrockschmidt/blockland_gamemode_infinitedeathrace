@@ -13,7 +13,7 @@ SLAYERMINIGAMECONFIG 1.0
 "Minigame","Clear Scores on Reset","1"
 "Minigame","Enable Wand","0"
 "Minigame","Enable Building","0"
-"Minigame","Enable Painting","0"
+"Minigame","Enable Painting","1"
 "Victory Method","Points","0"
 "Victory Method","Time","0"
 "Victory Method","Lives","0"

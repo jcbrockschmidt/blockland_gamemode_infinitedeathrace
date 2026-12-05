@@ -35,6 +35,14 @@ $IDR::VehicleColor::MessageFont = "<font:Impact:32>";
 $IDR::VehicleColor::MessageSeconds = 2;
 
 //=============================================================================
+// Paint can (scripts/gameplay/paint.cs)
+//=============================================================================
+// The centerprint when a player in the spawn room presses the paint key. The
+// color and the time are those of the standard "disabled" messages of the game.
+$IDR::Paint::DisabledMessage = "\c5Painting is disabled in the spawn room";
+$IDR::Paint::MessageSeconds = 2;
+
+//=============================================================================
 // Start Racing event (scripts/spawn_room/start_racing.cs)
 //=============================================================================
 // After a Start Racing attempt (successful or refused), more activations by the

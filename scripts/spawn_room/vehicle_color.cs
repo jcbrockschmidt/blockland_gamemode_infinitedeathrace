@@ -2,7 +2,7 @@
 // IDRVehicleColor: the color of the vehicle of a player.
 //
 // The spawn room has color panels, with the design of the garages of the
-// Speed-Kart game mode: one 1x1F brick for each opaque paint color, with the
+// Speed-Kart game mode: one 1x2 brick for each opaque paint color, with the
 // event onActivate -> Self -> ChooseVehicleColor. A click on a brick selects the
 // paint color of that brick. The next vehicle of the player has that color (see
 // IDRVehicleSpawn::spawnAt). A player with no selection gets a random color. A
