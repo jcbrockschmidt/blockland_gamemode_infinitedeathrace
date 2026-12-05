@@ -20,8 +20,11 @@
 // Spawn: the code keeps $IDR::Bot::Count bots alive. When fewer are alive, it
 // spawns one bot each $IDR::Bot::SpawnStaggerMS at most. The spawn point is a
 // placed control node of the main chain, about $IDR::Bot::SpawnAhead (plus or
-// minus $IDR::Bot::SpawnSpread) ahead of the leader
-// (IDRPipeline::leaderArclen), at a random lateral position.
+// minus $IDR::Bot::SpawnSpread) ahead of a racer, at a random lateral
+// position. The racer with the fewest bots ahead comes first. Thus, racers
+// behind the front racer also get bots. No bot spawns near a racer
+// ($IDR::Bot::ClearAhead, ClearBehind). If no racer is on the main road, the
+// code uses the leader (IDRPipeline::leaderArclen).
 //
 // Navigation (simple, for now): the bot drives to a random point in the next
 // road segment. A segment is the road between two consecutive placed control
@@ -420,16 +423,142 @@ function IDRBots::startDriving(%body, %vehicle, %seg)
 // Spawn
 //-----------------------------------------------------------------------------
 
+// Records the position of each racer: a tracked player (see checkpoints.cs) who
+// is not in the spawn room. $IDR::BotRacer::Arclen is "" for a racer who is not
+// on the main road.
+function IDRBots::scanRacers()
+{
+	%n = 0;
+	for (%c = 0; %c < ClientGroup.getCount(); %c++)
+	{
+		%client = ClientGroup.getObject(%c);
+		if (!IDRCheckpoints::isTracked(%client) || %client.player.inSpawnRoom)
+			continue;
+		%pos = %client.player.getPosition();
+		%road = IDRVehicleSpawn::roadProject(getWord(%pos, 0), getWord(%pos, 1));
+		$IDR::BotRacer::X[%n] = getWord(%pos, 0);
+		$IDR::BotRacer::Y[%n] = getWord(%pos, 1);
+		$IDR::BotRacer::Arclen[%n] = "";
+		if (%road !$= "none")
+			$IDR::BotRacer::Arclen[%n] = getWord(%road, 0);
+		%n++;
+	}
+	$IDR::BotRacer::Count = %n;
+}
+
+// Returns true if the point (%x, %y), at %arclen of the main road, is too near
+// to a racer of the last scanRacers().
+function IDRBots::isNearRacer(%x, %y, %arclen)
+{
+	for (%i = 0; %i < $IDR::BotRacer::Count; %i++)
+	{
+		%dx = $IDR::BotRacer::X[%i] - %x;
+		%dy = $IDR::BotRacer::Y[%i] - %y;
+		if (%dx * %dx + %dy * %dy < $IDR::Bot::ClearBehind * $IDR::Bot::ClearBehind)
+			return true;
+		if ($IDR::BotRacer::Arclen[%i] $= "")
+			continue;
+		%ahead = %arclen - $IDR::BotRacer::Arclen[%i];
+		if (%ahead > -$IDR::Bot::ClearBehind && %ahead < $IDR::Bot::ClearAhead)
+			return true;
+	}
+	return false;
+}
+
+// Returns the number of bots in the spawn range ahead of %arclen.
+function IDRBots::countAhead(%arclen)
+{
+	%count = 0;
+	for (%i = 0; %i < $IDR::BotSet.getCount(); %i++)
+	{
+		%start = $IDR::Road::Main.placedAtIndex($IDR::BotSet.getObject(%i).idrSeg - 1);
+		if (!isObject(%start))
+			continue;
+		%ahead = %start.arclen - %arclen;
+		if (%ahead >= 0 && %ahead <= $IDR::Bot::SpawnAhead + $IDR::Bot::SpawnSpread)
+			%count++;
+	}
+	return %count;
+}
+
+// Records the road positions that new bots can spawn ahead of: one for each
+// racer on the main road, or the leader if there is none. Each has the number of
+// bots ahead of it. Call scanRacers() first.
+function IDRBots::listAnchors()
+{
+	%n = 0;
+	for (%i = 0; %i < $IDR::BotRacer::Count; %i++)
+	{
+		if ($IDR::BotRacer::Arclen[%i] $= "")
+			continue;
+		$IDR::BotAnchor::Arclen[%n] = $IDR::BotRacer::Arclen[%i];
+		%n++;
+	}
+	if (%n == 0)
+	{
+		$IDR::BotAnchor::Arclen[0] = IDRPipeline::leaderArclen();
+		%n = 1;
+	}
+	for (%i = 0; %i < %n; %i++)
+		$IDR::BotAnchor::Bots[%i] = IDRBots::countAhead($IDR::BotAnchor::Arclen[%i]);
+	$IDR::BotAnchor::Count = %n;
+}
+
+// Removes the anchor with the fewest bots ahead from the list and returns its
+// arclen. A random one wins a tie. The list must not be empty.
+function IDRBots::takeAnchor()
+{
+	%ties = 0;
+	for (%i = 0; %i < $IDR::BotAnchor::Count; %i++)
+	{
+		%bots = $IDR::BotAnchor::Bots[%i];
+		if (%ties == 0 || %bots < %fewest)
+		{
+			%fewest = %bots;
+			%best = %i;
+			%ties = 1;
+		}
+		else if (%bots == %fewest)
+		{
+			%ties++;
+			if (getRandom(1, %ties) == 1)
+				%best = %i;
+		}
+	}
+	%arclen = $IDR::BotAnchor::Arclen[%best];
+	%last = $IDR::BotAnchor::Count - 1;
+	$IDR::BotAnchor::Arclen[%best] = $IDR::BotAnchor::Arclen[%last];
+	$IDR::BotAnchor::Bots[%best] = $IDR::BotAnchor::Bots[%last];
+	$IDR::BotAnchor::Count = %last;
+	return %arclen;
+}
+
 // Returns "index x y z heading" for a new bot, or "". index is the absolute
-// index of the spawn node. The segment after it must be ready. The point obeys
-// the same rules as a player spawn (IDRVehicleSpawn::testPoint). A bot never
-// ignores the path rule: if no point passes, the code tries again later.
+// index of the spawn node. The segment after it must be ready. The point is not
+// near a racer, and obeys the same rules as a player spawn
+// (IDRVehicleSpawn::testPoint). A bot never ignores the path rule: if no point
+// passes, the code tries again later.
 function IDRBots::findSpawnPoint()
+{
+	IDRBots::scanRacers();
+	IDRBots::listAnchors();
+	for (%try = 0; %try < $IDR::Bot::SpawnTries && $IDR::BotAnchor::Count > 0; %try++)
+	{
+		%point = IDRBots::findSpawnPointAhead(IDRBots::takeAnchor());
+		if (%point !$= "")
+			return %point;
+	}
+	return "";
+}
+
+// As findSpawnPoint(), but only near the spawn distance ahead of %anchor (an
+// arclen of the main road).
+function IDRBots::findSpawnPointAhead(%anchor)
 {
 	%main = $IDR::Road::Main;
 	%first = %main.placedFirstIndex();
 	%tail = %main.placedAtIndex(%first).arclen;
-	%target = getMax(%tail, IDRPipeline::leaderArclen()) + $IDR::Bot::SpawnAhead + IDRMath::randRange(-$IDR::Bot::SpawnSpread, $IDR::Bot::SpawnSpread);
+	%target = getMax(%tail, %anchor) + $IDR::Bot::SpawnAhead + IDRMath::randRange(-$IDR::Bot::SpawnSpread, $IDR::Bot::SpawnSpread);
 
 	%best = %first + IDRRoad::nearestNode(%target);
 
@@ -451,6 +580,8 @@ function IDRBots::findSpawnPoint()
 		%xy = IDRMath::pointAtOffset(%node.x, %node.y, %heading, %offset);
 		%x = getWord(%xy, 0);
 		%y = getWord(%xy, 1);
+		if (IDRBots::isNearRacer(%x, %y, %node.arclen))
+			continue;
 		%z = IDRVehicleSpawn::testPoint(%x, %y, %heading, %node.arclen, %offset, "full");
 		if (%z $= "")
 			continue;

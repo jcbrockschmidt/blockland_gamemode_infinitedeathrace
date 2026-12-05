@@ -14,14 +14,24 @@
 // bot spawns (after the stagger time). A bot that falls behind is not removed:
 // it can catch up, or it dies when the road under it is deleted (TrailBehind).
 $IDR::Bot::Count = 10;
-// The spawn position of a new bot: this distance (along the road) AHEAD of the
-// leader. The leader is the start of the furthest-reached section, so the
-// furthest player can be up to one section (30-70 units) past it.
+// The spawn position of a new bot: this distance (along the road) AHEAD of a
+// racer. Each spawn selects the racer who has the fewest bots ahead. Thus, a
+// new bot can be between the front racer and the racers behind. If no racer is
+// on the main road, the leader (the start of the furthest-reached section)
+// replaces the racer.
 $IDR::Bot::SpawnAhead = 200.0;
 // A random value from -SpawnSpread to +SpawnSpread is added to SpawnAhead for
-// each spawn. Without it, all bots spawn at the same node while the leader
+// each spawn. Without it, all bots spawn at the same node while the racer
 // does not move.
 $IDR::Bot::SpawnSpread = 60.0;
+// No bot spawns near a racer, so that it does not cause a sudden collision. The
+// distances are along the road, in front of and behind each racer. ClearBehind
+// is also the minimum straight (horizontal) distance, for a racer who is not on
+// the main road. A jeep at full throttle makes 30 units per second.
+$IDR::Bot::ClearAhead = 100.0;
+$IDR::Bot::ClearBehind = 50.0;
+// The most racers that one spawn tries, if no point is free for the first one.
+$IDR::Bot::SpawnTries = 3;
 // A bot more than this distance (along the road) AHEAD of the leader is deleted,
 // and a new bot spawns at SpawnAhead again. This occurs when no player moves
 // forward (for example, the leader died). It must be more than
