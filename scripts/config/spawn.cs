@@ -13,7 +13,7 @@
 // oldest end, which is about to be deleted. The position is always behind the
 // leader. Thus, a new racer never reaches a live checkpoint and never advances
 // the track.
-$IDR::Spawn::BehindLeaderFraction = 0.5;
+$IDR::Spawn::BehindLeaderFraction = 0.25;
 $IDR::Spawn::VehicleDatablock = "NewJeepVehicle";   // "NewJeep" (Vehicle_NewJeep)
 // The player type of a racer. The player gets it at Start Racing. The player
 // type in the spawn room is the one of the minigame (slayer.mgame.csv).
