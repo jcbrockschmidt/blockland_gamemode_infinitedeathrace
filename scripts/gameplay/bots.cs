@@ -52,6 +52,8 @@
 // Health: a bot jeep spawns with only $IDR::Bot::VehicleHealthFraction of the
 // health of its datablock (setDamageLevel).
 //
+// Gunners: some bot jeeps also carry a hostile bot with a gun (gunners.cs).
+//
 // Abandoned jeeps: the jeep of a bot that died or left it goes to
 // $IDR::BotWrecks. It is not part of the bot, so it does not count toward
 // $IDR::Bot::Count. A jeep that still works stays for
@@ -112,6 +114,7 @@ function IDRBots::clearAll()
 		for (%i = $IDR::BotWrecks.getCount() - 1; %i >= 0; %i--)
 			$IDR::BotWrecks.getObject(%i).delete();
 	}
+	IDRGunners::clearAll();
 	$IDR::Bot::NextSpawnTime = getSimTime() + $IDR::Bot::SpawnStaggerMS;
 	echo("Infinite Death Race: IDRBots::clearAll() deleted" SPC %count SPC "bot(s).");
 }
@@ -283,6 +286,13 @@ function IDRBots::hasPlayerRider(%vehicle)
 	return false;
 }
 
+// Returns true if a live gunner (gunners.cs) is in %vehicle.
+function IDRBots::hasGunner(%vehicle)
+{
+	%rider = %vehicle.getMountNodeObject($IDR::Gunner::Seat);
+	return isObject(%rider) && %rider.idrGunner && %rider.getState() !$= "Dead";
+}
+
 // Hands taken jeeps to $IDR::Vehicles, and deletes working jeeps whose time
 // ended. A destroyed jeep stays in the set until it explodes, so that
 // clearAll can delete it.
@@ -298,7 +308,7 @@ function IDRBots::updateWrecks()
 			$IDR::Vehicles.add(%vehicle);
 			echo("Infinite Death Race: a player took the abandoned jeep" SPC %vehicle);
 		}
-		else if (%vehicle.getDamageState() $= "Enabled" && getSimTime() >= %vehicle.idrExpireTime)
+		else if (%vehicle.getDamageState() $= "Enabled" && getSimTime() >= %vehicle.idrExpireTime && !IDRBots::hasGunner(%vehicle))
 		{
 			echo("Infinite Death Race: abandoned jeep" SPC %vehicle SPC "expired");
 			%vehicle.delete();
@@ -506,6 +516,7 @@ function IDRBots::spawn()
 	IDRVehicle::spawnEffect(%vehicle);
 
 	IDRBots::startDriving(%bot, %vehicle, %index + 1);
+	IDRGunners::maybeAdd(%vehicle, %index + 1);
 
 	$IDR::Bot::SpawnCount++;
 	echo("Infinite Death Race: bot" SPC %bot SPC "spawned in" SPC %vehicle SPC "at" SPC %pos SPC "node=" @ %index SPC "nodeArclen=" @ $IDR::Road::Main.placedAtIndex(%index).arclen SPC "leaderArclen=" @ IDRPipeline::leaderArclen() SPC "mounted=" @ (%bot.getObjectMount() == %vehicle) SPC "alive=" @ $IDR::BotSet.getCount() SPC "spawned=" @ $IDR::Bot::SpawnCount);

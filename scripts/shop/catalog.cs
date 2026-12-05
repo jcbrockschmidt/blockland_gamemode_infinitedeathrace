@@ -9,6 +9,8 @@
 // The rows are in these globals, with the item datablock name as the index:
 //   $IDR::ShopRow::Price[name]   points for one purchase, 0 = free
 //   $IDR::ShopRow::Max[name]     largest number of purchases
+// $IDR::ShopRow::Count is the number of rows, and $IDR::ShopRow::Name[i] is the
+// item of row i (from 0).
 //
 // OWNED COUNT: the save file of a player has one field "owned_<name>" for each
 // bought item. A free item needs no purchase: each player owns it at its
@@ -65,6 +67,8 @@ function IDRShop::addRow(%line)
 
 	$IDR::ShopRow::Price[%name] = %price + 0;
 	$IDR::ShopRow::Max[%name] = %max + 0;
+	$IDR::ShopRow::Name[$IDR::ShopRow::Count + 0] = %name;
+	$IDR::ShopRow::Count++;
 
 	// A grenade (an image with a use count): the pack has one carry limit for all
 	// players, in the image datablock. Set it to max_purchases. pickup.cs makes

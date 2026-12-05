@@ -41,6 +41,7 @@ function IDRScorePrefs_addBotType(%type, %kill, %assist, %spree)
 }
 
 IDRScorePrefs_addBotType("Driver", $IDR::Points::Bot::Driver::Kill, $IDR::Points::Bot::Driver::Assist, $IDR::Points::Bot::Driver::Spree);
+IDRScorePrefs_addBotType("Gunner", $IDR::Points::Bot::Gunner::Kill, $IDR::Points::Bot::Gunner::Assist, $IDR::Points::Bot::Gunner::Spree);
 IDRScorePrefs_addBotType("Walker", $IDR::Points::Bot::Walker::Kill, $IDR::Points::Bot::Walker::Assist, $IDR::Points::Bot::Walker::Spree);
 IDRScorePrefs_add("Kill Player Assist", $IDR::Points::AssistPlayer, "idr_pointsAssistPlayer", -999, 999);
 IDRScorePrefs_add("Destroy Vehicle", $IDR::Points::Vehicle, "idr_pointsVehicle", -999, 999);

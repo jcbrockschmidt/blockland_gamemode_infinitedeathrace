@@ -68,6 +68,38 @@ $IDR::Bot::ThinkMS = 200;                       // time between bot updates
 $IDR::Bot::PlayerDatablock = "PlayerNoJet";     // body of a bot ("No-Jet Player")
 
 //=============================================================================
+// Gunners (scripts/gameplay/gunners.cs): hostile bots with a gun in bot jeeps
+//=============================================================================
+// The chance (0 to 1) that a new bot jeep has a gunner. 0 turns gunners off.
+$IDR::Gunner::Chance = 0.3;
+// The mount node of the jeep for the gunner: 0 is the driver, 1 is beside the
+// driver, 2 is in the back.
+$IDR::Gunner::Seat = 2;
+// The gun is a random gun of the shop list (no grenades). The chance of each gun
+// is in proportion to 1 / (price + PriceOffset). The offset gives a free gun a
+// finite weight. A larger value makes the chances more equal. A smaller value
+// makes cheap guns more frequent. It must be 1 or more. With 500, a free gun is
+// 11 times as likely as a gun with a price of 5000.
+$IDR::Gunner::PriceOffset = 500;
+$IDR::Gunner::SightRange = 64;                  // world units
+// The aim is not exact. The largest error on each axis, in world units, is
+// AimError + AimErrorPerUnit * distance to the target. Larger values: more
+// misses.
+$IDR::Gunner::AimError = 1.0;
+$IDR::Gunner::AimErrorPerUnit = 0.08;
+// A new random error after this time.
+$IDR::Gunner::AimErrorMS = 700;
+// The time before the first shot at a new target.
+$IDR::Gunner::ReactionMS = 800;
+// The gunner holds the trigger for BurstMS, then waits for a random time from
+// PauseMinMS to PauseMaxMS. An automatic gun fires for the full burst. Other guns
+// fire once for each burst.
+$IDR::Gunner::BurstMS = 400;
+$IDR::Gunner::PauseMinMS = 1200;
+$IDR::Gunner::PauseMaxMS = 2800;
+$IDR::Gunner::ThinkMS = 100;                    // time between gunner updates
+
+//=============================================================================
 // Walkers (scripts/gameplay/walkers.cs): groups of bots on foot
 //=============================================================================
 // Walkers spawn with new road: one group for each SpacingMin to SpacingMax units

@@ -62,6 +62,12 @@ $IDR::Points::Bot::Driver::Kill = 20;
 $IDR::Points::Bot::Driver::Assist = 10;
 $IDR::Points::Bot::Driver::Spree = 1;
 
+// Gunner bots spawn in the passenger seat of a bot jeep
+// (scripts/gameplay/gunners.cs).
+$IDR::Points::Bot::Gunner::Kill = 20;
+$IDR::Points::Bot::Gunner::Assist = 10;
+$IDR::Points::Bot::Gunner::Spree = 1;
+
 // Walker bots spawn on foot (scripts/gameplay/walkers.cs).
 $IDR::Points::Bot::Walker::Kill = 10;
 $IDR::Points::Bot::Walker::Assist = 5;
