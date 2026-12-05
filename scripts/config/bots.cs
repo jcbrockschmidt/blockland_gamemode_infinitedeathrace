@@ -86,7 +86,7 @@ $IDR::Gunner::SightRange = 64;                  // world units
 // AimError + AimErrorPerUnit * distance to the target. Larger values: more
 // misses.
 $IDR::Gunner::AimError = 0.3;
-$IDR::Gunner::AimErrorPerUnit = 0.05;
+$IDR::Gunner::AimErrorPerUnit = 0.3;
 // A new random error after this time.
 $IDR::Gunner::AimErrorMS = 700;
 // The time before the first shot at a new target.

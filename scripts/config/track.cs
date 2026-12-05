@@ -28,7 +28,7 @@ $IDR::MinSamplesPerChunk = 4;      // minimum number of samples for each chunk, 
 // player reaches. Thus, the road ahead of the leader stays about this long.
 // The code measures this lead in sections, not in units.
 $IDR::GenerateAhead = 1000;
-$IDR::TrailBehind = 400;        // delete road that is this far behind the leader (the start of the furthest-reached section)
+$IDR::TrailBehind = 1000;        // delete road that is this far behind the leader (the start of the furthest-reached section)
 // The most generator iterations that the start of a track can use to reach
 // GenerateAhead. If it needs more, the generator stalls: the code writes an error
 // and stops. A run on 2026-11-27 needed 11 iterations for a GenerateAhead of 500.
