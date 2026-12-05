@@ -47,7 +47,7 @@
 //                                         pickup, drop on death
 //   scripts/hud/*                         the HUD at the bottom of the screen:
 //                                         score, ammo, player and vehicle health;
-//                                         the hit marker
+//                                         the hit marker (sound and nametag)
 //   scripts/debug/debug_harness.cs        TEMPORARY test commands
 //   scripts/debug/checkpoint_debug.cs     TEMPORARY checkpoint outlines/tools
 //   scripts/debug/spawn_stress.cs         TEMPORARY spawn stress test with fake

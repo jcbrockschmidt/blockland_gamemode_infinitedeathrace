@@ -82,8 +82,8 @@ function IDRScore::beforeVehicleDamage(%data, %obj, %sourceObject)
 }
 
 // Call after the base game applied damage to the vehicle %vehicle. %state is from
-// beforeVehicleDamage().
-function IDRScore::afterVehicleDamage(%vehicle, %sourceObject, %state)
+// beforeVehicleDamage(). %position is the point of the damage.
+function IDRScore::afterVehicleDamage(%vehicle, %sourceObject, %position, %state)
 {
 	if (%state $= "")
 		return;
@@ -114,7 +114,7 @@ function IDRScore::afterVehicleDamage(%vehicle, %sourceObject, %state)
 		if (!IDRCredit::isIn(%own, %attacker))
 		{
 			IDRCredit::record(%vehicle, %attacker);
-			IDRHitMarker::hit(%attacker, %sourceObject);
+			IDRHitMarker::hit(%attacker, %sourceObject, %vehicle, %position);
 		}
 	}
 
@@ -206,7 +206,7 @@ package IDRScoring
 		if (isObject(%attacker) && %obj.getDamageLevel() > %levelBefore)
 		{
 			IDRCredit::record(%obj, %attacker);
-			IDRHitMarker::hit(%attacker, %sourceObject);
+			IDRHitMarker::hit(%attacker, %sourceObject, %obj, %position);
 		}
 
 		if (%obj.isIDRBot && !%obj.idrKillScored && %obj.getState() $= "Dead")
@@ -225,14 +225,14 @@ package IDRScoring
 	{
 		%state = IDRScore::beforeVehicleDamage(%this, %obj, %sourceObject);
 		Parent::Damage(%this, %obj, %sourceObject, %position, %damage, %damageType);
-		IDRScore::afterVehicleDamage(%obj, %sourceObject, %state);
+		IDRScore::afterVehicleDamage(%obj, %sourceObject, %position, %state);
 	}
 
 	function FlyingVehicleData::Damage(%this, %obj, %sourceObject, %position, %damage, %damageType)
 	{
 		%state = IDRScore::beforeVehicleDamage(%this, %obj, %sourceObject);
 		Parent::Damage(%this, %obj, %sourceObject, %position, %damage, %damageType);
-		IDRScore::afterVehicleDamage(%obj, %sourceObject, %state);
+		IDRScore::afterVehicleDamage(%obj, %sourceObject, %position, %state);
 	}
 };
 activatePackage(IDRScoring);
