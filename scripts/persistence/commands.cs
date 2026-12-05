@@ -304,8 +304,8 @@ function IDRDataReset::apply(%admin, %target)
 	%written = IDRSave::reset(%target.idrSave);
 	// Shows the new score, 0.
 	IDRSave::sync(%target);
-	// A new body has no items, and the loadout is empty now. The old body does not
-	// die, so the new stats get no death.
+	// A new body gets the loadout of a new player. The old body does not die, so
+	// the new stats get no death.
 	%target.spawnPlayer();
 
 	echo("Infinite Death Race: /resetPlayerData by" SPC %admin.getPlayerName() SPC "(BL_ID" SPC %admin.getBLID() @ "): reset the data of" SPC %target.getPlayerName() SPC "(BL_ID" SPC %target.getBLID() @ "), file" SPC %path SPC "written=" @ %written);

@@ -133,6 +133,7 @@ function IDRSave::setDefaults(%data)
 	IDRSave::setDefault(%data, "deaths", 0);
 	IDRSave::setDefault(%data, "vehiclesDestroyed", 0);
 	IDRSave::setDefault(%data, "bestKillSpree", 0);
+	IDRSave::setDefault(%data, "loadout", $IDR::Loadout::NewPlayer);
 }
 
 //-----------------------------------------------------------------------------

@@ -16,7 +16,8 @@
 //   - the player owns it (a free item is always owned),
 //   - the player does not carry it already.
 // A grenade gets the saved charges, up to the owned count. An entry that fails a
-// test is skipped. A new player (no field) gets nothing.
+// test is skipped. A new player has the loadout $IDR::Loadout::NewPlayer
+// (config/items.cs) until the first Start Racing.
 //
 // The magazine of a gun is not saved. The new player has no ammo value for the
 // slot, and Weapon_AEBase then gives a full magazine when the player holds the
