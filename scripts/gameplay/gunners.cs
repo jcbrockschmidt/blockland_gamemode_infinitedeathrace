@@ -17,7 +17,8 @@
 // This includes the damage of its own explosions.
 //
 // When its jeep is destroyed or deleted, the gunner hops out, follows the road
-// on foot (IDRBots::steer) and continues to shoot. A jeep with a live gunner is
+// on foot (IDRBots::steer) and continues to shoot. A stuck gunner on foot kills
+// itself, the same as a driver (IDRBots::isStuck). A jeep with a live gunner is
 // not deleted as an abandoned jeep (IDRBots::updateWrecks).
 //
 // A gunner counts as a bot for scores, ammo drops and hazards (.isIDRBot).
@@ -189,6 +190,11 @@ function IDRGunners::update()
 		{
 			IDRGunners::destroy(%bot);
 			continue;
+		}
+		if (%bot.idrOnFoot && IDRBots::isStuck(%bot, IDRBots::isWaitingForRoad(%bot)))
+		{
+			IDRBots::suicide(%bot);
+			continue;  // the next update removes it
 		}
 		if (%bot.idrOnFoot)
 			IDRBots::steer(%bot);

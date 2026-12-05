@@ -12,7 +12,7 @@
 //
 // The number of bots that are alive at the same time. When a bot dies, a new
 // bot spawns (after the stagger time). A bot that falls behind is not removed:
-// it can catch up, or it dies when the road under it is deleted (TrailBehind).
+// it can catch up. A bot that is stuck dies (see StuckMS).
 $IDR::Bot::Count = 10;
 // The spawn position of a new bot: this distance (along the road) AHEAD of a
 // racer. Each spawn selects the racer who has the fewest bots ahead. Thus, a
@@ -38,6 +38,11 @@ $IDR::Bot::SpawnTries = 3;
 // SpawnAhead + SpawnSpread, else a new bot can be deleted immediately
 // (IDRBots::init writes an error if it is not).
 $IDR::Bot::DespawnAhead = 500.0;
+// A bot, or a bot jeep, that stays within StuckDistance of one point for StuckMS
+// milliseconds is stuck: the bot dies, and the jeep blows up. A bot that waits
+// for road that is not ready is not stuck.
+$IDR::Bot::StuckMS = 30000;
+$IDR::Bot::StuckDistance = 4.0;
 // The health of a new bot jeep, as a fraction (0 to 1) of the full health of
 // the vehicle datablock.
 $IDR::Bot::VehicleHealthFraction = 0.2;

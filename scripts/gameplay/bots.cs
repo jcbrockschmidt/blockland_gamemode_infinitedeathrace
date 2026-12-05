@@ -47,10 +47,14 @@
 //
 // A bot is removed (and later replaced) when it dies or is more than
 // $IDR::Bot::DespawnAhead ahead of the leader (no player moves forward). There
-// is intentionally no rule for a bot that is far behind or stuck (user decision,
-// 2026-11-28). Such a bot can catch up later. If it does not, the prune deletes the road under it (TrailBehind), and it dies in the
-// water. A bot whose segments were pruned only waits (segmentReady is false
-// for a pruned segment).
+// is intentionally no rule for a bot that is only far behind: it can catch up.
+//
+// Stuck: a bot that does not move for $IDR::Bot::StuckMS (IDRBots::isStuck)
+// kills itself, and a driver also blows up its jeep. Without this rule, stuck
+// bots fill all of $IDR::Bot::Count. The deletion of the road does not free them:
+// a stuck jeep does not always fall into the water. A bot that waits for the
+// next segment is not stuck, unless its own road is already pruned. An abandoned
+// jeep that a gunner keeps alive also blows up after this time.
 //
 // Health: a bot jeep spawns with only $IDR::Bot::VehicleHealthFraction of the
 // health of its datablock (setDamageLevel).
@@ -154,6 +158,11 @@ function IDRBots::update()
 			IDRHazards::killPlayer(%bot);
 			continue;  // the next update removes it
 		}
+		if (IDRBots::isStuck(IDRBots::mover(%bot), IDRBots::isWaitingForRoad(%bot)))
+		{
+			IDRBots::suicide(%bot);
+			continue;  // the next update removes it
+		}
 		IDRBots::steer(%bot);
 	}
 
@@ -205,6 +214,57 @@ function IDRBots::destroy(%bot)
 	%bot.delete();
 	if (isObject(%vehicle))
 		%vehicle.delete();
+}
+
+//-----------------------------------------------------------------------------
+// Stuck bots and jeeps
+//-----------------------------------------------------------------------------
+
+// Returns the object that moves %bot along the road: itself on foot, else its
+// jeep.
+function IDRBots::mover(%bot)
+{
+	if (%bot.idrOnFoot)
+		return %bot;
+	return %bot.idrVehicle;
+}
+
+// Returns true if %bot stands still on purpose: it waits for the next segment,
+// and its own road still exists.
+function IDRBots::isWaitingForRoad(%bot)
+{
+	return %bot.idrWaiting && isObject($IDR::Road::Main.placedAtIndex(%bot.idrSeg - 1));
+}
+
+// Returns true if %obj (a bot or a jeep) stayed within $IDR::Bot::StuckDistance
+// of one point for $IDR::Bot::StuckMS. Call it at each update. %excused is true
+// while %obj is permitted to stand still: the time then starts again.
+function IDRBots::isStuck(%obj, %excused)
+{
+	%pos = %obj.getPosition();
+	if (%excused || %obj.idrStuckPos $= "" || vectorDist(%pos, %obj.idrStuckPos) > $IDR::Bot::StuckDistance)
+	{
+		%obj.idrStuckPos = %pos;
+		%obj.idrStuckTime = getSimTime();
+		return false;
+	}
+	return getSimTime() - %obj.idrStuckTime >= $IDR::Bot::StuckMS;
+}
+
+// Destroys a jeep: an initial explosion, then it burns, then its final
+// explosion. The bots in it hop out (the packages on WheeledVehicleData::Damage).
+function IDRBots::blowUp(%vehicle)
+{
+	%vehicle.damage(%vehicle, %vehicle.getPosition(), 10000, $DamageType::Default);
+}
+
+// Kills a stuck bot. If it is still the driver, its jeep also blows up.
+function IDRBots::suicide(%bot)
+{
+	echo("Infinite Death Race: bot" SPC %bot SPC "is stuck at" SPC %bot.getPosition() SPC "seg=" @ %bot.idrSeg SPC "onFoot=" @ (%bot.idrOnFoot + 0) SPC "waiting=" @ (%bot.idrWaiting + 0) SPC "jeepRot=" @ (isObject(%bot.idrVehicle) ? getWords(%bot.idrVehicle.getTransform(), 3, 6) : "none"));
+	if (!%bot.idrOnFoot && isObject(%bot.idrVehicle))
+		IDRBots::blowUp(%bot.idrVehicle);
+	IDRHazards::killPlayer(%bot);
 }
 
 //-----------------------------------------------------------------------------
@@ -296,9 +356,9 @@ function IDRBots::hasGunner(%vehicle)
 	return isObject(%rider) && %rider.idrGunner && %rider.getState() !$= "Dead";
 }
 
-// Hands taken jeeps to $IDR::Vehicles, and deletes working jeeps whose time
-// ended. A destroyed jeep stays in the set until it explodes, so that
-// clearAll can delete it.
+// Hands taken jeeps to $IDR::Vehicles, deletes working jeeps whose time ended,
+// and blows up stuck jeeps that a gunner keeps. A destroyed jeep stays in the
+// set until it explodes, so that clearAll can delete it.
 function IDRBots::updateWrecks()
 {
 	// Backward, because of the removal order of SimSet (see chain.cs).
@@ -311,7 +371,17 @@ function IDRBots::updateWrecks()
 			$IDR::Vehicles.add(%vehicle);
 			echo("Infinite Death Race: a player took the abandoned jeep" SPC %vehicle);
 		}
-		else if (%vehicle.getDamageState() $= "Enabled" && getSimTime() >= %vehicle.idrExpireTime && !IDRBots::hasGunner(%vehicle))
+		else if (%vehicle.getDamageState() !$= "Enabled")
+			continue;
+		else if (IDRBots::hasGunner(%vehicle))
+		{
+			if (IDRBots::isStuck(%vehicle, false))
+			{
+				echo("Infinite Death Race: abandoned jeep" SPC %vehicle SPC "with a gunner is stuck -- blowing up");
+				IDRBots::blowUp(%vehicle);
+			}
+		}
+		else if (getSimTime() >= %vehicle.idrExpireTime)
 		{
 			echo("Infinite Death Race: abandoned jeep" SPC %vehicle SPC "expired");
 			%vehicle.delete();
