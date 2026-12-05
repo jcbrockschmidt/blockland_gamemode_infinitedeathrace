@@ -1,7 +1,7 @@
 //-----------------------------------------------------------------------------
 // IDRVehicle: helpers for the vehicles that this add-on makes and for vehicles in
-// general. Player spawns (vehicle_spawn.cs), bots (bots.cs), hazards and
-// scoring use them.
+// general. Player spawns (vehicle_spawn.cs), bots (bots.cs), walkers, ammo
+// piles, paint, hazards and scoring use them.
 //-----------------------------------------------------------------------------
 
 // Returns the axis-angle rotation that turns a vehicle to face %heading

@@ -22,14 +22,14 @@
 //     walks into the water. It is off. A walker with no target walks to random
 //     points of the road segment nearest to it.
 //   - The group spawn.
+//   - Damage of the hammer. The base hammer does nothing if its holder has no
+//     client.
 //
 // Spawn: walkers are part of new road. They do not spawn on a timer near the
 // leader, as the bots in jeeps do (bots.cs). generation_loop.cs calls plan() for
 // each new checkpoint. One group per SpacingMin to SpacingMax of main road. The
 // group appears when the checkpoint is armed (its bricks exist). Fork branches
 // and sections with an obstacle get no group.
-//   - Damage of the hammer. The base hammer does nothing if its holder has no
-//     client.
 //
 // A walker counts as a bot for scores, ammo drops and hazards (.isIDRBot).
 // A vehicle can run it over, and it never gets into one (.idrOnFoot, see the

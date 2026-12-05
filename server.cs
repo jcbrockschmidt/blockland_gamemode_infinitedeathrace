@@ -22,7 +22,8 @@
 //   scripts/gameplay/inventory.cs         inventory slots of a player
 //   scripts/gameplay/vehicle_spawn.cs     puts players on the track in a jeep
 //   scripts/gameplay/placement.cs         1st, 2nd, 3rd ... of the racers
-//   scripts/gameplay/hazards.cs           immediate lava death, vehicle suicide
+//   scripts/gameplay/hazards.cs           immediate death in water, vehicle
+//                                         suicide
 //   scripts/gameplay/player_light.cs      no chat message for a disabled light
 //   scripts/gameplay/bots.cs              AI drivers in jeeps (not players)
 //   scripts/gameplay/walkers.cs           groups of bots on foot (Bot_Hole AI)

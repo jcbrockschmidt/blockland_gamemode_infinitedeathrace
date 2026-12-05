@@ -7,7 +7,7 @@
 // In all other cases, the command goes to Slayer as before. Thus, the Slayer
 // setting still decides if lights are on, and the light key of a spectator
 // still changes the spectate mode.
-//=============================================================================
+//-----------------------------------------------------------------------------
 
 package IDRPlayerLight
 {
