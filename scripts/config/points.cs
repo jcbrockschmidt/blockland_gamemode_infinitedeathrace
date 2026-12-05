@@ -35,7 +35,7 @@ $IDR::Points::CreditSeconds = 10;
 // health gives 4 points. There are no points for your own vehicle, and no
 // vehicle assists.
 $IDR::Points::Vehicle = 20;
-$IDR::Points::VehicleReference = "JeepVehicle";
+$IDR::Points::VehicleReference = "NewJeepVehicle";
 
 // A player gets 1 point for this number of new track segments. Only segments
 // past the furthest segment of that player count. 0 turns this off.

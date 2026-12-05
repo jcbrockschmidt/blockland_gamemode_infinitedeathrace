@@ -51,7 +51,7 @@ function IDRVehicle::create(%pos, %heading, %miniGame)
 	%dataBlock = $IDR::Spawn::VehicleDatablock;
 	if (!isObject(%dataBlock))
 	{
-		error("Infinite Death Race: vehicle datablock" SPC %dataBlock SPC "does not exist. Is Vehicle_Jeep enabled?");
+		error("Infinite Death Race: vehicle datablock" SPC %dataBlock SPC "does not exist. Is Vehicle_NewJeep enabled?");
 		return 0;
 	}
 

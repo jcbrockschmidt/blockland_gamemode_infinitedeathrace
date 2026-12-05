@@ -440,8 +440,8 @@ function IDRStress::checkpoints(%fake)
 
 function IDRStress::jeepBox(%x, %y, %heading)
 {
-	// Measured jeep box (getObjectBox), 2026-11-29.
-	return %x SPC %y SPC %heading SPC 2.02 SPC 3.18 SPC 3.65;
+	// Model bounds of NewJeep.dts.
+	return %x SPC %y SPC %heading SPC 1.9 SPC 3.18 SPC 3.36;
 }
 
 function IDRStress::pose(%obj)

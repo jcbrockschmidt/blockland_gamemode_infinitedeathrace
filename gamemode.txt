@@ -95,6 +95,10 @@ ADDON Weapon_AEBase_BreachEnter
 ADDON Weapon_AEBase_Rallypack
 ADDON Weapon_Grenades
 
+// The vehicle of the racers and bots. It needs Vehicle_Jeep. See README.md for
+// the download.
+ADDON Vehicle_NewJeep
+
 // Runs the minigame (see slayer.mgame.csv and scripts/hooks.cs)
 // See README.md for the downloads.
 ADDON Gamemode_Slayer

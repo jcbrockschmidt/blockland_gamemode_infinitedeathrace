@@ -13,6 +13,7 @@ Download these and put them in the `Add-Ons` folder.
 | AEBase Rallypack | `Weapon_AEBase_Rallypack` | **[Download](https://github.com/Zinlock/blockland-dump/raw/refs/heads/main/mods/Weapon_AEBase_Rallypack.zip)** | [Forum](https://forum.blockland.us/index.php?topic=327820.0), [Repository](https://github.com/Zinlock/Weapon_AEBase_Rallypack) |
 | AEBase Breach & Enter (B&E) | `Weapon_AEBase_BreachEnter` | **[Download](https://github.com/Zinlock/blockland-dump/raw/refs/heads/main/mods/Weapon_AEBase_BreachEnter.zip)** | [Forum](https://forum.blockland.us/index.php?topic=327820.0), [Repository](https://github.com/Zinlock/Weapon_AEBase_BreachEnter) |
 | Grenades Pack | `Weapon_Grenades` | **[Download](https://blocklandglass.com/addons/addon/1324)** ([Mirror](https://github.com/Zinlock/blockland-dump/raw/refs/heads/main/mods/Weapon_Grenades.zip)) | [Repository](https://github.com/Zinlock/Weapon_Grenades) |
+| NewJeep | `Vehicle_NewJeep` | **[Download](https://blockland.online/rtb/addons/4716/newjeep)** | - |
 | Invincible Quake-Like Playertype | `Player_InvincibleQuake` | **[Download](https://blocklandglass.com/addons/addon/792)** | [Forum](https://forum.blockland.us/index.php?topic=315681.0), [Repository](https://github.com/jcbrockschmidt/blockland_player_invinciblequake) |
 
 ## Building

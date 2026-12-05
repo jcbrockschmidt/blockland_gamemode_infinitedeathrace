@@ -88,7 +88,7 @@
 
 forceRequiredAddOn("Gamemode_Slayer");
 forceRequiredAddOn("Brick_ModTer_BasicPack");
-forceRequiredAddOn("Vehicle_Jeep");
+forceRequiredAddOn("Vehicle_NewJeep");
 forceRequiredAddOn("Player_No_Jet");
 forceRequiredAddOn("Player_InvincibleQuake");
 // The weapons of the shop.

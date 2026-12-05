@@ -14,7 +14,7 @@
 // leader. Thus, a new racer never reaches a live checkpoint and never advances
 // the track.
 $IDR::Spawn::BehindLeaderFraction = 0.5;
-$IDR::Spawn::VehicleDatablock = "JeepVehicle";   // Vehicle_Jeep
+$IDR::Spawn::VehicleDatablock = "NewJeepVehicle";   // "NewJeep" (Vehicle_NewJeep)
 // The player type of a racer. The player gets it at Start Racing. The player
 // type in the spawn room is the one of the minigame (slayer.mgame.csv).
 $IDR::Spawn::PlayerDatablock = "PlayerNoJet";     // "No-Jet Player"
@@ -24,22 +24,22 @@ $IDR::Spawn::HeightAboveRoad = 1.0;             // world units above the road su
 // width permits.
 $IDR::Spawn::LaneSpacing = 7.0;
 $IDR::Spawn::EdgeMargin = 3.0;                  // keep each lane at least this far inside the road edge
-// A spawn point is at least this far from every spike, obstacle ramp and hole. The jeep reaches 4.2
-// units from its origin (measured 2026-11-27: object box x +-2.02, y -3.18 to
-// 3.65).
+// A spawn point is at least this far from every spike, obstacle ramp and hole. The jeep reaches 3.9
+// units from its origin (model bounds of NewJeep.dts: x +-1.90, y -3.18 to
+// 3.36).
 $IDR::Spawn::ObstacleClearance = 4.5;
 // If the selected node has no free point (no brick under it, a spike or ramp
 // too near, or vehicles), try this many nodes on each side before you stop.
 $IDR::Spawn::SearchNodes = 6;
 // Safe spawns (IDRVehicleSpawn::testPoint), for players and bots.
 // The box of a new jeep relative to its origin: half of its width, and its
-// reach to the back, the front, below and above. Measured 2026-11-29
-// (getObjectBox): x +-2.02, y -3.18 to 3.65, z -1.23 to 5.11.
-$IDR::Spawn::BoxHalfWidth = 2.02;
+// reach to the back, the front, below and above. From the model bounds of
+// NewJeep.dts: x +-1.90, y -3.18 to 3.36, z -0.15 to 3.45.
+$IDR::Spawn::BoxHalfWidth = 1.9;
 $IDR::Spawn::BoxBack = 3.18;
-$IDR::Spawn::BoxFront = 3.65;
-$IDR::Spawn::BoxBottom = -1.23;
-$IDR::Spawn::BoxTop = 5.11;
+$IDR::Spawn::BoxFront = 3.36;
+$IDR::Spawn::BoxBottom = -0.15;
+$IDR::Spawn::BoxTop = 3.45;
 // The free space between the box of a new jeep and a vehicle or player: across
 // and along the heading of the new jeep, and vertically. LaneSpacing minus the
 // jeep width must be more than ClearanceAcross, else an adjacent lane is never
