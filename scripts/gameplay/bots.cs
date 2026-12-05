@@ -495,6 +495,7 @@ function IDRBots::spawn()
 	%vehicle.setDamageLevel(%vehicle.getDataBlock().maxDamage * (1.0 - %health));
 
 	%bot.isIDRBot = true;
+	%bot.idrBotType = "Driver";  // for its points
 	%bot.idrVehicle = %vehicle;
 	%bot.miniGame = IDRMinigame();
 	%bot.color = %vehicle.color;  // applyDefaultCharacterPrefs colors the shirt with it

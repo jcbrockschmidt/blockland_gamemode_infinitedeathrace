@@ -126,7 +126,7 @@ function IDRPipeline::onNewSample(%branchId, %edgeId, %arclen, %x, %y, %heading,
 	else
 	{
 		IDRSectionVolume::addCrossSection(%x, %y, %heading, %width);
-		// The samples of this segment, for the position of an ammo pile.
+		// The samples of this segment, for the positions of ammo piles and walkers.
 		$IDR::Pipeline::Sample[$IDR::Pipeline::SampleCount + 0] = %x SPC %y SPC %heading SPC %width SPC %arclen;
 		$IDR::Pipeline::SampleCount++;
 	}
@@ -148,6 +148,7 @@ function IDRPipeline::onSegmentEnd(%chain, %p1, %p2)
 		%work.checkpoint = %cp;
 		// Before seal(), which can arm the checkpoint.
 		IDRAmmoPiles::plan(%chain, %cp, %p2, $IDR::Pipeline::Sample[mFloor($IDR::Pipeline::SampleCount / 2)]);
+		IDRWalkers::plan(%chain, %cp, %p2, $IDR::Pipeline::Sample[mFloor($IDR::Pipeline::SampleCount / 2)]);
 	}
 	%work.seal();
 }

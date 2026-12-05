@@ -22,13 +22,35 @@
 //=============================================================================
 $IDR::Points::KillPlayer = 50;
 $IDR::Points::AssistPlayer = 25;
-$IDR::Points::KillBot = 20;
-$IDR::Points::AssistBot = 10;
 // A suicide, and a death with no player to give it to.
 $IDR::Points::Suicide = 0;
 $IDR::Points::Death = 0;
 $IDR::Points::CreditSeconds = 10;
 
+//-----------------------------------------------------------------------------
+// Bots
+//-----------------------------------------------------------------------------
+// Each bot type has three values: $IDR::Points::Bot::<Type>::Kill, ::Assist and
+// ::Spree. With Spree = 1, a kill counts for the killing sprees (below) and can
+// get their bonus points. With 0, a kill gives only the Kill points and does not
+// change the spree. The type of a bot is its field .idrBotType. For a new type,
+// set that field at its spawn, add the three values here, and add the type in
+// scripts/scoring/prefs.cs.
+
+// Driver bots spawn in a jeep (scripts/gameplay/bots.cs). They keep their type
+// when they leave the jeep.
+$IDR::Points::Bot::Driver::Kill = 20;
+$IDR::Points::Bot::Driver::Assist = 10;
+$IDR::Points::Bot::Driver::Spree = 1;
+
+// Walker bots spawn on foot (scripts/gameplay/walkers.cs).
+$IDR::Points::Bot::Walker::Kill = 10;
+$IDR::Points::Bot::Walker::Assist = 5;
+$IDR::Points::Bot::Walker::Spree = 0;
+
+//-----------------------------------------------------------------------------
+// Vehicles, track and killing sprees
+//-----------------------------------------------------------------------------
 // Points to destroy a vehicle that had the full health of the reference
 // vehicle. Other vehicles give points in proportion to the health that they had
 // when they spawned (rounded). For example, a bot jeep that spawned with 20%
@@ -44,7 +66,8 @@ $IDR::Points::SegmentsPerPoint = 10;
 // Killing sprees (the "Bonus Kills" module of Slayer). From kill number
 // SpreeStart in one life, each kill gives SpreeBonus more points. A second kill
 // less than 1 second after the last one gives MultiKillBonus more points (the
-// exact rule is in Slayer, server/modules/BK.cs). Bot kills count.
+// exact rule is in Slayer, server/modules/BK.cs). Bot kills count if their type
+// has Spree = 1 (above).
 $IDR::Points::SpreeStart = 3;
 $IDR::Points::SpreeBonus = 15;
 $IDR::Points::MultiKillBonus = 20;

@@ -23,6 +23,7 @@
 //   scripts/gameplay/vehicle_spawn.cs     puts players on the track in a jeep
 //   scripts/gameplay/hazards.cs           immediate lava death, vehicle suicide
 //   scripts/gameplay/bots.cs              AI drivers in jeeps (not players)
+//   scripts/gameplay/walkers.cs           groups of bots on foot (Bot_Hole AI)
 //   scripts/spawn_room/spawn_room.cs      loads the spawn room high above the
 //                                         track, /reloadSpawn
 //   scripts/spawn_room/start_racing.cs    the Start Racing output event
@@ -92,6 +93,10 @@ forceRequiredAddOn("Brick_ModTer_BasicPack");
 forceRequiredAddOn("Vehicle_NewJeep");
 forceRequiredAddOn("Player_No_Jet");
 forceRequiredAddOn("Player_InvincibleQuake");
+// The AI of the walkers, and their melee weapons.
+forceRequiredAddOn("Bot_Hole");
+forceRequiredAddOn("Weapon_Sword");
+forceRequiredAddOn("Weapon_Spear");
 // The weapons of the shop.
 forceRequiredAddOn("Weapon_Rocket_Launcher");
 forceRequiredAddOn("Weapon_AEBase");
@@ -138,8 +143,10 @@ exec("./scripts/gameplay/inventory.cs");
 exec("./scripts/gameplay/vehicle_spawn.cs");
 exec("./scripts/gameplay/hazards.cs");
 exec("./scripts/gameplay/bots.cs");
+exec("./scripts/gameplay/walkers.cs");
 IDRVehicleSpawn::init();
 IDRBots::init();
+IDRWalkers::init();
 
 exec("./scripts/spawn_room/spawn_room.cs");
 exec("./scripts/spawn_room/start_racing.cs");

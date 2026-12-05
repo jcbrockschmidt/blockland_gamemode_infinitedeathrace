@@ -2,7 +2,7 @@
 // Slayer preferences for the point rules that Slayer does not have.
 //
 // Slayer already has these settings, and the game mode (scripts/hooks.cs) only
-// sets their values: "Points / Kill Player", "Kill Bot", "Suicide", "Die", and
+// sets their values: "Points / Kill Player", "Suicide", "Die", and
 // the "Bonus Kills" settings.
 //
 // Each IDRScorePrefs_add call below adds one setting to the "Points" category of
@@ -30,8 +30,19 @@ function IDRScorePrefs_add(%title, %defaultValue, %field, %minValue, %maxValue)
 	};
 }
 
+// Adds the point settings of the bot type %type (the .idrBotType of its bots).
+// The minigame fields are idr_pointsKillBot<Type>, idr_pointsAssistBot<Type> and
+// idr_spreeBot<Type>.
+function IDRScorePrefs_addBotType(%type, %kill, %assist, %spree)
+{
+	IDRScorePrefs_add("Kill " @ %type @ " Bot", %kill, "idr_pointsKillBot" @ %type, -999, 999);
+	IDRScorePrefs_add("Kill " @ %type @ " Bot Assist", %assist, "idr_pointsAssistBot" @ %type, -999, 999);
+	IDRScorePrefs_add(%type @ " Bot Counts for Sprees", %spree, "idr_spreeBot" @ %type, 0, 1);
+}
+
+IDRScorePrefs_addBotType("Driver", $IDR::Points::Bot::Driver::Kill, $IDR::Points::Bot::Driver::Assist, $IDR::Points::Bot::Driver::Spree);
+IDRScorePrefs_addBotType("Walker", $IDR::Points::Bot::Walker::Kill, $IDR::Points::Bot::Walker::Assist, $IDR::Points::Bot::Walker::Spree);
 IDRScorePrefs_add("Kill Player Assist", $IDR::Points::AssistPlayer, "idr_pointsAssistPlayer", -999, 999);
-IDRScorePrefs_add("Kill Bot Assist", $IDR::Points::AssistBot, "idr_pointsAssistBot", -999, 999);
 IDRScorePrefs_add("Destroy Vehicle", $IDR::Points::Vehicle, "idr_pointsVehicle", -999, 999);
 IDRScorePrefs_add("Segments Per Point", $IDR::Points::SegmentsPerPoint, "idr_segmentsPerPoint", 0, 999);
 IDRScorePrefs_add("Kill Credit Seconds", $IDR::Points::CreditSeconds, "idr_creditSeconds", 0, 999);

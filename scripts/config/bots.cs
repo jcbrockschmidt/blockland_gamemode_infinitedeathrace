@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// Infinite Death Race config: AI drivers.
+// Infinite Death Race config: AI drivers and bots on foot.
 //
 // main.cs loads this file.
 //-----------------------------------------------------------------------------
@@ -66,3 +66,37 @@ $IDR::Bot::EdgeMargin = 4.0;
 $IDR::Bot::MoveTolerance = 3.0;
 $IDR::Bot::ThinkMS = 200;                       // time between bot updates
 $IDR::Bot::PlayerDatablock = "PlayerNoJet";     // body of a bot ("No-Jet Player")
+
+//=============================================================================
+// Walkers (scripts/gameplay/walkers.cs): groups of bots on foot
+//=============================================================================
+// Walkers spawn with new road: one group for each SpacingMin to SpacingMax units
+// (random) of main road. Larger values give fewer groups. A reset of the minigame
+// applies a change to all of the road.
+$IDR::Walker::SpacingMin = 250.0;
+$IDR::Walker::SpacingMax = 400.0;
+// A group gets no more walkers than this limit permits. 0 turns walkers off.
+$IDR::Walker::MaxAlive = 24;
+// The number of walkers in a group: a random number from GroupMin to GroupMax.
+// All walkers of a group have the same shirt color.
+$IDR::Walker::GroupMin = 1;
+$IDR::Walker::GroupMax = 4;
+// The chance (0 to 1) that a group is hostile: all its walkers hold the same
+// weapon and attack players. Else it is passive: no items, and it never fights.
+$IDR::Walker::HostileChance = 0.8;
+// Item datablock names, separated by spaces. Each hostile group gets a random
+// one. Add a name more than once to make it more frequent. The add-on of each
+// item must be enabled.
+$IDR::Walker::Weapons = "hammerItem swordItem spearItem RPX_berettaItem";
+// A new group is at least this far inside the road edges.
+$IDR::Walker::EdgeMargin = 4.0;
+$IDR::Walker::MemberSpacing = 2.5;              // distance between group members at spawn
+// Sight and range, in brick units (2 brick units = 1 world unit).
+$IDR::Walker::SightRadius = 96;                 // sight of hostile walkers
+$IDR::Walker::ShootRange = 96;                  // ranged weapons
+// A walker with no target walks (chance 0 to 1, at each AI loop) or stands.
+$IDR::Walker::WalkChance = 0.5;
+$IDR::Walker::WalkSpeed = 0.4;                  // 0.0 to 1.0. A chase is always 1.0.
+// A walker farther than this from every road segment centerline stands still.
+$IDR::Walker::MaxReturnDistance = 60.0;
+$IDR::Walker::UpdateMS = 500;                   // time between water and removal tests

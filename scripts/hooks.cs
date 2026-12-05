@@ -44,6 +44,7 @@ function IDRScheduledReset()
 	IDRStartWait::cancelAll();
 	IDRVehicleSpawn::clearAll();
 	IDRBots::clearAll();
+	IDRWalkers::clearAll();
 	IDRPipeline::resetAndRegenerate();
 	echo("Infinite Death Race: IDRPipeline::resetAndRegenerate() returned. Main chain object:" SPC $IDR::Road::Main SPC "placedNodes:" SPC (isObject($IDR::Road::Main) ? $IDR::Road::Main.placedCount() : "N/A"));
 	$IDR::ResetPending = false;
@@ -74,7 +75,6 @@ if (!isObject(IDR_GameModeTemplateSG))
 	};
 }
 IDR_GameModeTemplateSG.default_points_killPlayer = $IDR::Points::KillPlayer;
-IDR_GameModeTemplateSG.default_points_killBot = $IDR::Points::KillBot;
 IDR_GameModeTemplateSG.default_points_killSelf = $IDR::Points::Suicide;
 IDR_GameModeTemplateSG.default_points_die = $IDR::Points::Death;
 IDR_GameModeTemplateSG.default_bKills_enable = 1;

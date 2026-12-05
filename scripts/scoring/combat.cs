@@ -10,8 +10,10 @@
 // count it. This file also gives the assists.
 //
 // Bot kills: bots have no client, so the base game and Slayer give nothing.
-// This file gives "Points / Kill Bot" and the assists, and calls the killing
+// This file gives the kill and assist points of the bot type (see
+// config/points.cs). If the type counts for sprees, it also calls the killing
 // spree function of Slayer (isSpecialKill_Slayer_BK, server/modules/BK.cs).
+// The "Kill Bot" setting of Slayer does not apply to the bots of this add-on.
 //
 // Vehicles: when an enemy destroys a vehicle, the points are in proportion to
 // the health that the vehicle had when it spawned (see config/points.cs). A
@@ -48,14 +50,15 @@ function IDRScore::botKill(%bot, %sourceObject, %killer)
 {
 	%mg = IDRMinigame();
 	IDRStats::count(%killer, "botKills");
-	IDRScore::give(%killer, %mg.points_killBot, "bot kill");
-	IDRScore::giveAssists(%bot, %killer, "", %mg.idr_pointsAssistBot, "bot assist");
+	%type = %bot.idrBotType;
+	IDRScore::give(%killer, %mg.idr_pointsKillBot[%type], %type SPC "bot kill");
+	IDRScore::giveAssists(%bot, %killer, "", %mg.idr_pointsAssistBot[%type], %type SPC "bot assist");
 
 	// The killing spree of Slayer. It keeps its count on the body of the killer,
 	// gives the bonus points itself, and returns "2 TAB message" if there is a
 	// bonus. For player kills, SpecialKills calls it. A bot death does not
 	// reach SpecialKills, so call it here.
-	if (!isObject(%killer.player) || !isFunction("isSpecialKill_Slayer_BK"))
+	if (!%mg.idr_spreeBot[%type] || !isObject(%killer.player) || !isFunction("isSpecialKill_Slayer_BK"))
 		return;
 	%special = isSpecialKill_Slayer_BK(%bot, %sourceObject, %killer, %mg);
 	IDRStats::recordSpree(%killer);
