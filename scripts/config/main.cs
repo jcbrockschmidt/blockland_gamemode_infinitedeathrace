@@ -33,6 +33,7 @@ exec("./spawn.cs");
 exec("./spawn_room.cs");
 exec("./shop.cs");
 exec("./items.cs");
+exec("./ammo.cs");
 exec("./bots.cs");
 exec("./points.cs");
 exec("./checkpoints.cs");

@@ -14,7 +14,8 @@ files := (
     "slayer.mgame.csv " +
     "preview.jpg " +
     "thumb.jpg " +
-    "scripts"
+    "scripts " +
+    "shapes"
 )
 
 # Build the add-on zip into the folder "dest".

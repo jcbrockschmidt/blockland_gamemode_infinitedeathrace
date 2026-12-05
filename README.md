@@ -46,6 +46,13 @@ just build "C:\path\to\folder"
 If you add a new top-level file that the game needs, add it to the list in the
 `Justfile`. New `.cs` files in `scripts/` are included automatically.
 
+## Ammo piles
+
+Ammo piles appear on the track. A pile refills every ammo type, and gives one
+charge for each grenade that you carry. Drive through a pile, and every player in
+the vehicle gets the ammo. You can also walk into a pile. Players and bots drop a
+pile when they die, and so do destroyed vehicles. The amounts are in `scripts/config/ammo.cs`.
+
 ## Player commands
 
 | Command | Effect |
@@ -102,3 +109,14 @@ All LAN clients have the same BL_ID, so a LAN server uses the LAN name. A player
 who changes the LAN name starts a new file. A player who joins with the name of
 another player gets a chat warning to change it. The server does not remove that
 player, but does not save their points.
+
+## Credits
+
+The model and the textures of the ammo pile (`shapes/ammo_pile/`) are from the
+Tier+Tactical weapon packs.
+
+- Original Tier+Tactical: Bushido and Space Guy
+- [Tier+Tactical Tier 1A](https://blocklandglass.com/addons/addon/1207), uploader
+  Panopticon
+- [Tier+Tactical Kai & Extras](https://forum.blockland.us/index.php?topic=324336.0),
+  author TheViewer

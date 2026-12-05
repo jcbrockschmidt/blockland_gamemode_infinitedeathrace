@@ -104,6 +104,7 @@ function IDRPipeline::onSegmentBegin(%chain, %p1, %p2)
 	}
 
 	$IDR::Pipeline::SegmentWork = IDRPendingWork("IDRPipelineArmCheckpoint");
+	$IDR::Pipeline::SampleCount = 0;
 	IDRSectionVolume::begin(%p1.x, %p1.y, %p2.x, %p2.y);
 	for (%i = 0; %i < $IDR::Pipeline::CarryCount; %i++)
 	{
@@ -123,7 +124,12 @@ function IDRPipeline::onNewSample(%branchId, %edgeId, %arclen, %x, %y, %heading,
 		$IDR::Pipeline::CarryCount++;
 	}
 	else
+	{
 		IDRSectionVolume::addCrossSection(%x, %y, %heading, %width);
+		// The samples of this segment, for the position of an ammo pile.
+		$IDR::Pipeline::Sample[$IDR::Pipeline::SampleCount + 0] = %x SPC %y SPC %heading SPC %width SPC %arclen;
+		$IDR::Pipeline::SampleCount++;
+	}
 	BrickGrid::queueSample(%branchId, %edgeId, %arclen, %x, %y, %heading, %width, %advancesFrontier, %obstacleHandle, $IDR::Pipeline::SegmentWork);
 }
 
@@ -140,6 +146,8 @@ function IDRPipeline::onSegmentEnd(%chain, %p1, %p2)
 		%cp = IDRCheckpoints::add(%p2.sectionId, %obb, -$IDR::Checkpoint::Below, $IDR::Grid::RoadTopZ + $IDR::Checkpoint::Height, %p1.arclen);
 		%p2.checkpoint = %cp;
 		%work.checkpoint = %cp;
+		// Before seal(), which can arm the checkpoint.
+		IDRAmmoPiles::plan(%chain, %cp, %p2, $IDR::Pipeline::Sample[mFloor($IDR::Pipeline::SampleCount / 2)]);
 	}
 	%work.seal();
 }
