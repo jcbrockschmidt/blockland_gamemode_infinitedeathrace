@@ -148,9 +148,9 @@ function IDRHud::ammoText(%player)
 	return %magazine @ " / " @ %reserve;
 }
 
-// Returns the approximate width of %text (digits, "+" and spaces) in the font
-// impact at size %size. The unit is only for comparison: the numbers are the
-// advance widths of the font file, for a size of 1.
+// Returns the approximate width of %text (digits, "+", ".", "x" and spaces) in
+// the font impact at size %size. The numbers are approximate advance widths for a
+// size of 1. $IDR::HUD::UnitsPerPixel changes the result to pixels.
 function IDRHud::impactWidth(%text, %size)
 {
 	%width = 0;
@@ -162,48 +162,52 @@ function IDRHud::impactWidth(%text, %size)
 			%width += 0.176;
 		else if (%char $= "1")
 			%width += 0.381;
+		else if (%char $= ".")
+			%width += 0.17;
+		else if (%char $= "x")
+			%width += 0.38;
 		else
 			%width += 0.52;
 	}
 	return %width * %size;
 }
 
-// Returns the approximate width of the ammo text %ammo (see ammoText), in the
-// unit of impactWidth. A tag in it starts the infinity sign.
-function IDRHud::ammoWidth(%ammo)
-{
-	%tag = strpos(%ammo, "<");
-	if (%tag < 0)
-		return IDRHud::impactWidth(%ammo, $IDR::HUD::TextFont);
-	return IDRHud::impactWidth(getSubStr(%ammo, 0, %tag), $IDR::HUD::TextFont) + 0.8 * $IDR::HUD::TextFont;
-}
-
-// Returns the centered placement of %client, or "" if they do not race.
-// %leftWidth and %rightWidth are the widths of the text before it and after it on
-// the line (see impactWidth).
-//
-// The game centers a "<just:center>" text in the space AFTER the text before it,
-// not on the full line. Spaces of the same width as that text, after the
-// placement, put the placement in the true center. The spaces also take room from
-// the ammo. If the ammo then does not fit, there are fewer spaces, and the
-// placement moves to the right. Else the ammo goes to a new line.
-function IDRHud::placeText(%client, %leftWidth, %rightWidth)
+// Returns the placement text of %client, or "" if they do not race. While the 1st
+// place bonus applies (scoring/leader_bonus.cs), its multiplier ("x1.5") is after
+// the placement.
+function IDRHud::placeText(%client)
 {
 	%place = %client.idrPlace;
 	if (%place $= "")
 		return "";
 	%color = (%place == 1) ? $IDR::HUD::FirstPlaceColor : $IDR::HUD::PlaceColor;
-	// The two letters after the number are approximately 0.85 wide.
-	%ownWidth = IDRHud::impactWidth(%place, $IDR::HUD::PlaceFont) + 0.85 * $IDR::HUD::PlaceFont;
-	%padWidth = %leftWidth;
-	if (%rightWidth > 0)
-		%padWidth = getMax(0, getMin(%padWidth, $IDR::HUD::LineWidth - %leftWidth - %ownWidth - 2 * %rightWidth));
-	%spaces = mFloor(%padWidth / IDRHud::impactWidth(" ", $IDR::HUD::PlaceFont));
-	return "<just:center><font:impact:" @ $IDR::HUD::PlaceFont @ ">" @ %color @ IDRPlacement::ordinal(%place) @ IDRHud::repeat(" ", %spaces);
+	%text = %color @ IDRPlacement::ordinal(%place);
+	// No font tag for the multiplier: the HUD has few characters to spare.
+	%multiplier = IDRLeaderBonus::multiplier(%client);
+	if (%multiplier > 1)
+		%text = %text @ $IDR::HUD::BonusColor @ " x" @ %multiplier;
+	return %text;
+}
+
+// Returns the position (pixels from the left of the line) at which the placement
+// text of %client starts, so that it is in the center of the line. %leftWidth is
+// the width of the text before it (see impactWidth). If that text is too long, the
+// placement moves to the right.
+function IDRHud::placeStart(%client, %leftWidth)
+{
+	// The two letters after the number are approximately 0.73 wide.
+	%width = IDRHud::impactWidth(%client.idrPlace, $IDR::HUD::PlaceFont) + 0.73 * $IDR::HUD::PlaceFont;
+	%multiplier = IDRLeaderBonus::multiplier(%client);
+	if (%multiplier > 1)
+		%width += IDRHud::impactWidth(" x" @ %multiplier, $IDR::HUD::PlaceFont);
+	%start = $IDR::HUD::LineCenter - %width / $IDR::HUD::UnitsPerPixel / 2;
+	return mFloor(getMax(%start, %leftWidth / $IDR::HUD::UnitsPerPixel + 4));
 }
 
 // The first line: the score at the left, the placement in the center, the ammo
-// at the right.
+// at the right. A tab stop puts the placement in the center, so the length of the
+// score and the gain does not move it. ("<just:center>" cannot do this: the game
+// centers its text in the space AFTER the text before it.)
 function IDRHud::topLine(%client)
 {
 	%font = "<font:impact:" @ $IDR::HUD::TextFont @ ">\c6";
@@ -217,9 +221,10 @@ function IDRHud::topLine(%client)
 		%text = %text @ "\c2" @ %gain;
 		%width += IDRHud::impactWidth(%gain, $IDR::HUD::TextFont);
 	}
+	%place = IDRHud::placeText(%client);
+	if (%place !$= "")
+		%text = "<tab:" @ IDRHud::placeStart(%client, %width) @ ">" @ %text @ "\t<font:impact:" @ $IDR::HUD::PlaceFont @ ">" @ %place;
 	%ammo = IDRHud::ammoText(%client.player);
-	%ammoWidth = (%ammo $= "") ? 0 : IDRHud::ammoWidth(%ammo);
-	%text = %text @ IDRHud::placeText(%client, %width, %ammoWidth);
 	if (%ammo !$= "")
 		%text = %text @ "<just:right>" @ %font @ %ammo;
 	return %text;

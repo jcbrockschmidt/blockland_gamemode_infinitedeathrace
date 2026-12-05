@@ -38,8 +38,9 @@ function IDRScore::give(%client, %points, %reason)
 {
 	if (!isObject(%client) || %points == 0)
 		return;
+	%before = %client.score;
 	%client.incScore(%points);
-	echo("Infinite Death Race: score" SPC %client.getPlayerName() SPC "+" @ %points SPC "(" @ %reason @ ") total=" @ %client.score);
+	echo("Infinite Death Race: score" SPC %client.getPlayerName() SPC "+" @ (%client.score - %before) SPC "(" @ %reason @ ") total=" @ %client.score);
 }
 
 // Gives %points to each player with credit for %target, but not to %killer or

@@ -35,10 +35,14 @@ $IDR::HUD::GainMS = 2000;
 $IDR::HUD::PlaceFont = 62;
 $IDR::HUD::FirstPlaceColor = "\c3";
 $IDR::HUD::PlaceColor = "\c4";
-// The width of the first line, in the unit of IDRHud::impactWidth. The box of the
-// bottomprint is 594 pixels wide (measured in the game at 1600 x 900). A pixel is
-// approximately 1.22 units. The value is a little less, for a margin.
-$IDR::HUD::LineWidth = 710;
+// The color of the multiplier of the 1st place bonus ("x1.5"), which is after the
+// placement (scripts/scoring/leader_bonus.cs). "\c5" is purple.
+$IDR::HUD::BonusColor = "\c5";
+// The center of the first line, in pixels from its left end. The box of the
+// bottomprint is 594 pixels wide (measured in the game at 1600 x 900).
+$IDR::HUD::LineCenter = 297;
+// A pixel is approximately this many units of IDRHud::impactWidth.
+$IDR::HUD::UnitsPerPixel = 1.22;
 // The server calculates the placements at this interval.
 $IDR::Placement::PollMS = 500;
 

@@ -102,10 +102,13 @@ package IDRHud
 
 	function GameConnection::incScore(%client, %points)
 	{
+		// The real gain can be more than %points (see scoring/leader_bonus.cs).
+		%before = %client.score;
 		Parent::incScore(%client, %points);
-		if (%points > 0 && IDRMinigame::isMember(%client))
+		%gain = %client.score - %before;
+		if (%gain > 0 && IDRMinigame::isMember(%client))
 		{
-			IDRHud::addGain(%client, %points);
+			IDRHud::addGain(%client, %gain);
 			IDRHud::update(%client);
 		}
 	}

@@ -36,7 +36,7 @@
 //                                         onto the track
 //   scripts/spawn_room/vehicle_color.cs   the vehicle color panels
 //   scripts/scoring/*                     points: kills, assists, vehicles,
-//                                         track progress
+//                                         track progress, 1st place bonus
 //   scripts/persistence/player_data.cs    one save file for each player
 //   scripts/persistence/admin_commands.cs /setScore
 //   scripts/persistence/commands.cs       stat counters, /stats and
@@ -170,6 +170,7 @@ exec("./scripts/scoring/prefs.cs");
 exec("./scripts/scoring/credit.cs");
 exec("./scripts/scoring/combat.cs");
 exec("./scripts/scoring/segments.cs");
+exec("./scripts/scoring/leader_bonus.cs");
 
 exec("./scripts/persistence/player_data.cs");
 exec("./scripts/persistence/admin_commands.cs");

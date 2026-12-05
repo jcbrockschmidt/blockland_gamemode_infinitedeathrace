@@ -90,6 +90,11 @@ $IDR::Points::VehicleReference = "NewJeepVehicle";
 $IDR::Points::TrackReward = 5;
 $IDR::Points::SegmentsPerReward = 5;
 
+// When 2 or more players are online, the player in 1st place gets each gain of
+// points multiplied by this value (rounded). 1 turns this off. The Slayer menu
+// permits 1 to 5.
+$IDR::Points::LeaderMultiplier = 1.5;
+
 // Killing sprees (the "Bonus Kills" module of Slayer). From kill number
 // SpreeStart in one life, each kill gives SpreeBonus more points. A second kill
 // less than 1 second after the last one gives MultiKillBonus more points (the
