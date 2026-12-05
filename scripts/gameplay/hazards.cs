@@ -8,6 +8,8 @@
 //   - A vehicle that touches the liquid explodes immediately, and its riders
 //     die.
 //   - A player who touches the liquid dies immediately.
+//   - An item that touches the liquid is deleted (ammo piles also). An item of
+//     an item brick stays, because the brick owns it.
 // Exception: the liquid does not kill a player who is not in the default
 // minigame. A vehicle does not explode if it carries such a player and no
 // member. An empty vehicle always explodes. If a vehicle carries members and
@@ -100,6 +102,16 @@ package IDRHazards
 		Parent::onEnterLiquid(%data, %obj, %coverage, %type);
 		if (isObject(%obj) && !IDRHazards::isSafe(%obj))
 			IDRHazards::killPlayer(%obj);
+	}
+
+	// The base game has no ItemData::onEnterLiquid, so there is no parent call.
+	// The delete waits one tick: the engine still uses the item after this call.
+	function ItemData::onEnterLiquid(%data, %obj, %coverage, %type)
+	{
+		if (!isObject(%obj) || isObject(%obj.spawnBrick))
+			return;
+		%obj.canPickup = false;
+		%obj.schedule(0, delete);
 	}
 
 	function serverCmdSuicide(%client)

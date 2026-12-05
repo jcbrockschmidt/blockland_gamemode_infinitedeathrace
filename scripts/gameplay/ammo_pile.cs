@@ -15,9 +15,9 @@
 //
 // DEATH DROP: a member or a bot who dies drops a pile, and so does a vehicle of
 // the gamemode minigame that is destroyed. The pile is thrown from the position of
-// the body or the vehicle, and falls with normal item physics, also into the
-// water. The player drop replaces the ammo drop of Weapon_AEBase
-// (Player::AEDumpAmmo).
+// the body or the vehicle, and falls with normal item physics. A pile that falls
+// into the water is deleted (hazards.cs). The player drop replaces the ammo drop
+// of Weapon_AEBase (Player::AEDumpAmmo).
 //
 // A track pile is a static item on top of a brick, so no track pile is in the
 // water. It is deleted if no brick is under it any more (a road prune).
