@@ -76,6 +76,7 @@ function IDRVehicle::create(%pos, %heading, %miniGame)
 	%vehicle.setTransform(%pos SPC IDRVehicle::headingRotation(%heading));
 	%vehicle.setVelocity("0 0 0");
 	%vehicle.miniGame = %miniGame;
+	IDRCredit::trackVehicle(%vehicle);
 	return %vehicle;
 }
 

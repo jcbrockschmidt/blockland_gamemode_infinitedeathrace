@@ -21,8 +21,10 @@
 // the enemy with the latest damage. The owner and the riders of a vehicle never
 // get points for it.
 //
-// Not counted: a push that does no damage (for example, a ram that pushes a
-// jeep into the water).
+// Rams: when two vehicles collide, the driver of the vehicle that moved faster
+// toward the other one gets credit for the other vehicle and its riders, also if
+// the ram does no damage. Thus, a player who pushes a jeep into the water gets the
+// points. The player who is rammed gets nothing.
 //
 // This file also increases the stat counters of /stats (see
 // persistence/commands.cs).
@@ -138,6 +140,47 @@ function IDRScore::afterVehicleDamage(%vehicle, %sourceObject, %position, %state
 	IDRScore::give(%killer, %points, "destroyed vehicle" SPC %vehicle SPC "startHealth=" @ %vehicle.idrStartHealth);
 }
 
+// Gives credit for a collision of the vehicles %a and %b to the driver of the
+// rammer. The rules are in the header of this file.
+function IDRScore::ram(%a, %b)
+{
+	if (!isObject(%a) || !isObject(%b) || !(%b.getType() & $TypeMasks::VehicleObjectType))
+		return;
+
+	%dir = vectorNormalize(vectorSub(%b.getWorldBoxCenter(), %a.getWorldBoxCenter()));
+	// The speed of each vehicle toward the other one.
+	%speedA = vectorDot(IDRCredit::velocity(%a), %dir);
+	%speedB = -vectorDot(IDRCredit::velocity(%b), %dir);
+	%rammer = %a;
+	%victim = %b;
+	%speed = %speedA;
+	if (%speedB > %speedA)
+	{
+		%rammer = %b;
+		%victim = %a;
+		%speed = %speedB;
+	}
+	if (%speed < $IDR::Credit::RamMinSpeed)
+		return;
+	// A bot driver has no client.
+	%attacker = IDRCredit::attackerFrom(%rammer, %victim);
+	if (!isObject(%attacker))
+		return;
+
+	%own = %victim.idrOwner;
+	%riders = IDRVehicle::riders(%victim);
+	%count = getWordCount(%riders);
+	for (%i = 0; %i < %count; %i++)
+	{
+		%rider = getWord(%riders, %i);
+		%own = trim(%own SPC %rider.client);
+		if (%rider.client != %attacker)
+			IDRCredit::record(%rider, %attacker);
+	}
+	if (!IDRCredit::isIn(%own, %attacker))
+		IDRCredit::record(%victim, %attacker);
+}
+
 package IDRScoring
 {
 	function GameConnection::onDeath(%client, %sourceObject, %sourceClient, %damageType, %damLoc)
@@ -226,6 +269,14 @@ package IDRScoring
 		%state = IDRScore::beforeVehicleDamage(%this, %obj, %sourceObject);
 		Parent::Damage(%this, %obj, %sourceObject, %position, %damage, %damageType);
 		IDRScore::afterVehicleDamage(%obj, %sourceObject, %position, %state);
+	}
+
+	// FlyingVehicleData::onCollision of the base game calls this function also.
+	function WheeledVehicleData::onCollision(%this, %obj, %col, %vec, %speed)
+	{
+		// Before the parent, because the base game pushes %col in it.
+		IDRScore::ram(%obj, %col);
+		Parent::onCollision(%this, %obj, %col, %vec, %speed);
 	}
 
 	function FlyingVehicleData::Damage(%this, %obj, %sourceObject, %position, %damage, %damageType)

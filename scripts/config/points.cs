@@ -14,11 +14,12 @@
 // permanent. Do not add rows for these settings to slayer.mgame.csv, because a
 // row there replaces the value here.
 //
-// "Credit": a player who damaged a target, or the vehicle in which the target
-// was, in the last CreditSeconds seconds. If a target dies, or a vehicle is
-// destroyed, with no direct enemy cause (water, suicide, crash), the player
-// with the latest damage gets the kill. Each other player with credit gets an
-// assist.
+// "Credit": a player who damaged or rammed a target, or the vehicle in which the
+// target was, in the last CreditSeconds seconds. If the target is in the air when
+// that time ends, the credit stays until the target is on the ground. If a target
+// dies, or a vehicle is destroyed, with no direct enemy cause (water, suicide,
+// crash), the player with the latest hit gets the kill. Each other player with
+// credit gets an assist.
 //=============================================================================
 $IDR::Points::KillPlayer = 50;
 $IDR::Points::AssistPlayer = 25;
@@ -26,6 +27,24 @@ $IDR::Points::AssistPlayer = 25;
 $IDR::Points::Suicide = 0;
 $IDR::Points::Death = 0;
 $IDR::Points::CreditSeconds = 10;
+
+//-----------------------------------------------------------------------------
+// Kill credit: ground test and rams (not Slayer preferences)
+//-----------------------------------------------------------------------------
+// Time between two ground tests of the targets that have credit.
+$IDR::Credit::PollMS = 100;
+// A target must stay on the ground for this time before a credit can end. Thus, a
+// short bounce does not end it.
+$IDR::Credit::SettleMS = 500;
+// A credit never stays longer than this after CreditSeconds. It stops the credit
+// of a target that stays on a thing that the ground test cannot find.
+$IDR::Credit::MaxHoldSeconds = 60;
+// A target is on the ground if a brick or a vehicle is not more than this
+// distance below its lowest point.
+$IDR::Credit::GroundTolerance = 1.0;
+// A ram gives credit only if the rammer moved at this speed or faster toward the
+// other vehicle (units each second).
+$IDR::Credit::RamMinSpeed = 5;
 
 //-----------------------------------------------------------------------------
 // Bots
