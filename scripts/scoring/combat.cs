@@ -74,8 +74,7 @@ function IDRScore::beforeVehicleDamage(%data, %obj, %sourceObject)
 		return "";
 	%levelBefore = %obj.getDamageLevel();
 	// The first damage call sees the health that the vehicle spawned with.
-	if (%obj.idrStartHealth $= "")
-		%obj.idrStartHealth = %data.maxDamage - %levelBefore;
+	%obj.idrStartHealth = IDRVehicle::startHealth(%obj);
 	return %levelBefore TAB IDRCredit::attackerFrom(%sourceObject, %obj) TAB IDRVehicle::riders(%obj);
 }
 

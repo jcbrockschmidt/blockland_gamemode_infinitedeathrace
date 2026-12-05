@@ -44,6 +44,8 @@
 //   scripts/gameplay/item_drops.cs        what a drop does
 //   scripts/gameplay/ammo_pile.cs         the ammo pile item: track piles,
 //                                         pickup, drop on death
+//   scripts/hud/*                         the HUD at the bottom of the screen:
+//                                         score, ammo, player and vehicle health
 //   scripts/debug/debug_harness.cs        TEMPORARY test commands
 //   scripts/debug/checkpoint_debug.cs     TEMPORARY checkpoint outlines/tools
 //   scripts/debug/spawn_stress.cs         TEMPORARY spawn stress test with fake
@@ -79,6 +81,8 @@
 //   - shop/* is after persistence/*, spawn_room/* and the weapon add-ons (its
 //     packages must wrap those of the weapon add-ons, and the item list needs
 //     their datablocks).
+//   - hud/* is after persistence/*, shop/* and the weapon add-ons, because its
+//     package must wrap theirs.
 //   - hooks.cs is last, because it starts the full pipeline.
 //-----------------------------------------------------------------------------
 
@@ -160,6 +164,8 @@ exec("./scripts/shop/pickup.cs");
 exec("./scripts/spawn_room/loadout.cs");
 exec("./scripts/gameplay/item_drops.cs");
 exec("./scripts/gameplay/ammo_pile.cs");
+exec("./scripts/hud/format.cs");
+exec("./scripts/hud/hud.cs");
 
 exec("./scripts/debug/debug_harness.cs");
 exec("./scripts/debug/checkpoint_debug.cs");

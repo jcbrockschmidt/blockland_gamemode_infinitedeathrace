@@ -16,7 +16,8 @@
 // all players. Thus, each hook below changes the datablock value only for the
 // time of one call. The hooks cover every path that adds charges: a pickup
 // (Player::Pickup), Player::WeaponAmmoGive, and Player::activateStuff (a player
-// takes back a placed Remote Explosive).
+// takes back a placed Remote Explosive). The HUD shows the same limit (see
+// scripts/hud/format.cs).
 //
 // This add-on must activate its package after the weapon add-ons (see server.cs).
 //-----------------------------------------------------------------------------
@@ -118,20 +119,6 @@ package IDRShopPickup
 		%oldMax = %image.weaponReserveMax;
 		%image.weaponReserveMax = %limit;
 		%result = Parent::WeaponAmmoGive(%player, %amount, %slot);
-		%image.weaponReserveMax = %oldMax;
-		return %result;
-	}
-
-	// The ammo display of the grenade pack shows the limit of this player.
-	function Player::WeaponAmmoPrint(%player, %client, %slot, %tool)
-	{
-		%image = %tool.image;
-		%limit = IDRShop::roomLimit(%player, %image);
-		if (%limit $= "")
-			return Parent::WeaponAmmoPrint(%player, %client, %slot, %tool);
-		%oldMax = %image.weaponReserveMax;
-		%image.weaponReserveMax = %limit;
-		%result = Parent::WeaponAmmoPrint(%player, %client, %slot, %tool);
 		%image.weaponReserveMax = %oldMax;
 		return %result;
 	}

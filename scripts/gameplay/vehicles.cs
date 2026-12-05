@@ -104,6 +104,16 @@ function IDRVehicle::spawnEffect(%vehicle)
 	MissionCleanup.add(%p);
 }
 
+// Returns the health that %vehicle had when it spawned (a bot jeep spawns with a
+// part of the health of its datablock). The first damage call records it in
+// .idrStartHealth (scoring/combat.cs). Before that, it is the health now.
+function IDRVehicle::startHealth(%vehicle)
+{
+	if (%vehicle.idrStartHealth !$= "")
+		return %vehicle.idrStartHealth;
+	return %vehicle.getDataBlock().maxDamage - %vehicle.getDamageLevel();
+}
+
 // Returns the player and bot bodies on %vehicle (space-separated).
 function IDRVehicle::riders(%vehicle)
 {
