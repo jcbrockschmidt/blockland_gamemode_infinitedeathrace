@@ -3,10 +3,12 @@
 //
 // A pile gives reserve ammo of every AEBase ammo type, and charges for the
 // grenades that a player carries. Only members of the gamemode minigame get ammo.
+// A pile is taken only if a player needs it (see IDRAmmoPiles::needs): ammo for
+// a type that no carried weapon uses is not a need.
 //
 //   - A player on foot walks into a pile (IDRAmmoPileItem::onPickup).
-//   - A vehicle drives through a pile: every player in it gets the full amount.
-//     A poll finds this (IDRAmmoPiles::pollOnce). It runs while a pile exists.
+//   - A vehicle drives through a pile: if at least one player in it needs the
+//     pile, every player in it gets the full amount. A poll finds this (IDRAmmoPiles::pollOnce). It runs while a pile exists.
 //   - Bots never take a pile. A vehicle with only bots does not touch piles.
 //
 // TRACK PILES: generation_loop.cs calls plan() for each new checkpoint. The pile
@@ -128,8 +130,9 @@ function IDRAmmoPiles::createOnBrick(%pos)
 	return %item;
 }
 
-// Throws a pile from %pos, out of the body or vehicle %source. No one can take it
-// for DropArmMS, and it is deleted after DropLifetimeMS. Returns the item, or 0.
+// Throws a pile from %pos, out of the body or vehicle %source. A player can take
+// it at once. After DropLifetimeMS it is gone, with the fade of a dropped item of
+// the base game. Returns the item, or 0.
 function IDRAmmoPiles::drop(%pos, %source)
 {
 	%item = IDRAmmoPiles::newItem(%pos, false);
@@ -138,8 +141,12 @@ function IDRAmmoPiles::drop(%pos, %source)
 	%speed = $IDR::AmmoPile::DropSpeed;
 	%item.setCollisionTimeout(%source);
 	%item.setVelocity(IDRMath::randRange(-%speed, %speed) SPC IDRMath::randRange(-%speed, %speed) SPC IDRMath::randRange(0, %speed));
-	%item.idrArmTime = getSimTime() + $IDR::AmmoPile::DropArmMS;
-	%item.schedule($IDR::AmmoPile::DropLifetimeMS, delete);
+	// Item::schedulePop of the base game fades the item and deletes it. It reads
+	// its time from a global.
+	%oldPopTime = $Game::Item::PopTime;
+	$Game::Item::PopTime = $IDR::AmmoPile::DropLifetimeMS;
+	%item.schedulePop();
+	$Game::Item::PopTime = %oldPopTime;
 	echo("Infinite Death Race:" SPC %source.getClassName() SPC %source SPC "dropped ammo pile" SPC %item SPC "at" SPC %pos);
 	return %item;
 }
@@ -173,6 +180,41 @@ function IDRAmmoPiles::rounds(%type)
 	if (%rounds $= "")
 		%rounds = mCeil(%type.AERefill * $IDR::AmmoPile::DefaultRefills);
 	return %rounds;
+}
+
+// Returns true if a weapon or grenade that %player carries is not full, and a
+// pile gives ammo for it. A gun with unlimited ammo needs nothing.
+function IDRAmmoPiles::needs(%player)
+{
+	%slots = %player.getDatablock().maxTools;
+	for (%i = 0; %i < %slots; %i++)
+	{
+		%data = %player.tool[%i];
+		if (!isObject(%data))
+			continue;
+		if (IDRInventory::usesCharges(%data))
+		{
+			if ($IDR::AmmoPile::GrenadeCharges > 0 && IDRInventory::charges(%player, %i) < %data.image.weaponReserveMax)
+				return true;
+			continue;
+		}
+		if (!$Pref::AEBase::ReserveAmmo || %player.AEInfReserve || !isObject(%data.AEType))
+			continue;
+		// The main ammo type "", then each word of AEAmmoTypes.
+		%typeCount = getWordCount(%data.AEAmmoTypes);
+		for (%t = -1; %t < %typeCount; %t++)
+		{
+			%word = "";
+			if (%t >= 0)
+				%word = getWord(%data.AEAmmoTypes, %t);
+			if (%data.AENoReserve[%word] || !isObject(%data.AEType[%word]))
+				continue;
+			%type = %data.AEType[%word].getID();
+			if (IDRAmmoPiles::rounds(%type) > 0 && %player.AEReserve[%type] < %type.AEMax)
+				return true;
+		}
+	}
+	return false;
 }
 
 // Gives the content of one pile to %player. Returns true if the player got
@@ -226,7 +268,7 @@ function IDRAmmoPiles::give(%player)
 // (see give()).
 function IDRAmmoPiles::canTake(%item, %player)
 {
-	if (!%item.canPickup || getSimTime() < %item.idrArmTime)
+	if (!%item.canPickup)
 		return false;
 	return !isObject(%item.spawnBrick) || miniGameCanUse(%player, %item) == 1;
 }
@@ -251,7 +293,7 @@ function IDRAmmoPileItem::onPickup(%this, %obj, %player, %amount)
 	%mount = %player.getObjectMount();
 	if (isObject(%mount) && (%mount.getType() & $TypeMasks::VehicleObjectType))
 		return false;
-	if (!IDRAmmoPiles::canTake(%obj, %player) || !IDRAmmoPiles::give(%player))
+	if (!IDRAmmoPiles::canTake(%obj, %player) || !IDRAmmoPiles::needs(%player) || !IDRAmmoPiles::give(%player))
 		return false;
 	echo("Infinite Death Race:" SPC %player.client.getPlayerName() SPC "took ammo pile" SPC %obj SPC "on foot");
 	IDRAmmoPiles::consume(%obj);
@@ -300,12 +342,21 @@ function IDRAmmoPiles::touches(%vehicle, %pos)
 		&& %ahead <= getWord(%box, 4) * getWord(%scale, 1) + %radius;
 }
 
-// Gives the pile %item to every player in %vehicle. Removes the pile if at least
-// one of them got something. Returns true if it did.
+// If at least one player in %vehicle needs the pile %item, gives it to every
+// player in %vehicle and removes it. Returns true if it did.
 function IDRAmmoPiles::takeByVehicle(%item, %vehicle)
 {
 	%riders = IDRVehicle::riders(%vehicle);
 	%count = getWordCount(%riders);
+	%needed = false;
+	for (%i = 0; %i < %count; %i++)
+	{
+		%rider = getWord(%riders, %i);
+		if (IDRAmmoPiles::canTake(%item, %rider) && IDRAmmoPiles::needs(%rider))
+			%needed = true;
+	}
+	if (!%needed)
+		return false;
 	%taken = 0;
 	for (%i = 0; %i < %count; %i++)
 	{

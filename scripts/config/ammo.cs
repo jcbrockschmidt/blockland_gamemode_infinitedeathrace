@@ -58,8 +58,7 @@ $IDR::AmmoPile::TouchRadius = 1.0;
 //=============================================================================
 $IDR::AmmoPile::DropOnDeath = 1;         // players and bots. 0 = no drop (also no AEBase ammo drop)
 $IDR::AmmoPile::DropOnVehicleDeath = 1;  // a destroyed vehicle of the minigame
-$IDR::AmmoPile::DropArmMS = 1000;        // no one can take a new drop for this time
-$IDR::AmmoPile::DropLifetimeMS = 20000;
+$IDR::AmmoPile::DropLifetimeMS = 20000;  // a drop fades out and disappears after this time
 $IDR::AmmoPile::DropSpeed = 6;           // maximum random speed of the throw on each axis
 
 //=============================================================================
