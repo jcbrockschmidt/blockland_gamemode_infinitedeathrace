@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// Infinite Deathrace config: the item shop (scripts/shop/*).
+// Infinite Death Race config: the item shop (scripts/shop/*).
 //
 // main.cs loads this file. The nametag and item position values apply at the
 // next /reloadSpawn. ItemFile applies at the next server start. The other values
@@ -12,7 +12,7 @@
 // One row for each item for sale: item_datablock,price,max_purchases. The first
 // line is a header. A price of 0 makes the item free. For a grenade,
 // max_purchases is also the largest number that a player can carry.
-$IDR::Shop::ItemFile = "Add-Ons/Gamemode_InfiniteDeathrace/scripts/config/shop_items.csv";
+$IDR::Shop::ItemFile = "Add-Ons/Gamemode_Infinite_Death_Race/scripts/config/shop_items.csv";
 
 //=============================================================================
 // Names and prices (all shop texts)

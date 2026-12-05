@@ -3,7 +3,7 @@
 //
 // Slayer (Gamemode_Slayer) makes the minigame when the mission loads, from
 // slayer.mgame.csv in the root folder of this add-on. That file selects the
-// "Infinite Deathrace" game mode below. Slayer calls the methods of the game
+// "Infinite Death Race" game mode below. Slayer calls the methods of the game
 // mode (Slayer_InfiniteDeathrace::*) for the events of the minigame. See
 // doc/gamemode-callbacks.cs in Slayer.
 //
@@ -40,12 +40,12 @@ $IDR::ResetPending = false;
 // $IDR::ResetPending prevents Start Racing (no vehicles on the old road).
 function IDRScheduledReset()
 {
-	echo("Infinite Deathrace: IDRScheduledReset firing, calling IDRPipeline::resetAndRegenerate()...");
+	echo("Infinite Death Race: IDRScheduledReset firing, calling IDRPipeline::resetAndRegenerate()...");
 	IDRStartWait::cancelAll();
 	IDRVehicleSpawn::clearAll();
 	IDRBots::clearAll();
 	IDRPipeline::resetAndRegenerate();
-	echo("Infinite Deathrace: IDRPipeline::resetAndRegenerate() returned. Main chain object:" SPC $IDR::Road::Main SPC "placedNodes:" SPC (isObject($IDR::Road::Main) ? $IDR::Road::Main.placedCount() : "N/A"));
+	echo("Infinite Death Race: IDRPipeline::resetAndRegenerate() returned. Main chain object:" SPC $IDR::Road::Main SPC "placedNodes:" SPC (isObject($IDR::Road::Main) ? $IDR::Road::Main.placedCount() : "N/A"));
 	$IDR::ResetPending = false;
 	// A minigame reset already spawned everyone again. /dreset did not.
 	IDRSpawnRoom::respawnMembers(false);
@@ -69,7 +69,7 @@ if (!isObject(IDR_GameModeTemplateSG))
 	{
 		class = "Slayer_GameModeTemplateSG";
 		className = "Slayer_InfiniteDeathrace";
-		uiName = "Infinite Deathrace";
+		uiName = "Infinite Death Race";
 		useTeams = false;
 	};
 }
@@ -86,11 +86,11 @@ function Slayer_InfiniteDeathrace::onGameModeStart(%this)
 {
 	if (isObject($IDR::MiniGame) && $IDR::MiniGame != %this.miniGame)
 	{
-		error("Infinite Deathrace: a second minigame uses this game mode. Only minigame" SPC $IDR::MiniGame SPC "gets the track.");
+		error("Infinite Death Race: a second minigame uses this game mode. Only minigame" SPC $IDR::MiniGame SPC "gets the track.");
 		return;
 	}
 	$IDR::MiniGame = %this.miniGame;
-	echo("Infinite Deathrace: game mode started in minigame" SPC %this.miniGame);
+	echo("Infinite Death Race: game mode started in minigame" SPC %this.miniGame);
 	cancel($IDR::SpawnRoom::LoadSchedule);
 	$IDR::SpawnRoom::LoadSchedule = schedule(0, 0, "IDRSpawnRoomFirstLoad");
 }
@@ -116,7 +116,7 @@ function Slayer_InfiniteDeathrace::onMiniGameReset(%this, %client)
 {
 	if (%this.miniGame != IDRMinigame() || !$IDR::Initialized)
 		return;
-	echo("Infinite Deathrace: minigame reset, scheduling IDRScheduledReset...");
+	echo("Infinite Death Race: minigame reset, scheduling IDRScheduledReset...");
 	schedule(0, 0, "IDRScheduledReset");
 }
 
@@ -135,7 +135,7 @@ function Slayer_InfiniteDeathrace::onPlayerSpawn(%this, %client)
 	{
 		$IDR::Initialized = true;
 		$IDR::ResetPending = true;
-		echo("Infinite Deathrace: first player spawned, building the track...");
+		echo("Infinite Death Race: first player spawned, building the track...");
 		schedule(0, 0, "IDRScheduledReset");
 	}
 }

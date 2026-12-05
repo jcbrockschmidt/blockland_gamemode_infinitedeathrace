@@ -25,7 +25,7 @@ function IDRCommand::requireAdmin(%client, %command)
 {
 	if (%client.isAdmin)
 		return true;
-	echo("Infinite Deathrace: /" @ %command SPC "refused for" SPC %client.getPlayerName() SPC "(not an admin).");
+	echo("Infinite Death Race: /" @ %command SPC "refused for" SPC %client.getPlayerName() SPC "(not an admin).");
 	messageClient(%client, '', "\c0Only an admin can use /" @ %command @ ".");
 	return false;
 }

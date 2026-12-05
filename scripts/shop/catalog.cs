@@ -81,7 +81,7 @@ function IDRShop::loadCatalog()
 	%file = new FileObject();
 	if (!%file.openForRead($IDR::Shop::ItemFile))
 	{
-		error("Infinite Deathrace: cannot read the shop item file" SPC $IDR::Shop::ItemFile);
+		error("Infinite Death Race: cannot read the shop item file" SPC $IDR::Shop::ItemFile);
 		%file.delete();
 		return;
 	}
@@ -102,12 +102,12 @@ function IDRShop::loadCatalog()
 		else
 		{
 			%bad++;
-			warn("Infinite Deathrace: shop item file, line" SPC %lineNumber @ ": skipped, because" SPC %reason @ ".");
+			warn("Infinite Death Race: shop item file, line" SPC %lineNumber @ ": skipped, because" SPC %reason @ ".");
 		}
 	}
 	%file.close();
 	%file.delete();
-	echo("Infinite Deathrace: shop loaded" SPC %rows SPC "item(s)," SPC %bad SPC "bad row(s).");
+	echo("Infinite Death Race: shop loaded" SPC %rows SPC "item(s)," SPC %bad SPC "bad row(s).");
 }
 
 // Returns the number of purchases in the save data of %client.

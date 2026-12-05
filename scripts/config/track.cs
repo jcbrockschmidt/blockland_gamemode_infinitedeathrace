@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// Infinite Deathrace config: the road centerline (sampling, generation window,
+// Infinite Death Race config: the road centerline (sampling, generation window,
 // chunks, width, heading limit, forks).
 //
 // main.cs loads this file.

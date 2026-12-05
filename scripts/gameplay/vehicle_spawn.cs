@@ -555,7 +555,7 @@ function IDRVehicleSpawn::spawnClient(%client)
 	%point = IDRVehicleSpawn::findSpawnPoint(%client, "full");
 	if (%point $= "")
 	{
-		echo("Infinite Deathrace: IDRVehicleSpawn::spawnClient(" @ %client.getPlayerName() @ ") -- no free spawn point.");
+		echo("Infinite Death Race: IDRVehicleSpawn::spawnClient(" @ %client.getPlayerName() @ ") -- no free spawn point.");
 		return 0;
 	}
 	return IDRVehicleSpawn::spawnAt(%client, %point);
@@ -578,7 +578,7 @@ function IDRVehicleSpawn::spawnAt(%client, %point)
 	%player = %client.player;
 	if (!isObject(%player))
 	{
-		error("Infinite Deathrace: IDRVehicleSpawn::spawnAt(" @ %client.getPlayerName() @ ") -- no player body.");
+		error("Infinite Death Race: IDRVehicleSpawn::spawnAt(" @ %client.getPlayerName() @ ") -- no player body.");
 		return 0;
 	}
 	%pos = getWords(%point, 0, 2);
@@ -589,7 +589,7 @@ function IDRVehicleSpawn::spawnAt(%client, %point)
 	%vehicle = IDRVehicle::create(%pos, getWord(%point, 3), %client.miniGame);
 	if (!isObject(%vehicle))
 	{
-		error("Infinite Deathrace: no vehicle for" SPC %client.getPlayerName());
+		error("Infinite Death Race: no vehicle for" SPC %client.getPlayerName());
 		return 0;
 	}
 	$IDR::Vehicles.add(%vehicle);
@@ -619,7 +619,7 @@ function IDRVehicleSpawn::spawnAt(%client, %point)
 	// The player is on the track: no ghosting icon until the next respawn.
 	IDRGhostIcon::setOnTrack(%client, true);
 
-	echo("Infinite Deathrace: spawned" SPC %client.getPlayerName() SPC "in" SPC %vehicle.getDataBlock().getName() SPC %vehicle SPC "at" SPC %pos SPC "rot" SPC %rot SPC "-- node=" @ getWord(%point, 7) SPC "arclen=" @ getWord(%point, 4) SPC "lane=" @ getWord(%point, 6) SPC "leader=" @ IDRPipeline::leaderArclen() SPC "mounted=" @ (%player.getObjectMount() == %vehicle) SPC "color=" @ %vehicle.color SPC "vehicles=" @ $IDR::Vehicles.getCount());
+	echo("Infinite Death Race: spawned" SPC %client.getPlayerName() SPC "in" SPC %vehicle.getDataBlock().getName() SPC %vehicle SPC "at" SPC %pos SPC "rot" SPC %rot SPC "-- node=" @ getWord(%point, 7) SPC "arclen=" @ getWord(%point, 4) SPC "lane=" @ getWord(%point, 6) SPC "leader=" @ IDRPipeline::leaderArclen() SPC "mounted=" @ (%player.getObjectMount() == %vehicle) SPC "color=" @ %vehicle.color SPC "vehicles=" @ $IDR::Vehicles.getCount());
 	return %vehicle;
 }
 
@@ -633,5 +633,5 @@ function IDRVehicleSpawn::clearAll()
 		$IDR::Vehicles.getObject(%i).delete();
 	$IDR::Spawn::NextLane = 0;
 	$IDR::Reserve::Count = 0;
-	echo("Infinite Deathrace: IDRVehicleSpawn::clearAll() deleted" SPC %count SPC "vehicle(s).");
+	echo("Infinite Death Race: IDRVehicleSpawn::clearAll() deleted" SPC %count SPC "vehicle(s).");
 }

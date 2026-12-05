@@ -61,7 +61,7 @@ function IDRItemDrops::give(%player, %position, %target)
 	%name = IDRShop::displayName(%data);
 	messageClient(%client, '', "\c2You gave" SPC %name SPC "to" SPC %targetClient.getPlayerName() @ ".");
 	messageClient(%targetClient, '', "\c2" @ %client.getPlayerName() SPC "gave you" SPC %name @ ".");
-	echo("Infinite Deathrace:" SPC %client.getPlayerName() SPC "gave" SPC %data.getName() SPC "to" SPC %targetClient.getPlayerName());
+	echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "gave" SPC %data.getName() SPC "to" SPC %targetClient.getPlayerName());
 	return true;
 }
 

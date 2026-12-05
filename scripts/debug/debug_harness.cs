@@ -24,7 +24,7 @@ function IDRDebugAllowed(%client, %command)
 {
 	if (%client.isAdmin)
 		return true;
-	echo("Infinite Deathrace: /" @ %command SPC "refused for" SPC %client.getPlayerName() SPC "(not an admin).");
+	echo("Infinite Death Race: /" @ %command SPC "refused for" SPC %client.getPlayerName() SPC "(not an admin).");
 	messageClient(%client, '', "\c0Only an admin can use /" @ %command @ ".");
 	return false;
 }
@@ -38,18 +38,18 @@ function serverCmdDTele(%client)
 		return;
 
 	%node = IDRPathGenerator::midControlNode();
-	echo("Infinite Deathrace: /dtele called by" SPC %client.name SPC "-- midControlNode=" @ %node SPC "placedCount=" @ (isObject($IDR::Road::Main) ? $IDR::Road::Main.placedCount() : "N/A"));
+	echo("Infinite Death Race: /dtele called by" SPC %client.name SPC "-- midControlNode=" @ %node SPC "placedCount=" @ (isObject($IDR::Road::Main) ? $IDR::Road::Main.placedCount() : "N/A"));
 
 	if (!isObject(%node))
 	{
-		commandToClient(%client, 'centerPrint', "Infinite Deathrace: no track generated yet.", 3);
+		commandToClient(%client, 'centerPrint', "Infinite Death Race: no track generated yet.", 3);
 		return;
 	}
 
 	%player = %client.player;
 	if (!isObject(%player))
 	{
-		commandToClient(%client, 'centerPrint', "Infinite Deathrace: no player body to teleport.", 3);
+		commandToClient(%client, 'centerPrint', "Infinite Death Race: no player body to teleport.", 3);
 		return;
 	}
 
@@ -64,14 +64,14 @@ function serverCmdDTele(%client)
 		%heading = mAtan(%nextNode.y - %node.y, %nextNode.x - %node.x);
 	}
 
-	echo("Infinite Deathrace: /dtele intended target" SPC %node.x SPC %node.y SPC %z SPC "heading=" @ %heading);
+	echo("Infinite Death Race: /dtele intended target" SPC %node.x SPC %node.y SPC %z SPC "heading=" @ %heading);
 	%player.setTransform(%node.x SPC %node.y SPC %z SPC "0 0 1" SPC %heading);
 	// Read the ACTUAL position after the teleport. If it differs from the
 	// intended target above, setTransform or physics moved the player
 	// afterward. If it agrees, the intended target itself was wrong. In that
 	// case, the fault is in the road generation coordinates, not in the
 	// teleport mechanism.
-	echo("Infinite Deathrace: /dtele actual position after teleport:" SPC %player.getTransform());
+	echo("Infinite Death Race: /dtele actual position after teleport:" SPC %player.getTransform());
 }
 
 // TEMPORARY debug tool: only IDRPipeline::resetAndRegenerate() (see
@@ -85,11 +85,11 @@ function serverCmdDReset(%client)
 	if (!IDRDebugAllowed(%client, "dreset"))
 		return;
 
-	echo("Infinite Deathrace: /dreset called by" SPC %client.name SPC "-- bricks before=" @ (isObject($IDR::Grid::BrickSet) ? $IDR::Grid::BrickSet.getCount() : "N/A"));
+	echo("Infinite Death Race: /dreset called by" SPC %client.name SPC "-- bricks before=" @ (isObject($IDR::Grid::BrickSet) ? $IDR::Grid::BrickSet.getCount() : "N/A"));
 	// This is the same path as a minigame reset (hooks.cs). It deletes the
 	// vehicles, regenerates, and then spawns every racer again in the spawn room.
 	IDRScheduledReset();
-	commandToClient(%client, 'centerPrint', "Infinite Deathrace: reset and regenerated fresh.", 3);
+	commandToClient(%client, 'centerPrint', "Infinite Death Race: reset and regenerated fresh.", 3);
 }
 
 // TEMPORARY debug tool: puts the caller in a new vehicle on the track, at the
@@ -100,17 +100,17 @@ function serverCmdDSpawn(%client)
 	if (!IDRDebugAllowed(%client, "dspawn"))
 		return;
 
-	echo("Infinite Deathrace: /dspawn called by" SPC %client.name SPC "-- trackReady=" @ IDRRoad::isTrackReady() SPC "hasPlayer=" @ isObject(%client.player) SPC "resetPending=" @ $IDR::ResetPending);
+	echo("Infinite Death Race: /dspawn called by" SPC %client.name SPC "-- trackReady=" @ IDRRoad::isTrackReady() SPC "hasPlayer=" @ isObject(%client.player) SPC "resetPending=" @ $IDR::ResetPending);
 
 	if (!IDRRoad::isTrackReady())
 	{
-		commandToClient(%client, 'centerPrint', "Infinite Deathrace: no track generated yet.", 3);
+		commandToClient(%client, 'centerPrint', "Infinite Death Race: no track generated yet.", 3);
 		return;
 	}
 
 	if (!IDRMinigame::isMember(%client))
 	{
-		commandToClient(%client, 'centerPrint', "Infinite Deathrace: join the minigame to get a vehicle.", 3);
+		commandToClient(%client, 'centerPrint', "Infinite Death Race: join the minigame to get a vehicle.", 3);
 		return;
 	}
 
@@ -119,7 +119,7 @@ function serverCmdDSpawn(%client)
 	%vehicle = IDRVehicleSpawn::spawnClient(%client);
 
 	if (!isObject(%vehicle))
-		commandToClient(%client, 'centerPrint', "Infinite Deathrace: vehicle spawn failed -- see console.", 3);
+		commandToClient(%client, 'centerPrint', "Infinite Death Race: vehicle spawn failed -- see console.", 3);
 }
 
 // TEMPORARY debug tool: deletes each stray brick from earlier isolated test
@@ -149,8 +149,8 @@ function serverCmdDClearTest(%client)
 		%deleted++;
 	}
 
-	echo("Infinite Deathrace: /dcleartest called by" SPC %client.name SPC "-- found=" @ %found SPC "deleted=" @ %deleted);
-	commandToClient(%client, 'centerPrint', "Infinite Deathrace: cleared" SPC %deleted SPC "stray test brick(s).", 3);
+	echo("Infinite Death Race: /dcleartest called by" SPC %client.name SPC "-- found=" @ %found SPC "deleted=" @ %deleted);
+	commandToClient(%client, 'centerPrint', "Infinite Death Race: cleared" SPC %deleted SPC "stray test brick(s).", 3);
 }
 
 // TEMPORARY debug tool: writes one line for each bot (see
@@ -162,7 +162,7 @@ function serverCmdDBots(%client)
 		return;
 
 	%count = isObject($IDR::BotSet) ? $IDR::BotSet.getCount() : 0;
-	echo("Infinite Deathrace: /dbots called by" SPC %client.name SPC "-- alive=" @ %count SPC "target=" @ $IDR::Bot::Count SPC "spawned=" @ $IDR::Bot::SpawnCount SPC "removed=" @ $IDR::Bot::RemoveCount SPC "leaderArclen=" @ IDRPipeline::leaderArclen());
+	echo("Infinite Death Race: /dbots called by" SPC %client.name SPC "-- alive=" @ %count SPC "target=" @ $IDR::Bot::Count SPC "spawned=" @ $IDR::Bot::SpawnCount SPC "removed=" @ $IDR::Bot::RemoveCount SPC "leaderArclen=" @ IDRPipeline::leaderArclen());
 	for (%i = 0; %i < %count; %i++)
 	{
 		%bot = $IDR::BotSet.getObject(%i);
@@ -174,5 +174,5 @@ function serverCmdDBots(%client)
 		%arclen = $IDR::Road::Main.placedAtIndex(%bot.idrSeg).arclen;
 		echo("  bot" SPC %bot SPC "pos=" @ %bot.getPosition() SPC "speed=" @ %speed SPC "seg=" @ %bot.idrSeg SPC "segEndArclen=" @ %arclen SPC "target=" @ %bot.idrTargetX SPC %bot.idrTargetY SPC "waiting=" @ %bot.idrWaiting SPC "onFoot=" @ %bot.idrOnFoot SPC "vehicle=" @ %vehicle);
 	}
-	commandToClient(%client, 'centerPrint', "Infinite Deathrace:" SPC %count SPC "bot(s) -- see console.", 3);
+	commandToClient(%client, 'centerPrint', "Infinite Death Race:" SPC %count SPC "bot(s) -- see console.", 3);
 }

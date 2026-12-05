@@ -120,7 +120,7 @@ function IDRStartWait::begin(%client)
 	IDRStartWait::park(%body);
 	%client.setControlObject(%camera);
 
-	echo("Infinite Deathrace:" SPC %client.getPlayerName() SPC "waits for ghosting:" SPC %bricks.getCount() SPC "of" SPC %total SPC "road brick(s) missing, camera" SPC %camera);
+	echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "waits for ghosting:" SPC %bricks.getCount() SPC "of" SPC %total SPC "road brick(s) missing, camera" SPC %camera);
 	%client.idrWaitSchedule = %client.schedule($IDR::StartWait::PollMS, "idrStartWaitTick");
 }
 
@@ -176,7 +176,7 @@ function IDRStartWait::failSafe(%client)
 {
 	if (!IDRStartWait::isWaiting(%client))
 		return;
-	error("Infinite Deathrace:" SPC %client.getPlayerName() SPC "did not reach the track in" SPC $IDR::StartWait::FailSafeMS SPC "ms. The player spawns in the spawn room again.");
+	error("Infinite Death Race:" SPC %client.getPlayerName() SPC "did not reach the track in" SPC $IDR::StartWait::FailSafeMS SPC "ms. The player spawns in the spawn room again.");
 	IDRStartWait::end(%client);
 	%client.idrStartRacingTime = "";
 	if (isObject(%client.player) && %client.player.getState() !$= "Dead")
@@ -269,7 +269,7 @@ function IDRStartWait::makeCamera(%point)
 	%data = $IDR::StartWait::CameraDatablock;
 	if (!isObject(%data))
 	{
-		error("Infinite Deathrace: camera datablock" SPC %data SPC "does not exist. The player spawns with no wait.");
+		error("Infinite Death Race: camera datablock" SPC %data SPC "does not exist. The player spawns with no wait.");
 		return 0;
 	}
 	%camera = new PathCamera()
@@ -278,7 +278,7 @@ function IDRStartWait::makeCamera(%point)
 	};
 	if (!isObject(%camera))
 	{
-		error("Infinite Deathrace: failed to create a PathCamera. The player spawns with no wait.");
+		error("Infinite Death Race: failed to create a PathCamera. The player spawns with no wait.");
 		return 0;
 	}
 	MissionCleanup.add(%camera);
@@ -385,7 +385,7 @@ function IDRStartWait::tick(%client)
 		return;
 	}
 
-	echo("Infinite Deathrace:" SPC %client.getPlayerName() SPC "wait ended after" SPC %time SPC "ms," SPC %missing SPC "road brick(s) missing.");
+	echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "wait ended after" SPC %time SPC "ms," SPC %missing SPC "road brick(s) missing.");
 	IDRStartWait::showText(%client, %time);
 	// Schedule the next step first: a spawn from the queue cancels it.
 	%client.idrWaitSchedule = %client.schedule($IDR::StartWait::PollMS, "idrStartWaitTick");
@@ -408,7 +408,7 @@ function IDRStartWait::enqueue(%client)
 	if ($IDR::SpawnQueue::Count == 1)
 		IDRStartWait::serveQueue();
 	if (%client.idrQueued)
-		echo("Infinite Deathrace:" SPC %client.getPlayerName() SPC "waits in the spawn queue for a free point. Players in the queue:" SPC $IDR::SpawnQueue::Count);
+		echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "waits in the spawn queue for a free point. Players in the queue:" SPC $IDR::SpawnQueue::Count);
 }
 
 // Removes %client from the spawn queue. It is safe if they are not in it.
@@ -456,7 +456,7 @@ function IDRStartWait::serveQueue()
 		// them also.
 		if (%point $= "")
 			break;
-		echo("Infinite Deathrace:" SPC %client.getPlayerName() SPC "leaves the spawn queue after" SPC %time SPC "ms, rules=" @ %rules);
+		echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "leaves the spawn queue after" SPC %time SPC "ms, rules=" @ %rules);
 		IDRStartWait::finish(%client, %point);
 	}
 	if ($IDR::SpawnQueue::Count == 0)
@@ -558,7 +558,7 @@ function IDRStartWait::cancel(%client)
 		%body.setTransform(%home);
 		%body.setVelocity("0 0 0");
 	}
-	echo("Infinite Deathrace:" SPC %client.getPlayerName() SPC "wait cancelled.");
+	echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "wait cancelled.");
 }
 
 // Before a track reset.

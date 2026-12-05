@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// Infinite Deathrace config: player and vehicle spawns.
+// Infinite Death Race config: player and vehicle spawns.
 //
 // main.cs loads this file.
 //-----------------------------------------------------------------------------

@@ -53,7 +53,7 @@ function serverCmdSetScore(%client, %amount, %word0, %word1, %word2, %word3, %wo
 	%note = "";
 	if (!isObject(%target.idrSave))
 		%note = " This player has no save data.";
-	echo("Infinite Deathrace: /setScore by" SPC %client.getPlayerName() @ ":" SPC %target.getPlayerName() SPC "=" SPC %amount);
+	echo("Infinite Death Race: /setScore by" SPC %client.getPlayerName() @ ":" SPC %target.getPlayerName() SPC "=" SPC %amount);
 	messageClient(%client, '', "\c6The score of\c3" SPC %target.getPlayerName() SPC "\c6is now\c3" SPC %amount @ "\c6." @ %note);
 	if (%target != %client)
 		messageClient(%target, '', "\c6An admin set your score to\c3" SPC %amount @ "\c6.");

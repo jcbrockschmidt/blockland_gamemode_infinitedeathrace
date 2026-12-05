@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// Infinite Deathrace config: the spawn room and the Start Racing event.
+// Infinite Death Race config: the spawn room and the Start Racing event.
 //
 // main.cs loads this file. The file, height and brick values apply at the next
 // /reloadSpawn.
@@ -11,7 +11,7 @@
 // The save file of the spawn room. It needs at least one spawn brick, and one
 // brick with the event onPlayerTouch -> Client -> StartRacing (the portal). It
 // must contain no empty lines.
-$IDR::SpawnRoom::File = "Add-Ons/Gamemode_InfiniteDeathrace/spawn_room.bls";
+$IDR::SpawnRoom::File = "Add-Ons/Gamemode_Infinite_Death_Race/spawn_room.bls";
 // The server adds this to the height of every brick in the file. It must be a
 // multiple of 0.2 (the height of a plate). It must be much more than the visible
 // distance of the environment, so that no player on the track sees the room.

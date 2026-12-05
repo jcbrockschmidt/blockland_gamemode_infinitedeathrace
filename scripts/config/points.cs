@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// Infinite Deathrace config: points.
+// Infinite Death Race config: points.
 //
 // main.cs loads this file.
 //-----------------------------------------------------------------------------
@@ -7,7 +7,7 @@
 //=============================================================================
 // Points (scripts/scoring/): every setting that gives or removes points
 //
-// These values are the defaults of Slayer preferences. The "Infinite Deathrace"
+// These values are the defaults of Slayer preferences. The "Infinite Death Race"
 // game mode (scripts/hooks.cs) and scripts/scoring/prefs.cs give them to
 // Slayer when the minigame starts. Thus, they also show in the Slayer menu.
 // A change in the menu stays until the server stops. A change here is

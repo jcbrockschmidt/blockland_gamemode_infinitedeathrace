@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// Infinite Deathrace config: checkpoints.
+// Infinite Death Race config: checkpoints.
 //
 // main.cs loads this file.
 //-----------------------------------------------------------------------------

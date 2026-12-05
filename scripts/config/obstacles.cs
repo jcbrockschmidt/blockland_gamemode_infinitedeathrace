@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// Infinite Deathrace config: obstacle types, chances and placement rules. The
+// Infinite Death Race config: obstacle types, chances and placement rules. The
 // bricks of the obstacles are in bricks.cs.
 //
 // main.cs loads this file.

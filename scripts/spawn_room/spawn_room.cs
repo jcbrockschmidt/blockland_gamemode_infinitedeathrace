@@ -105,10 +105,10 @@ function IDRSpawnRoomFirstLoad()
 	}
 	if (!isFile($IDR::SpawnRoom::File))
 	{
-		error("Infinite Deathrace:" SPC %reason);
+		error("Infinite Death Race:" SPC %reason);
 		return;
 	}
-	echo("Infinite Deathrace: spawn room load waits:" SPC %reason);
+	echo("Infinite Death Race: spawn room load waits:" SPC %reason);
 	$IDR::SpawnRoom::LoadSchedule = schedule(500, 0, "IDRSpawnRoomFirstLoad");
 }
 
@@ -141,10 +141,10 @@ function IDRSpawnRoom::onLoaded(%total, %failed)
 			%spawns++;
 	}
 	%msg = "Spawn room loaded:" SPC %count SPC "of" SPC (%total + 0) SPC "bricks," SPC %spawns SPC "spawn brick(s), height offset" SPC $IDR::SpawnRoom::HeightOffset @ ".";
-	echo("Infinite Deathrace:" SPC %msg SPC "failed=" @ (%failed + 0));
+	echo("Infinite Death Race:" SPC %msg SPC "failed=" @ (%failed + 0));
 	if (%spawns == 0)
-		error("Infinite Deathrace: the spawn room has no spawn brick. Players cannot spawn in it.");
-	echo("Infinite Deathrace: the spawn room has" SPC IDRShop::registerAll() SPC "shop item(s).");
+		error("Infinite Death Race: the spawn room has no spawn brick. Players cannot spawn in it.");
+	echo("Infinite Death Race: the spawn room has" SPC IDRShop::registerAll() SPC "shop item(s).");
 
 	if (isObject($IDR::SpawnRoom::Requester))
 		messageClient($IDR::SpawnRoom::Requester, '', "\c6" @ %msg);
@@ -210,7 +210,7 @@ function IDRSpawnRoom::killStrays()
 			continue;
 		if (getWord(%player.getPosition(), 2) >= %minZ)
 			continue;
-		echo("Infinite Deathrace:" SPC %client.getPlayerName() SPC "left the spawn room, at" SPC %player.getPosition() @ " -- killing the player.");
+		echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "left the spawn room, at" SPC %player.getPosition() @ " -- killing the player.");
 		// The player type of the room is invincible. Change it first.
 		%player.changeDataBlock($IDR::Spawn::PlayerDatablock);
 		IDRHazards::killPlayer(%player);
@@ -238,13 +238,13 @@ function serverCmdReloadSpawn(%client)
 	%reason = IDRSpawnRoom::loadRefusal();
 	if (%reason !$= "")
 	{
-		echo("Infinite Deathrace: /reloadSpawn by" SPC %client.getPlayerName() SPC "refused:" SPC %reason);
+		echo("Infinite Death Race: /reloadSpawn by" SPC %client.getPlayerName() SPC "refused:" SPC %reason);
 		messageClient(%client, '', "\c0" @ %reason);
 		return;
 	}
 
 	%deleted = IDRSpawnRoom::clear();
-	echo("Infinite Deathrace: /reloadSpawn by" SPC %client.getPlayerName() SPC "-- deleted" SPC %deleted SPC "brick(s), loading" SPC $IDR::SpawnRoom::File);
+	echo("Infinite Death Race: /reloadSpawn by" SPC %client.getPlayerName() SPC "-- deleted" SPC %deleted SPC "brick(s), loading" SPC $IDR::SpawnRoom::File);
 	$IDR::SpawnRoom::Requester = %client;
 	IDRSpawnRoom::load();
 }

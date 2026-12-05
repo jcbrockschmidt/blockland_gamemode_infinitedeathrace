@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// Infinite Deathrace config: the brick grid, brick datablocks, prints, colors
+// Infinite Death Race config: the brick grid, brick datablocks, prints, colors
 // and angle IDs.
 //
 // $IDR::ClassifyLagArclen and $IDR::MergeHoldPastMerge are placeholders here.

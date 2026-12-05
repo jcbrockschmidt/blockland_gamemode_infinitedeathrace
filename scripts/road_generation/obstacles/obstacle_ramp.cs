@@ -75,11 +75,11 @@ function IDRObstacleModifyBricks_Ramp(%obstacle, %cellSet)
 		%ramp = IDRRamp_spawn(%px, %py, IDRRamp_angleID(%heading));
 		if (isObject(%ramp))
 		{
-			echo("Infinite Deathrace: ramp placed at" SPC %px SPC %py SPC "heading=" @ %heading SPC "angleID=" @ %ramp.getAngleID() SPC "fromMiddle=" @ %bestDist SPC "try=" @ %t);
+			echo("Infinite Death Race: ramp placed at" SPC %px SPC %py SPC "heading=" @ %heading SPC "angleID=" @ %ramp.getAngleID() SPC "fromMiddle=" @ %bestDist SPC "try=" @ %t);
 			return;
 		}
 	}
-	echo("Infinite Deathrace: ramp skipped, no supported position (samples=" @ %count @ ")");
+	echo("Infinite Death Race: ramp skipped, no supported position (samples=" @ %count @ ")");
 }
 
 // The angleID of a ramp that climbs toward the grid axis nearest to %heading

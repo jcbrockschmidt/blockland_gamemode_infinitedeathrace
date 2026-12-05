@@ -155,7 +155,7 @@ function IDRStats::showOnline(%client, %target)
 		messageClient(%client, '', "\c3" @ %target.getPlayerName() SPC "\c0has no save data.");
 		return;
 	}
-	echo("Infinite Deathrace: /stats by" SPC %client.getPlayerName() SPC "for" SPC %target.getPlayerName());
+	echo("Infinite Death Race: /stats by" SPC %client.getPlayerName() SPC "for" SPC %target.getPlayerName());
 	IDRStats::send(%client, %target.idrSave, %target.getPlayerName(), "now");
 }
 
@@ -164,7 +164,7 @@ function IDRStats::showOnline(%client, %target)
 function IDRStats::showSaved(%client, %data)
 {
 	%name = IDRSave::get(%data, "name");
-	echo("Infinite Deathrace: /stats by" SPC %client.getPlayerName() SPC "for" SPC %name SPC "(not in the game)");
+	echo("Infinite Death Race: /stats by" SPC %client.getPlayerName() SPC "for" SPC %name SPC "(not in the game)");
 	IDRStats::send(%client, %data, %name, getWord(IDRSave::get(%data, "lastSeen"), 0));
 }
 
@@ -284,7 +284,7 @@ function serverCmdIDRResetPlayerConfirm(%client)
 
 	if (%reason !$= "")
 	{
-		echo("Infinite Deathrace: /resetPlayerData refused for" SPC %client.getPlayerName() @ ":" SPC %reason);
+		echo("Infinite Death Race: /resetPlayerData refused for" SPC %client.getPlayerName() @ ":" SPC %reason);
 		messageClient(%client, '', "\c0" @ %reason);
 		return;
 	}
@@ -308,7 +308,7 @@ function IDRDataReset::apply(%admin, %target)
 	// die, so the new stats get no death.
 	%target.spawnPlayer();
 
-	echo("Infinite Deathrace: /resetPlayerData by" SPC %admin.getPlayerName() SPC "(BL_ID" SPC %admin.getBLID() @ "): reset the data of" SPC %target.getPlayerName() SPC "(BL_ID" SPC %target.getBLID() @ "), file" SPC %path SPC "written=" @ %written);
+	echo("Infinite Death Race: /resetPlayerData by" SPC %admin.getPlayerName() SPC "(BL_ID" SPC %admin.getBLID() @ "): reset the data of" SPC %target.getPlayerName() SPC "(BL_ID" SPC %target.getBLID() @ "), file" SPC %path SPC "written=" @ %written);
 	%note = "";
 	if (!%written)
 		%note = " The new file is not written yet. See the server console.";

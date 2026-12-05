@@ -100,7 +100,7 @@ ADDON Weapon_Grenades
 ADDON Gamemode_Slayer
 
 // This gamemode
-ADDON Gamemode_InfiniteDeathrace
+ADDON Gamemode_Infinite_Death_Race
 
 MUSIC After_School_Special
 MUSIC Ambient_Deep
@@ -148,7 +148,7 @@ $EnvGuiServer::WaterScrollY 0
 // that they are sufficient.
 $Server::Quota::Schedules 999;
 $Server::QuotaLAN::Schedules 999;
-$Server::WelcomeMessage \c2Welcome to Infinite Deathrace, %1.
+$Server::WelcomeMessage \c2Welcome to Infinite Death Race, %1.
 $Server::MaxBricksPerSecond 1000
 $Server::MaxPhysVehicles_Total 100
 $Server::MaxPlayerVehicles_Total 200

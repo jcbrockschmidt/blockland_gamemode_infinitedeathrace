@@ -49,7 +49,7 @@ function IDRPipeline::init()
 
 	IDRCheckpoints::init();
 
-	echo("Infinite Deathrace: IDRPipeline::init() complete. brickCount=" @ $IDR::Grid::BrickSet.getCount() SPC "spawnOK=" @ $IDR::Debug::SpawnSuccessCount SPC "spawnFail=" @ $IDR::Debug::SpawnFailureCount SPC "iteration=" @ IDRPathGenerator::iteration() SPC "checkpoints=" @ IDRCheckpoints::count());
+	echo("Infinite Death Race: IDRPipeline::init() complete. brickCount=" @ $IDR::Grid::BrickSet.getCount() SPC "spawnOK=" @ $IDR::Debug::SpawnSuccessCount SPC "spawnFail=" @ $IDR::Debug::SpawnFailureCount SPC "iteration=" @ IDRPathGenerator::iteration() SPC "checkpoints=" @ IDRCheckpoints::count());
 }
 
 // Deletes every checkpoint, every spawned brick, all data of pending cells,
@@ -161,7 +161,7 @@ function IDRPipelineArmCheckpoint(%token)
 	if (!isObject(%cp))
 		return;  // a prune or a reset removed it before its bricks were done
 	IDRCheckpoints::arm(%cp);
-	echo("Infinite Deathrace: checkpoint armed section=" @ %cp.sectionId SPC "lag=" @ (IDRPathGenerator::iteration() - %cp.sectionId) SPC "W=" @ IDRCheckpoints::watermark());
+	echo("Infinite Death Race: checkpoint armed section=" @ %cp.sectionId SPC "lag=" @ (IDRPathGenerator::iteration() - %cp.sectionId) SPC "W=" @ IDRCheckpoints::watermark());
 }
 
 function IDRPipeline_onReached(%sectionId, %advanceBy, %anchor)
@@ -205,7 +205,7 @@ function IDRPipeline::topUp()
 		%extra++;
 	}
 	if (%extra > 0)
-		echo("Infinite Deathrace: topUp ran" SPC %extra SPC "extra iteration(s) -- live=" @ IDRCheckpoints::liveCount() SPC "W=" @ IDRCheckpoints::watermark() SPC "iteration=" @ IDRPathGenerator::iteration());
+		echo("Infinite Death Race: topUp ran" SPC %extra SPC "extra iteration(s) -- live=" @ IDRCheckpoints::liveCount() SPC "W=" @ IDRCheckpoints::watermark() SPC "iteration=" @ IDRPathGenerator::iteration());
 	return %extra;
 }
 
@@ -227,7 +227,7 @@ function IDRPipeline::advance(%iterations, %leaderArclen)
 
 	// Debug summary: one line for each advance, so that console.log shows the
 	// state of the whole pipeline.
-	echo("Infinite Deathrace: advance n=" @ %iterations SPC "topUp=" @ %extra SPC "iteration=" @ IDRPathGenerator::iteration() SPC "W=" @ IDRCheckpoints::watermark()
+	echo("Infinite Death Race: advance n=" @ %iterations SPC "topUp=" @ %extra SPC "iteration=" @ IDRPathGenerator::iteration() SPC "W=" @ IDRCheckpoints::watermark()
 		SPC "leaderArclen=" @ %leader SPC "frontArclen=" @ IDRPathGenerator::frontArclen()
 		SPC "checkpoints=" @ IDRCheckpoints::count() SPC "work=" @ $IDR::Pipeline::WorkGroup.getCount()
 		SPC "sampleQueue=" @ $IDR::Grid::SampleQueue.getCount() SPC "pending=" @ $IDR::Grid::Pending.getCount()

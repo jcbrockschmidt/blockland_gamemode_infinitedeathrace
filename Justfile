@@ -1,6 +1,6 @@
 set windows-shell := ["powershell.exe", "-NoProfile", "-Command"]
 
-zip_name := "Gamemode_InfiniteDeathrace.zip"
+zip_name := "Gamemode_Infinite_Death_Race.zip"
 
 # Allowlist of what the game needs. Add each new top-level file here.
 files := (

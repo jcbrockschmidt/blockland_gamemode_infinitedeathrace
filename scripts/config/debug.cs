@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// Infinite Deathrace config: TEMPORARY debug settings.
+// Infinite Death Race config: TEMPORARY debug settings.
 //
 // main.cs loads this file.
 //-----------------------------------------------------------------------------

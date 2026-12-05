@@ -51,7 +51,7 @@ function IDRVehicle::create(%pos, %heading, %miniGame)
 	%dataBlock = $IDR::Spawn::VehicleDatablock;
 	if (!isObject(%dataBlock))
 	{
-		error("Infinite Deathrace: vehicle datablock" SPC %dataBlock SPC "does not exist. Is Vehicle_Jeep enabled?");
+		error("Infinite Death Race: vehicle datablock" SPC %dataBlock SPC "does not exist. Is Vehicle_Jeep enabled?");
 		return 0;
 	}
 
@@ -65,7 +65,7 @@ function IDRVehicle::create(%pos, %heading, %miniGame)
 	IDRQuota::restore(%oldQuota);
 	if (!isObject(%vehicle))
 	{
-		error("Infinite Deathrace: failed to create vehicle" SPC %dataBlock);
+		error("Infinite Death Race: failed to create vehicle" SPC %dataBlock);
 		return 0;
 	}
 	MissionCleanup.add(%vehicle);
@@ -156,7 +156,7 @@ function IDRVehicle::publicOwnerBrick()
 	};
 	if (!isObject(%brick))
 	{
-		error("Infinite Deathrace: IDRVehicle::publicOwnerBrick() -- could not make the brick (datablock" SPC $IDR::Spawn::PublicOwnerDatablock @ ")");
+		error("Infinite Death Race: IDRVehicle::publicOwnerBrick() -- could not make the brick (datablock" SPC $IDR::Spawn::PublicOwnerDatablock @ ")");
 		return 0;
 	}
 	BrickGroup_888888.add(%brick);
@@ -165,6 +165,6 @@ function IDRVehicle::publicOwnerBrick()
 	%brick.setColliding(0);
 	%brick.setRaycasting(0);
 	$IDR::Spawn::PublicOwner = %brick;
-	echo("Infinite Deathrace: made the public vehicle owner brick" SPC %brick SPC "in" SPC %brick.getGroup().getName());
+	echo("Infinite Death Race: made the public vehicle owner brick" SPC %brick SPC "in" SPC %brick.getGroup().getName());
 	return %brick;
 }

@@ -1,4 +1,4 @@
-# Infinite Deathrace
+# Infinite Death Race
 
 A [Blockland](https://www.blockland.us/) gamemode where players race and fight on an infinitely generating track.
 
@@ -36,7 +36,7 @@ From the root of this repository, run:
 just build
 ```
 
-This creates `Gamemode_InfiniteDeathrace.zip` in the same folder. To put the zip
+This creates `Gamemode_Infinite_Death_Race.zip` in the same folder. To put the zip
 somewhere else, give the path of an existing folder:
 
 ```
@@ -79,7 +79,7 @@ To reload all files in `scripts/config/` while the server runs, type this in the
 console:
 
 ```
-exec("Add-Ons/Gamemode_InfiniteDeathrace/scripts/config/main.cs");
+exec("Add-Ons/Gamemode_Infinite_Death_Race/scripts/config/main.cs");
 ```
 
 The comment in `scripts/config/main.cs` tells you when a new value applies.

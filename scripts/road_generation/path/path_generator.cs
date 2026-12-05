@@ -22,7 +22,7 @@ function IDRPathGenerator::allocControlId()
 
 function IDRPathGenerator::init()
 {
-	echo("Infinite Deathrace: IDRPathGenerator::init() starting...");
+	echo("Infinite Death Race: IDRPathGenerator::init() starting...");
 	$IDR::Road::NextControlId = 0;
 	$IDR::Road::NextBranchId = 1;
 	$IDR::Road::Iteration = 0;
@@ -49,7 +49,7 @@ function IDRPathGenerator::init()
 	$IDR::Road::ForkChunksElapsed = 0;
 
 	IDRPathGenerator::seedStart();
-	echo("Infinite Deathrace: IDRPathGenerator::init() done. frontArclen=" @ IDRPathGenerator::frontArclen() SPC "placedNodes=" @ $IDR::Road::Main.placedCount());
+	echo("Infinite Death Race: IDRPathGenerator::init() done. frontArclen=" @ IDRPathGenerator::frontArclen() SPC "placedNodes=" @ $IDR::Road::Main.placedCount());
 }
 
 // Makes an initial window of road immediately at startup, so that the very

@@ -243,8 +243,8 @@ function serverCmdDCPOutlines(%client)
 		else
 			IDRCheckpointOutlines::destroy(%cp);
 	}
-	echo("Infinite Deathrace: /dcpoutlines called by" SPC %client.getPlayerName() SPC "-- show=" @ $IDR::Debug::ShowCheckpoints SPC "checkpoints=" @ %count);
-	commandToClient(%client, 'centerPrint', "Infinite Deathrace: checkpoint outlines" SPC ($IDR::Debug::ShowCheckpoints ? "on" : "off") @ ".", 3);
+	echo("Infinite Death Race: /dcpoutlines called by" SPC %client.getPlayerName() SPC "-- show=" @ $IDR::Debug::ShowCheckpoints SPC "checkpoints=" @ %count);
+	commandToClient(%client, 'centerPrint', "Infinite Death Race: checkpoint outlines" SPC ($IDR::Debug::ShowCheckpoints ? "on" : "off") @ ".", 3);
 }
 
 // Returns true if the world point %pos is inside any checkpoint (armed or not).
@@ -290,7 +290,7 @@ function IDRCheckpointOutlines::coverageReport()
 				continue;
 			%missed++;
 			if (%badPoints < 10)
-				echo("Infinite Deathrace: /dcpcheck uncovered point" SPC %pt[%p] SPC "brick" SPC %brick SPC "gx/gy" SPC %brick.gx SPC %brick.gy SPC "branch" SPC %brick.branchId SPC "arclen" SPC %brick.arclen);
+				echo("Infinite Death Race: /dcpcheck uncovered point" SPC %pt[%p] SPC "brick" SPC %brick SPC "gx/gy" SPC %brick.gx SPC %brick.gy SPC "branch" SPC %brick.branchId SPC "arclen" SPC %brick.arclen);
 			%badPoints++;
 		}
 		if (%missed > 0)
@@ -306,8 +306,8 @@ function serverCmdDCPCheck(%client)
 
 	%report = IDRCheckpointOutlines::coverageReport();
 	%msg = "bricks=" @ getWord(%report, 0) SPC "uncoveredBricks=" @ getWord(%report, 1) SPC "uncoveredPoints=" @ getWord(%report, 2) SPC "checkpoints=" @ IDRCheckpoints::count() SPC "W=" @ IDRCheckpoints::watermark();
-	echo("Infinite Deathrace: /dcpcheck called by" SPC %client.getPlayerName() SPC "--" SPC %msg);
-	commandToClient(%client, 'centerPrint', "Infinite Deathrace: " @ %msg, 5);
+	echo("Infinite Death Race: /dcpcheck called by" SPC %client.getPlayerName() SPC "--" SPC %msg);
+	commandToClient(%client, 'centerPrint', "Infinite Death Race: " @ %msg, 5);
 }
 
 function serverCmdDCPTele(%client, %offset)
@@ -329,10 +329,10 @@ function serverCmdDCPTele(%client, %offset)
 			break;
 		}
 	}
-	echo("Infinite Deathrace: /dcptele called by" SPC %client.getPlayerName() SPC "-- offset=" @ %offset SPC "section=" @ %target SPC "checkpoint=" @ %found SPC "armed=" @ (%found ? %found.armed : "N/A"));
+	echo("Infinite Death Race: /dcptele called by" SPC %client.getPlayerName() SPC "-- offset=" @ %offset SPC "section=" @ %target SPC "checkpoint=" @ %found SPC "armed=" @ (%found ? %found.armed : "N/A"));
 	if (!%found || !isObject(%client.player))
 	{
-		commandToClient(%client, 'centerPrint', "Infinite Deathrace: no checkpoint for section" SPC %target SPC "(or no player body).", 3);
+		commandToClient(%client, 'centerPrint', "Infinite Death Race: no checkpoint for section" SPC %target SPC "(or no player body).", 3);
 		return;
 	}
 

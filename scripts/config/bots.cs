@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// Infinite Deathrace config: AI drivers.
+// Infinite Death Race config: AI drivers.
 //
 // main.cs loads this file.
 //-----------------------------------------------------------------------------

@@ -284,16 +284,16 @@ function IDRSave::load(%base)
 	if (IDRSave::readFile(%data, %source))
 	{
 		%data.dirty = (%source $= %tmp);
-		echo("Infinite Deathrace: loaded save data from" SPC %source);
+		echo("Infinite Death Race: loaded save data from" SPC %source);
 	}
 	else if (isFile(%path))
 	{
-		error("Infinite Deathrace: cannot read the save file" SPC %path @ ". The player gets no save data, and the file stays as it is.");
+		error("Infinite Death Race: cannot read the save file" SPC %path @ ". The player gets no save data, and the file stays as it is.");
 		%data.delete();
 		return 0;
 	}
 	else
-		echo("Infinite Deathrace: no save file" SPC %path @ ", new player");
+		echo("Infinite Death Race: no save file" SPC %path @ ", new player");
 
 	IDRSave::setDefaults(%data);
 
@@ -351,7 +351,7 @@ function IDRSave::write(%data, %reason)
 	%file = new FileObject();
 	if (!%file.openForWrite(%data.tmpPath))
 	{
-		error("Infinite Deathrace: cannot write" SPC %data.tmpPath);
+		error("Infinite Death Race: cannot write" SPC %data.tmpPath);
 		%file.delete();
 		return false;
 	}
@@ -369,14 +369,14 @@ function IDRSave::write(%data, %reason)
 	fileCopy(%data.tmpPath, %data.path);
 	if (!IDRSave::isCompleteFile(%data.path))
 	{
-		error("Infinite Deathrace: the copy to" SPC %data.path SPC "failed. The data is in" SPC %data.tmpPath);
+		error("Infinite Death Race: the copy to" SPC %data.path SPC "failed. The data is in" SPC %data.tmpPath);
 		return false;
 	}
 	fileDelete(%data.tmpPath);
 
 	%data.dirty = false;
 	$IDR::Save::WriteCount++;
-	echo("Infinite Deathrace: saved" SPC %data.path SPC "(" @ %reason @ ") points=" @ %data.val["currentPoints"] SPC "allTime=" @ %data.val["allTimePoints"] SPC "playtime=" @ %data.val["playtimeSeconds"] SPC "writes=" @ $IDR::Save::WriteCount);
+	echo("Infinite Death Race: saved" SPC %data.path SPC "(" @ %reason @ ") points=" @ %data.val["currentPoints"] SPC "allTime=" @ %data.val["allTimePoints"] SPC "playtime=" @ %data.val["playtimeSeconds"] SPC "writes=" @ $IDR::Save::WriteCount);
 	return true;
 }
 
@@ -418,7 +418,7 @@ function IDRSave::attach(%client)
 	%base = IDRSave::basePath(%client);
 	if (%base $= "")
 	{
-		warn("Infinite Deathrace:" SPC %client.getPlayerName() SPC "has no BL_ID or no name, so no save data.");
+		warn("Infinite Death Race:" SPC %client.getPlayerName() SPC "has no BL_ID or no name, so no save data.");
 		return;
 	}
 	%data = IDRSave::load(%base);
@@ -426,7 +426,7 @@ function IDRSave::attach(%client)
 		return;
 	if (isObject(%data.owner) && %data.owner != %client)
 	{
-		warn("Infinite Deathrace:" SPC %client.getPlayerName() SPC "has the same save file as" SPC %data.owner.getPlayerName() SPC "(" @ %base @ "), so no save data.");
+		warn("Infinite Death Race:" SPC %client.getPlayerName() SPC "has the same save file as" SPC %data.owner.getPlayerName() SPC "(" @ %base @ "), so no save data.");
 		return;
 	}
 	%data.owner = %client;
@@ -462,7 +462,7 @@ function IDRSave::warnSameLanName(%client)
 	messageClient(%client, '', %font @ "\c0WARNING: Another player has your LAN name!");
 	messageClient(%client, '', %font @ "\c3Disconnect, change your LAN name, and join again.");
 	messageClient(%client, '', %font @ "\c3If you stay, your points are not saved and you can have other problems.");
-	warn("Infinite Deathrace: two players have the LAN name" SPC %client.getPlayerName() @ ". The new player got a warning.");
+	warn("Infinite Death Race: two players have the LAN name" SPC %client.getPlayerName() @ ". The new player got a warning.");
 }
 
 // Writes the data of %client and removes it from the client. The cache keeps it.
@@ -580,7 +580,7 @@ function IDRSave::shutdown(%reason)
 {
 	if (!isObject(IDR_SaveCache))
 		return;
-	echo("Infinite Deathrace: writing all save data (" @ %reason @ ")");
+	echo("Infinite Death Race: writing all save data (" @ %reason @ ")");
 	cancel($IDR::Save::FlushSchedule);
 	IDRSave::flushAll(%reason);
 	%count = ClientGroup.getCount();

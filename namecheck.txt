@@ -1,1 +1,1 @@
-Gamemode_InfiniteDeathrace
+Gamemode_Infinite_Death_Race

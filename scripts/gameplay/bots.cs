@@ -83,8 +83,8 @@ function IDRBots::init()
 	cancel($IDR::Bot::TickSchedule);
 	$IDR::Bot::TickSchedule = schedule($IDR::Bot::ThinkMS, 0, "IDRBotTick");
 	if ($IDR::Bot::DespawnAhead <= $IDR::Bot::SpawnAhead + $IDR::Bot::SpawnSpread)
-		error("Infinite Deathrace: $IDR::Bot::DespawnAhead (" @ $IDR::Bot::DespawnAhead @ ") must be more than SpawnAhead + SpawnSpread (" @ ($IDR::Bot::SpawnAhead + $IDR::Bot::SpawnSpread) @ "), else new bots can be deleted immediately.");
-	echo("Infinite Deathrace: IDRBots::init() -- count=" @ $IDR::Bot::Count SPC "spawnAhead=" @ $IDR::Bot::SpawnAhead SPC "staggerMS=" @ $IDR::Bot::SpawnStaggerMS SPC "moveSpeed=" @ $IDR::Bot::MoveSpeed);
+		error("Infinite Death Race: $IDR::Bot::DespawnAhead (" @ $IDR::Bot::DespawnAhead @ ") must be more than SpawnAhead + SpawnSpread (" @ ($IDR::Bot::SpawnAhead + $IDR::Bot::SpawnSpread) @ "), else new bots can be deleted immediately.");
+	echo("Infinite Death Race: IDRBots::init() -- count=" @ $IDR::Bot::Count SPC "spawnAhead=" @ $IDR::Bot::SpawnAhead SPC "staggerMS=" @ $IDR::Bot::SpawnStaggerMS SPC "moveSpeed=" @ $IDR::Bot::MoveSpeed);
 }
 
 // A plain name (no namespace), so that schedule() can call it.
@@ -113,7 +113,7 @@ function IDRBots::clearAll()
 			$IDR::BotWrecks.getObject(%i).delete();
 	}
 	$IDR::Bot::NextSpawnTime = getSimTime() + $IDR::Bot::SpawnStaggerMS;
-	echo("Infinite Deathrace: IDRBots::clearAll() deleted" SPC %count SPC "bot(s).");
+	echo("Infinite Death Race: IDRBots::clearAll() deleted" SPC %count SPC "bot(s).");
 }
 
 //-----------------------------------------------------------------------------
@@ -180,7 +180,7 @@ function IDRBots::removeReason(%bot)
 function IDRBots::remove(%bot, %reason)
 {
 	$IDR::Bot::RemoveCount++;
-	echo("Infinite Deathrace: bot" SPC %bot SPC "removed (" @ %reason @ ") at" SPC %bot.getPosition() SPC "seg=" @ %bot.idrSeg SPC "leaderArclen=" @ IDRPipeline::leaderArclen() SPC "alive=" @ ($IDR::BotSet.getCount() - 1) SPC "spawned=" @ $IDR::Bot::SpawnCount SPC "removed=" @ $IDR::Bot::RemoveCount);
+	echo("Infinite Death Race: bot" SPC %bot SPC "removed (" @ %reason @ ") at" SPC %bot.getPosition() SPC "seg=" @ %bot.idrSeg SPC "leaderArclen=" @ IDRPipeline::leaderArclen() SPC "alive=" @ ($IDR::BotSet.getCount() - 1) SPC "spawned=" @ $IDR::Bot::SpawnCount SPC "removed=" @ $IDR::Bot::RemoveCount);
 	if (%reason $= "dead")
 	{
 		$IDR::BotSet.remove(%bot);
@@ -252,7 +252,7 @@ function IDRBots::bail(%bot)
 	// segment.
 	if (!%bot.idrWaiting)
 		%bot.setMoveDestination(%bot.idrTargetX SPC %bot.idrTargetY SPC $IDR::Grid::RoadTopZ);
-	echo("Infinite Deathrace: bot" SPC %bot SPC "left jeep" SPC %vehicle SPC "-- on foot at" SPC %bot.getPosition() SPC "seg=" @ %bot.idrSeg);
+	echo("Infinite Death Race: bot" SPC %bot SPC "left jeep" SPC %vehicle SPC "-- on foot at" SPC %bot.getPosition() SPC "seg=" @ %bot.idrSeg);
 }
 
 // A plain name, so that schedule() can call it.
@@ -296,11 +296,11 @@ function IDRBots::updateWrecks()
 		{
 			$IDR::BotWrecks.remove(%vehicle);
 			$IDR::Vehicles.add(%vehicle);
-			echo("Infinite Deathrace: a player took the abandoned jeep" SPC %vehicle);
+			echo("Infinite Death Race: a player took the abandoned jeep" SPC %vehicle);
 		}
 		else if (%vehicle.getDamageState() $= "Enabled" && getSimTime() >= %vehicle.idrExpireTime)
 		{
-			echo("Infinite Deathrace: abandoned jeep" SPC %vehicle SPC "expired");
+			echo("Infinite Death Race: abandoned jeep" SPC %vehicle SPC "expired");
 			%vehicle.delete();
 		}
 	}
@@ -378,7 +378,7 @@ function IDRBots::steer(%bot)
 	{
 		%bot.idrWaiting = true;
 		%bot.stop();
-		echo("Infinite Deathrace: bot" SPC %bot SPC "waits at seg=" @ %bot.idrSeg SPC "-- the next segment is not ready");
+		echo("Infinite Death Race: bot" SPC %bot SPC "waits at seg=" @ %bot.idrSeg SPC "-- the next segment is not ready");
 	}
 }
 
@@ -455,7 +455,7 @@ function IDRBots::spawn()
 	%point = IDRBots::findSpawnPoint();
 	if (%point $= "")
 	{
-		echo("Infinite Deathrace: IDRBots::spawn() found no clear spawn point -- leaderArclen=" @ IDRPipeline::leaderArclen() SPC "frontArclen=" @ IDRPathGenerator::frontArclen());
+		echo("Infinite Death Race: IDRBots::spawn() found no clear spawn point -- leaderArclen=" @ IDRPipeline::leaderArclen() SPC "frontArclen=" @ IDRPathGenerator::frontArclen());
 		return 0;
 	}
 	%index = getWord(%point, 0);
@@ -465,7 +465,7 @@ function IDRBots::spawn()
 	%botData = $IDR::Bot::PlayerDatablock;
 	if (!isObject(%botData))
 	{
-		error("Infinite Deathrace: IDRBots::spawn() -- bot datablock" SPC %botData SPC "does not exist.");
+		error("Infinite Death Race: IDRBots::spawn() -- bot datablock" SPC %botData SPC "does not exist.");
 		return 0;
 	}
 	%vehicle = IDRVehicle::create(%pos, %heading, IDRMinigame());
@@ -481,7 +481,7 @@ function IDRBots::spawn()
 	IDRQuota::restore(%oldQuota);
 	if (!isObject(%bot))
 	{
-		error("Infinite Deathrace: IDRBots::spawn() -- failed to create the bot.");
+		error("Infinite Death Race: IDRBots::spawn() -- failed to create the bot.");
 		%vehicle.delete();
 		return 0;
 	}
@@ -507,7 +507,7 @@ function IDRBots::spawn()
 	IDRBots::startDriving(%bot, %vehicle, %index + 1);
 
 	$IDR::Bot::SpawnCount++;
-	echo("Infinite Deathrace: bot" SPC %bot SPC "spawned in" SPC %vehicle SPC "at" SPC %pos SPC "node=" @ %index SPC "nodeArclen=" @ $IDR::Road::Main.placedAtIndex(%index).arclen SPC "leaderArclen=" @ IDRPipeline::leaderArclen() SPC "mounted=" @ (%bot.getObjectMount() == %vehicle) SPC "alive=" @ $IDR::BotSet.getCount() SPC "spawned=" @ $IDR::Bot::SpawnCount);
+	echo("Infinite Death Race: bot" SPC %bot SPC "spawned in" SPC %vehicle SPC "at" SPC %pos SPC "node=" @ %index SPC "nodeArclen=" @ $IDR::Road::Main.placedAtIndex(%index).arclen SPC "leaderArclen=" @ IDRPipeline::leaderArclen() SPC "mounted=" @ (%bot.getObjectMount() == %vehicle) SPC "alive=" @ $IDR::BotSet.getCount() SPC "spawned=" @ $IDR::Bot::SpawnCount);
 	return %bot;
 }
 

@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// Infinite Deathrace config: loadouts and item drops (scripts/spawn_room/
+// Infinite Death Race config: loadouts and item drops (scripts/spawn_room/
 // loadout.cs, scripts/gameplay/item_drops.cs).
 //
 // main.cs loads this file. All values apply at once.

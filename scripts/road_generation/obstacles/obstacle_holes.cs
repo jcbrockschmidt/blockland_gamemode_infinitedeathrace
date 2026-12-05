@@ -151,7 +151,7 @@ function IDRObstacleModifyBricks_Holes(%obstacle, %cellSet)
 			%holeCount[%kind]++;
 		}
 	}
-	echo("Infinite Deathrace: holes placed=" @ %obstacle.holeCount SPC "cells=" @ %count
+	echo("Infinite Death Race: holes placed=" @ %obstacle.holeCount SPC "cells=" @ %count
 		SPC "1x1=" @ %holeCount["1x1"] SPC "1x2=" @ %holeCount["1x2"] SPC "2x2=" @ %holeCount["2x2"] SPC "wedges=" @ %wedgeCount SPC "removed=" @ %removedCount
 		SPC "tries=" @ %tries SPC "ms=" @ (getRealTime() - %startMs));
 }

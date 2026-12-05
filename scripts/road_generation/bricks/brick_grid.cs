@@ -90,7 +90,7 @@ function BrickGrid::init()
 	// All spike bricks have the same width (see obstacle_spikes.cs).
 	%spikeId = nameToID(getField($IDR::Brick::SpikeDatablocks, 0));
 	$IDR::Grid::SpikeWidth = %spikeId.brickSizeX * 0.5;
-	echo("Infinite Deathrace: BrickGrid::init() BrickSize =" SPC $IDR::Grid::BrickSize SPC "BaseZ =" SPC $IDR::Grid::BaseZ);
+	echo("Infinite Death Race: BrickGrid::init() BrickSize =" SPC $IDR::Grid::BrickSize SPC "BaseZ =" SPC $IDR::Grid::BaseZ);
 	IDRDeriveGridConfig();
 
 	// The one merge hold (see BrickGrid::openMergeHold/mergeHoldFrom).

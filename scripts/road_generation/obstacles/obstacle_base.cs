@@ -212,7 +212,7 @@ function IDRObstacle_plantExact(%dataBlock, %position, %angleID, %colorID, %prin
 		return 0;
 	if (vectorDist(%brick.getPosition(), %position) > $IDR::Obstacle::Epsilon)
 	{
-		error("Infinite Deathrace: the engine moved a" SPC %label SPC "brick from" SPC %position SPC "to" SPC %brick.getPosition());
+		error("Infinite Death Race: the engine moved a" SPC %label SPC "brick from" SPC %position SPC "to" SPC %brick.getPosition());
 		%brick.delete();
 		return 0;
 	}

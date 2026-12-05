@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// Infinite Deathrace: configuration loader.
+// Infinite Death Race: configuration loader.
 //
 // This folder contains every tunable constant of the add-on, in the $IDR::*
 // namespace, in one file for each subject. This file loads all of them. The road,
@@ -12,7 +12,7 @@
 //
 // To reload all config files while the server runs, type this in the console:
 //
-//   exec("Add-Ons/Gamemode_InfiniteDeathrace/scripts/config/main.cs");
+//   exec("Add-Ons/Gamemode_Infinite_Death_Race/scripts/config/main.cs");
 //
 // A reload replaces every value that you changed in the console or in the game
 // (for example, with /dcpoutlines). When a new value applies:
@@ -45,4 +45,4 @@ exec("./debug.cs");
 if (isFunction("IDRDeriveGridConfig") && $IDR::Grid::BrickSize !$= "")
 	IDRDeriveGridConfig();
 
-echo("Infinite Deathrace: config loaded.");
+echo("Infinite Death Race: config loaded.");

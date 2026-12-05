@@ -65,7 +65,7 @@ function IDRObstacleModifyBricks_Bumps(%obstacle, %cellSet)
 	%maxY = (%maxGy + 1) * %size - %q;
 	if (%maxX < %minX || %maxY < %minY)
 	{
-		echo("Infinite Deathrace: bumps skipped, obstacle is too small (" @ %count SPC "cells)");
+		echo("Infinite Death Race: bumps skipped, obstacle is too small (" @ %count SPC "cells)");
 		return;
 	}
 
@@ -98,7 +98,7 @@ function IDRObstacleModifyBricks_Bumps(%obstacle, %cellSet)
 		else
 			%failed++;
 	}
-	echo("Infinite Deathrace: bumps placed=" @ %placed SPC "target=" @ %target SPC "cells=" @ %count
+	echo("Infinite Death Race: bumps placed=" @ %placed SPC "target=" @ %target SPC "cells=" @ %count
 		SPC "tries=" @ %t SPC "rejectSupport=" @ %rejectSupport SPC "rejectClear=" @ %rejectClear SPC "plantFailed=" @ %failed);
 }
 

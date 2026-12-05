@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// Infinite Deathrace: players race and fight on a road that has no end.
+// Infinite Death Race: players race and fight on a road that has no end.
 //
 // This file is only a small loader. Every real file is in scripts/, divided by
 // subject:
@@ -90,6 +90,12 @@ forceRequiredAddOn("Weapon_AEBase");
 forceRequiredAddOn("Weapon_AEBase_BreachEnter");
 forceRequiredAddOn("Weapon_AEBase_Rallypack");
 forceRequiredAddOn("Weapon_Grenades");
+
+// The "Game Mode" name in the server browser. The base game makes it from the
+// folder name, but the full name is too long for the browser. The condition keeps
+// the name "Custom" for a host who enables this add-on in a custom game.
+if ($GameModeArg $= "Add-Ons/Gamemode_Infinite_Death_Race/gamemode.txt")
+	$GameModeDisplayName = "Inf Death Race";
 
 exec("./scripts/config/main.cs");
 exec("./scripts/util/math.cs");

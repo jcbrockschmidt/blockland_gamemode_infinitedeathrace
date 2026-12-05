@@ -1,5 +1,5 @@
 //-----------------------------------------------------------------------------
-// Infinite Deathrace config: player save data.
+// Infinite Death Race config: player save data.
 //
 // main.cs loads this file.
 //-----------------------------------------------------------------------------

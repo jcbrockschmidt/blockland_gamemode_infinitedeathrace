@@ -49,7 +49,7 @@ function IDRShop::touch(%player, %item)
 	// A walk into an item gives no message: the player can only pass by.
 	if (IDRShop::give(%player, %item) !$= "")
 		return;
-	echo("Infinite Deathrace:" SPC %client.getPlayerName() SPC "picked up the shop item" SPC %name);
+	echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "picked up the shop item" SPC %name);
 	IDRShop::playSound(%client, $IDR::Shop::GiveSound);
 }
 
