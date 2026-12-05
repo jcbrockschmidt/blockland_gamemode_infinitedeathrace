@@ -1,11 +1,12 @@
 //-----------------------------------------------------------------------------
 // IDRSegments: points for track progress.
 //
-// A player gets 1 point for each "Segments Per Point" new track segments. A
-// segment is one checkpoint section (see scripts/progress/checkpoints.cs).
+// A player gets "Track Progress Reward" points for each "Segments Per Track
+// Reward" new track segments. A segment is one checkpoint section (see
+// scripts/progress/checkpoints.cs).
 // State on the client:
 //   idrSegBest      the highest section id that the player reached
-//   idrSegProgress  new segments since the last point
+//   idrSegProgress  new segments since the last reward
 //   idrSegSync      true after a teleport: the next section only sets the
 //                   start position, and gives nothing
 //
@@ -42,12 +43,12 @@ function IDRSegments_onClientSection(%client, %sectionId)
 	%client.idrSegBest = %sectionId;
 
 	%mg = IDRMinigame();
-	%perPoint = %mg.idr_segmentsPerPoint;
-	if (%perPoint < 1)
+	%perReward = %mg.idr_segmentsPerReward;
+	if (%perReward < 1)
 		return;
-	%points = mFloor(%progress / %perPoint);
-	%client.idrSegProgress = %progress - %points * %perPoint;
-	IDRScore::give(%client, %points, "track progress, section" SPC %sectionId);
+	%rewards = mFloor(%progress / %perReward);
+	%client.idrSegProgress = %progress - %rewards * %perReward;
+	IDRScore::give(%client, %rewards * %mg.idr_pointsTrackReward, "track progress, section" SPC %sectionId);
 }
 
 function IDRSegments_onCleared()

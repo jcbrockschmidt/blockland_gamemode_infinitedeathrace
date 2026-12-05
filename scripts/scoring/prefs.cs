@@ -45,5 +45,6 @@ IDRScorePrefs_addBotType("Gunner", $IDR::Points::Bot::Gunner::Kill, $IDR::Points
 IDRScorePrefs_addBotType("Walker", $IDR::Points::Bot::Walker::Kill, $IDR::Points::Bot::Walker::Assist, $IDR::Points::Bot::Walker::Spree);
 IDRScorePrefs_add("Kill Player Assist", $IDR::Points::AssistPlayer, "idr_pointsAssistPlayer", -999, 999);
 IDRScorePrefs_add("Destroy Vehicle", $IDR::Points::Vehicle, "idr_pointsVehicle", -999, 999);
-IDRScorePrefs_add("Segments Per Point", $IDR::Points::SegmentsPerPoint, "idr_segmentsPerPoint", 0, 999);
+IDRScorePrefs_add("Track Progress Reward", $IDR::Points::TrackReward, "idr_pointsTrackReward", 0, 999);
+IDRScorePrefs_add("Segments Per Track Reward", $IDR::Points::SegmentsPerReward, "idr_segmentsPerReward", 0, 999);
 IDRScorePrefs_add("Kill Credit Seconds", $IDR::Points::CreditSeconds, "idr_creditSeconds", 0, 999);

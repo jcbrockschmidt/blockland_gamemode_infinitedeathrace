@@ -84,9 +84,11 @@ $IDR::Points::Bot::Walker::Spree = 0;
 $IDR::Points::Vehicle = 20;
 $IDR::Points::VehicleReference = "NewJeepVehicle";
 
-// A player gets 1 point for this number of new track segments. Only segments
-// past the furthest segment of that player count. 0 turns this off.
-$IDR::Points::SegmentsPerPoint = 10;
+// A player gets TrackReward points for each SegmentsPerReward new track
+// segments. Only segments past the furthest segment of that player count. 0 in
+// one of the two values turns this off.
+$IDR::Points::TrackReward = 5;
+$IDR::Points::SegmentsPerReward = 5;
 
 // Killing sprees (the "Bonus Kills" module of Slayer). From kill number
 // SpreeStart in one life, each kill gives SpreeBonus more points. A second kill
