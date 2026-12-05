@@ -37,3 +37,13 @@ $IDR::HUD::ResendMS = 1000;
 // A message stays for this time. Thus, the HUD goes away when the updates stop
 // (for example, after a player leaves the minigame).
 $IDR::HUD::HoldSeconds = 3;
+
+//=============================================================================
+// Hit marker (scripts/hud/hitmarker.cs): a sound for a player who damages
+// another player, a bot or a vehicle.
+//=============================================================================
+// Only the attacker hears the sound.
+$IDR::HitMarker::Sound = "hammerHitSound";
+// The minimum time between two sounds for one player. Shotguns and automatic
+// weapons can hit many times in a short time.
+$IDR::HitMarker::MinMS = 80;
