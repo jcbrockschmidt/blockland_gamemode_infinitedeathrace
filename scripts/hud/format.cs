@@ -52,8 +52,9 @@ function IDRHud::bar(%size, %chars, %health, %full, %prefix)
 	if (%fraction <= $IDR::HUD::LowHealthFraction)
 		%color = "\c0";
 
-	// The byte 96 is the en dash. Dashes next to each other make one line.
-	%dash = collapseEscape("\\x96");
+	// The byte 97 is the em dash. Dashes next to each other make one line. It is
+	// the long dash, so a bar needs few characters of the 255.
+	%dash = collapseEscape("\\x97");
 	%fill = IDRHud::repeat(%dash, %filled);
 	%lost = IDRHud::repeat(%dash, %chars - %filled);
 	return "<font:arial bold:" @ %size @ ">" @ %prefix @ %lost @ %color @ %fill SPC %number SPC %fill @ "<spop>" @ %lost;
@@ -167,20 +168,38 @@ function IDRHud::impactWidth(%text, %size)
 	return %width * %size;
 }
 
+// Returns the approximate width of the ammo text %ammo (see ammoText), in the
+// unit of impactWidth. A tag in it starts the infinity sign.
+function IDRHud::ammoWidth(%ammo)
+{
+	%tag = strpos(%ammo, "<");
+	if (%tag < 0)
+		return IDRHud::impactWidth(%ammo, $IDR::HUD::TextFont);
+	return IDRHud::impactWidth(getSubStr(%ammo, 0, %tag), $IDR::HUD::TextFont) + 0.8 * $IDR::HUD::TextFont;
+}
+
 // Returns the centered placement of %client, or "" if they do not race.
-// %leftWidth is the width of the text before it on the line (see impactWidth).
+// %leftWidth and %rightWidth are the widths of the text before it and after it on
+// the line (see impactWidth).
 //
 // The game centers a "<just:center>" text in the space AFTER the text before it,
-// not on the full line. Spaces of the same width after the placement put the
-// placement in the true center.
-function IDRHud::placeText(%client, %leftWidth)
+// not on the full line. Spaces of the same width as that text, after the
+// placement, put the placement in the true center. The spaces also take room from
+// the ammo. If the ammo then does not fit, there are fewer spaces, and the
+// placement moves to the right. Else the ammo goes to a new line.
+function IDRHud::placeText(%client, %leftWidth, %rightWidth)
 {
 	%place = %client.idrPlace;
 	if (%place $= "")
 		return "";
 	%color = (%place == 1) ? $IDR::HUD::FirstPlaceColor : $IDR::HUD::PlaceColor;
-	%spaces = mFloor(%leftWidth / IDRHud::impactWidth(" ", $IDR::HUD::PlaceFont) + 0.5);
-	return "<just:center><font:impact:" @ $IDR::HUD::PlaceFont @ "><color:" @ %color @ ">" @ IDRPlacement::ordinal(%place) @ IDRHud::repeat(" ", %spaces);
+	// The two letters after the number are approximately 0.85 wide.
+	%ownWidth = IDRHud::impactWidth(%place, $IDR::HUD::PlaceFont) + 0.85 * $IDR::HUD::PlaceFont;
+	%padWidth = %leftWidth;
+	if (%rightWidth > 0)
+		%padWidth = getMax(0, getMin(%padWidth, $IDR::HUD::LineWidth - %leftWidth - %ownWidth - 2 * %rightWidth));
+	%spaces = mFloor(%padWidth / IDRHud::impactWidth(" ", $IDR::HUD::PlaceFont));
+	return "<just:center><font:impact:" @ $IDR::HUD::PlaceFont @ ">" @ %color @ IDRPlacement::ordinal(%place) @ IDRHud::repeat(" ", %spaces);
 }
 
 // The first line: the score at the left, the placement in the center, the ammo
@@ -191,14 +210,16 @@ function IDRHud::topLine(%client)
 	%score = mFloor(%client.score);
 	%text = %font @ %score;
 	%width = IDRHud::impactWidth(%score, $IDR::HUD::TextFont);
+	// No font tag for the gain: the line has few characters to spare.
 	if (%client.idrGain > 0 && getSimTime() < %client.idrGainUntil)
 	{
 		%gain = " +" @ %client.idrGain;
-		%text = %text @ "<font:impact:" @ $IDR::HUD::GainFont @ ">\c2" @ %gain;
-		%width += IDRHud::impactWidth(%gain, $IDR::HUD::GainFont);
+		%text = %text @ "\c2" @ %gain;
+		%width += IDRHud::impactWidth(%gain, $IDR::HUD::TextFont);
 	}
-	%text = %text @ IDRHud::placeText(%client, %width);
 	%ammo = IDRHud::ammoText(%client.player);
+	%ammoWidth = (%ammo $= "") ? 0 : IDRHud::ammoWidth(%ammo);
+	%text = %text @ IDRHud::placeText(%client, %width, %ammoWidth);
 	if (%ammo !$= "")
 		%text = %text @ "<just:right>" @ %font @ %ammo;
 	return %text;

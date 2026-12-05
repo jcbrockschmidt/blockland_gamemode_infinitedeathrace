@@ -11,8 +11,8 @@
 //=============================================================================
 
 // Characters of a health bar on EACH side of the health number.
-$IDR::HUD::PlayerBarChars = 16;
-$IDR::HUD::VehicleBarChars = 16;
+$IDR::HUD::PlayerBarChars = 9;
+$IDR::HUD::VehicleBarChars = 9;
 // Font sizes of the bars (and of their numbers).
 $IDR::HUD::PlayerBarFont = 32;
 $IDR::HUD::VehicleBarFont = 26;
@@ -22,18 +22,23 @@ $IDR::HUD::LowHealthFraction = 0.2;
 // The color of the lost part of a bar.
 $IDR::HUD::DarkColor = "101010";
 
-// The font size of score and ammo, and of the "+points" after the score.
+// The font size of score, "+points" and ammo.
 $IDR::HUD::TextFont = 54;
-$IDR::HUD::GainFont = 44;
 // The "+points" stays for this time after the last gain. Gains in this time add
 // up.
 $IDR::HUD::GainMS = 2000;
 
 // The placement of a racer (scripts/gameplay/placement.cs), in the center of the
 // first line: its font size, and its color for 1st place and for all others.
+// The colors are color codes of the game, not "<color:...>" tags, because a code
+// needs fewer characters: "\c3" is yellow, "\c4" is cyan.
 $IDR::HUD::PlaceFont = 62;
-$IDR::HUD::FirstPlaceColor = "FFFF00";
-$IDR::HUD::PlaceColor = "80C8FF";
+$IDR::HUD::FirstPlaceColor = "\c3";
+$IDR::HUD::PlaceColor = "\c4";
+// The width of the first line, in the unit of IDRHud::impactWidth. The box of the
+// bottomprint is 594 pixels wide (measured in the game at 1600 x 900). A pixel is
+// approximately 1.22 units. The value is a little less, for a margin.
+$IDR::HUD::LineWidth = 710;
 // The server calculates the placements at this interval.
 $IDR::Placement::PollMS = 500;
 
