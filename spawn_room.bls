@@ -65,7 +65,7 @@ Infinite Death Race: spawn room with weapon shop.
 1.000000 0.000000 1.000000 0.000000
 1.000000 0.000000 1.000000 0.000000
 1.000000 0.000000 1.000000 0.000000
-Linecount 549
+Linecount 547
 32x32 Base" -24 -8 0.1 0 1 6  0 0 1 1 1
 32x32 Base" -8 -8 0.1 0 1 6  0 0 1 1 1
 32x32 Base" 8 -8 0.1 0 1 6  0 0 1 1 1
@@ -576,283 +576,281 @@ Spawn Point" -9.75 26.75 1.7 1 0 6  0 0 1 0 1
 Spawn Point" 9.75 26.75 1.7 3 0 6  0 0 1 0 1
 Spawn Point" -9.75 29.25 1.7 1 0 6  0 0 1 0 1
 Spawn Point" 9.75 29.25 1.7 3 0 6  0 0 1 0 1
-1x3" -6.25 31.25 0.5 1 0 7  0 0 1 1 1
-1x3" -6.25 31.25 1.1 1 0 7  0 0 1 1 1
-1x1F" -6.75 31.25 1.5 0 0 8  0 0 1 1 1
+1x6" -6 31.25 0.5 1 0 7  0 0 1 1 1
+1x2" -7 31.25 1.1 1 0 8  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.25 31.25 1.5 0 0 7  0 0 1 1 1
-1x1F" -5.75 31.25 1.5 0 0 26  0 0 1 1 1
+1x2" -6 31.25 1.1 1 0 7  0 0 1 1 1
+1x2" -5 31.25 1.1 1 0 26  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.75 31.25 1.7 0 0 7  0 0 1 1 1
+1x2" -7 31.25 1.7 1 0 7  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.25 31.25 1.7 0 0 16  0 0 1 1 1
+1x2" -6 31.25 1.7 1 0 16  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -5.75 31.25 1.7 0 0 25  0 0 1 1 1
+1x2" -5 31.25 1.7 1 0 25  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.75 31.25 1.9 0 0 6  0 0 1 1 1
+1x2" -7 31.25 2.3 1 0 6  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.25 31.25 1.9 0 0 15  0 0 1 1 1
+1x2" -6 31.25 2.3 1 0 15  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -5.75 31.25 1.9 0 0 24  0 0 1 1 1
+1x2" -5 31.25 2.3 1 0 24  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.75 31.25 2.1 0 0 5  0 0 1 1 1
+1x2" -7 31.25 2.9 1 0 5  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.25 31.25 2.1 0 0 14  0 0 1 1 1
+1x2" -6 31.25 2.9 1 0 14  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -5.75 31.25 2.1 0 0 23  0 0 1 1 1
+1x2" -5 31.25 2.9 1 0 23  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.75 31.25 2.3 0 0 4  0 0 1 1 1
+1x2" -7 31.25 3.5 1 0 4  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.25 31.25 2.3 0 0 13  0 0 1 1 1
+1x2" -6 31.25 3.5 1 0 13  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -5.75 31.25 2.3 0 0 22  0 0 1 1 1
+1x2" -5 31.25 3.5 1 0 22  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.75 31.25 2.5 0 0 3  0 0 1 1 1
+1x2" -7 31.25 4.1 1 0 3  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.25 31.25 2.5 0 0 12  0 0 1 1 1
+1x2" -6 31.25 4.1 1 0 12  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -5.75 31.25 2.5 0 0 21  0 0 1 1 1
+1x2" -5 31.25 4.1 1 0 21  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.75 31.25 2.7 0 0 2  0 0 1 1 1
+1x2" -7 31.25 4.7 1 0 2  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.25 31.25 2.7 0 0 11  0 0 1 1 1
+1x2" -6 31.25 4.7 1 0 11  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -5.75 31.25 2.7 0 0 20  0 0 1 1 1
+1x2" -5 31.25 4.7 1 0 20  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.75 31.25 2.9 0 0 1  0 0 1 1 1
+1x2" -7 31.25 5.3 1 0 1  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.25 31.25 2.9 0 0 10  0 0 1 1 1
+1x2" -6 31.25 5.3 1 0 10  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -5.75 31.25 2.9 0 0 19  0 0 1 1 1
+1x2" -5 31.25 5.3 1 0 19  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.75 31.25 3.1 0 0 0  0 0 1 1 1
+1x2" -7 31.25 5.9 1 0 0  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -6.25 31.25 3.1 0 0 9  0 0 1 1 1
+1x2" -6 31.25 5.9 1 0 9  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" -5.75 31.25 3.1 0 0 18  0 0 1 1 1
+1x2" -5 31.25 5.9 1 0 18  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x2F" -7 31.25 3.3 1 0 7  0 0 1 1 1
-1x3F" -5.75 31.25 3.3 1 0 7  0 0 1 1 1
-1x1 Print" -7.25 31.25 3.7 0 0 15 Letters/C 0 0 1 1 1
-1x1 Print" -6.75 31.25 3.7 0 0 15 Letters/O 0 0 1 1 1
-1x1 Print" -6.25 31.25 3.7 0 0 15 Letters/L 0 0 1 1 1
-1x1 Print" -5.75 31.25 3.7 0 0 15 Letters/O 0 0 1 1 1
-1x1 Print" -5.25 31.25 3.7 0 0 15 Letters/R 0 0 1 1 1
-1x3" 6.25 31.25 0.5 1 0 7  0 0 1 1 1
-1x3" 6.25 31.25 1.1 1 0 7  0 0 1 1 1
-1x1F" 5.75 31.25 1.5 0 0 8  0 0 1 1 1
+1x6F" -6 31.25 6.3 1 0 7  0 0 1 1 1
+1x1 Print" -7.25 31.25 6.7 0 0 15 Letters/C 0 0 1 1 1
+1x1 Print" -6.75 31.25 6.7 0 0 15 Letters/O 0 0 1 1 1
+1x1 Print" -6.25 31.25 6.7 0 0 15 Letters/L 0 0 1 1 1
+1x1 Print" -5.75 31.25 6.7 0 0 15 Letters/O 0 0 1 1 1
+1x1 Print" -5.25 31.25 6.7 0 0 15 Letters/R 0 0 1 1 1
+1x1 Print" -4.75 31.25 6.7 0 0 15 Letters/S 0 0 1 1 1
+1x6" 6 31.25 0.5 1 0 7  0 0 1 1 1
+1x2" 5 31.25 1.1 1 0 8  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.25 31.25 1.5 0 0 7  0 0 1 1 1
-1x1F" 6.75 31.25 1.5 0 0 26  0 0 1 1 1
+1x2" 6 31.25 1.1 1 0 7  0 0 1 1 1
+1x2" 7 31.25 1.1 1 0 26  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 5.75 31.25 1.7 0 0 7  0 0 1 1 1
+1x2" 5 31.25 1.7 1 0 7  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.25 31.25 1.7 0 0 16  0 0 1 1 1
+1x2" 6 31.25 1.7 1 0 16  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.75 31.25 1.7 0 0 25  0 0 1 1 1
+1x2" 7 31.25 1.7 1 0 25  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 5.75 31.25 1.9 0 0 6  0 0 1 1 1
+1x2" 5 31.25 2.3 1 0 6  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.25 31.25 1.9 0 0 15  0 0 1 1 1
+1x2" 6 31.25 2.3 1 0 15  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.75 31.25 1.9 0 0 24  0 0 1 1 1
+1x2" 7 31.25 2.3 1 0 24  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 5.75 31.25 2.1 0 0 5  0 0 1 1 1
+1x2" 5 31.25 2.9 1 0 5  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.25 31.25 2.1 0 0 14  0 0 1 1 1
+1x2" 6 31.25 2.9 1 0 14  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.75 31.25 2.1 0 0 23  0 0 1 1 1
+1x2" 7 31.25 2.9 1 0 23  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 5.75 31.25 2.3 0 0 4  0 0 1 1 1
+1x2" 5 31.25 3.5 1 0 4  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.25 31.25 2.3 0 0 13  0 0 1 1 1
+1x2" 6 31.25 3.5 1 0 13  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.75 31.25 2.3 0 0 22  0 0 1 1 1
+1x2" 7 31.25 3.5 1 0 22  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 5.75 31.25 2.5 0 0 3  0 0 1 1 1
+1x2" 5 31.25 4.1 1 0 3  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.25 31.25 2.5 0 0 12  0 0 1 1 1
+1x2" 6 31.25 4.1 1 0 12  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.75 31.25 2.5 0 0 21  0 0 1 1 1
+1x2" 7 31.25 4.1 1 0 21  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 5.75 31.25 2.7 0 0 2  0 0 1 1 1
+1x2" 5 31.25 4.7 1 0 2  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.25 31.25 2.7 0 0 11  0 0 1 1 1
+1x2" 6 31.25 4.7 1 0 11  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.75 31.25 2.7 0 0 20  0 0 1 1 1
+1x2" 7 31.25 4.7 1 0 20  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 5.75 31.25 2.9 0 0 1  0 0 1 1 1
+1x2" 5 31.25 5.3 1 0 1  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.25 31.25 2.9 0 0 10  0 0 1 1 1
+1x2" 6 31.25 5.3 1 0 10  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.75 31.25 2.9 0 0 19  0 0 1 1 1
+1x2" 7 31.25 5.3 1 0 19  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 5.75 31.25 3.1 0 0 0  0 0 1 1 1
+1x2" 5 31.25 5.9 1 0 0  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.25 31.25 3.1 0 0 9  0 0 1 1 1
+1x2" 6 31.25 5.9 1 0 9  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x1F" 6.75 31.25 3.1 0 0 18  0 0 1 1 1
+1x2" 7 31.25 5.9 1 0 18  0 0 1 1 1
 +-EVENT	0	1	onActivate	0	Self		ChooseVehicleColor				
 +-EVENT	1	1	onActivate	0	Self		setColorFX	3			
 +-EVENT	2	1	onActivate	300	Self		setColorFX	0			
 +-EVENT	3	1	onActivate	0	Self		playSound	lightOnSound			
-1x2F" 5.5 31.25 3.3 1 0 7  0 0 1 1 1
-1x3F" 6.75 31.25 3.3 1 0 7  0 0 1 1 1
-1x1 Print" 5.25 31.25 3.7 0 0 15 Letters/C 0 0 1 1 1
-1x1 Print" 5.75 31.25 3.7 0 0 15 Letters/O 0 0 1 1 1
-1x1 Print" 6.25 31.25 3.7 0 0 15 Letters/L 0 0 1 1 1
-1x1 Print" 6.75 31.25 3.7 0 0 15 Letters/O 0 0 1 1 1
-1x1 Print" 7.25 31.25 3.7 0 0 15 Letters/R 0 0 1 1 1
+1x6F" 6 31.25 6.3 1 0 7  0 0 1 1 1
+1x1 Print" 4.75 31.25 6.7 0 0 15 Letters/C 0 0 1 1 1
+1x1 Print" 5.25 31.25 6.7 0 0 15 Letters/O 0 0 1 1 1
+1x1 Print" 5.75 31.25 6.7 0 0 15 Letters/L 0 0 1 1 1
+1x1 Print" 6.25 31.25 6.7 0 0 15 Letters/O 0 0 1 1 1
+1x1 Print" 6.75 31.25 6.7 0 0 15 Letters/R 0 0 1 1 1
+1x1 Print" 7.25 31.25 6.7 0 0 15 Letters/S 0 0 1 1 1
