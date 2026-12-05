@@ -37,7 +37,8 @@
 //                                         /resetPlayerData
 //   scripts/shop/*                        the item shop in the spawn room: item
 //                                         list, nametags and animation, buy
-//                                         dialog, pickup and grenade limits
+//                                         dialog, pickup and grenade limits,
+//                                         unlimited ammo of free guns
 //   scripts/spawn_room/loadout.cs         the loadout: saved at Start Racing,
 //                                         given back at a spawn in the room
 //   scripts/gameplay/item_drops.cs        what a drop does
@@ -149,6 +150,7 @@ exec("./scripts/persistence/admin_commands.cs");
 exec("./scripts/persistence/commands.cs");
 
 exec("./scripts/shop/catalog.cs");
+exec("./scripts/shop/free_ammo.cs");
 exec("./scripts/shop/display.cs");
 exec("./scripts/shop/purchase.cs");
 exec("./scripts/shop/pickup.cs");

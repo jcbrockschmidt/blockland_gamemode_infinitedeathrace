@@ -10,7 +10,8 @@
 // Item list (scripts/shop/catalog.cs)
 //=============================================================================
 // One row for each item for sale: item_datablock,price,max_purchases. The first
-// line is a header. A price of 0 makes the item free. For a grenade,
+// line is a header. A price of 0 makes the item free, and a free gun has
+// unlimited ammo (scripts/shop/free_ammo.cs). For a grenade,
 // max_purchases is also the largest number that a player can carry.
 $IDR::Shop::ItemFile = "Add-Ons/Gamemode_Infinite_Death_Race/scripts/config/shop_items.csv";
 
