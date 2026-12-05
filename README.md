@@ -46,21 +46,6 @@ just build "C:\path\to\folder"
 If you add a new top-level file that the game needs, add it to the list in the
 `Justfile`. New `.cs` files in `scripts/` are included automatically.
 
-## Ammo piles
-
-Ammo piles appear on the track. A pile refills every ammo type, and gives one
-charge for each grenade that you carry. Drive through a pile, and every player in
-the vehicle gets the ammo. You can also walk into a pile. Players and bots drop a
-pile when they die, and so do destroyed vehicles. The amounts are in `scripts/config/ammo.cs`.
-
-## HUD
-
-The bottom of the screen shows your score, your ammo, your health and the health
-of your vehicle. New points show as `+20` after the score. A health bar closes
-into its number as the health goes down, and turns red when the health is low. A
-vehicle bar is full at the health that the vehicle spawned with. The sizes and
-colors are in `scripts/config/hud.cs`.
-
 ## Player commands
 
 | Command | Effect |
@@ -120,11 +105,5 @@ player, but does not save their points.
 
 ## Credits
 
-The model and the textures of the ammo pile (`shapes/ammo_pile/`) are from the
-Tier+Tactical weapon packs.
-
-- Original Tier+Tactical: Bushido and Space Guy
-- [Tier+Tactical Tier 1A](https://blocklandglass.com/addons/addon/1207), uploader
-  Panopticon
-- [Tier+Tactical Kai & Extras](https://forum.blockland.us/index.php?topic=324336.0),
-  author TheViewer
+The model and the textures of the ammo pile (`shapes/ammo_pile/`) are from
+*Tier+Tactical - Tier 1* (`Weapon_Package_Tier1`), by Bushido and Space Guy.
