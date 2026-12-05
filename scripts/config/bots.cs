@@ -85,8 +85,8 @@ $IDR::Gunner::SightRange = 64;                  // world units
 // The aim is not exact. The largest error on each axis, in world units, is
 // AimError + AimErrorPerUnit * distance to the target. Larger values: more
 // misses.
-$IDR::Gunner::AimError = 1.0;
-$IDR::Gunner::AimErrorPerUnit = 0.08;
+$IDR::Gunner::AimError = 0.3;
+$IDR::Gunner::AimErrorPerUnit = 0.05;
 // A new random error after this time.
 $IDR::Gunner::AimErrorMS = 700;
 // The time before the first shot at a new target.
