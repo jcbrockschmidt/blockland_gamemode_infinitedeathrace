@@ -615,6 +615,7 @@ function IDRVehicleSpawn::spawnAt(%client, %point)
 	IDRSegments::onTeleport(%client);
 
 	%player.inSpawnRoom = 0;
+	IDRPlacement::setDistance(%client, getWord(%point, 4));
 	IDRPaint::update(%client);
 	%player.changeDataBlock($IDR::Spawn::PlayerDatablock);
 	// The spawn protection of the base game starts again, as at a spawn

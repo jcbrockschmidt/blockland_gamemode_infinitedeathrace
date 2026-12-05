@@ -1,6 +1,6 @@
 //-----------------------------------------------------------------------------
 // Infinite Death Race config: the HUD at the bottom of the screen
-// (scripts/hud/*): score, ammo, player health and vehicle health.
+// (scripts/hud/*): score, placement, ammo, player health and vehicle health.
 //
 // main.cs loads this file. All values apply at once.
 //
@@ -28,6 +28,14 @@ $IDR::HUD::GainFont = 44;
 // The "+points" stays for this time after the last gain. Gains in this time add
 // up.
 $IDR::HUD::GainMS = 2000;
+
+// The placement of a racer (scripts/gameplay/placement.cs), in the center of the
+// first line: its font size, and its color for 1st place and for all others.
+$IDR::HUD::PlaceFont = 62;
+$IDR::HUD::FirstPlaceColor = "FFFF00";
+$IDR::HUD::PlaceColor = "80C8FF";
+// The server calculates the placements at this interval.
+$IDR::Placement::PollMS = 500;
 
 // The HUD looks for changes at this interval.
 $IDR::HUD::PollMS = 100;

@@ -2,7 +2,7 @@
 // IDRHud (format): builds the text of the HUD. It sends nothing (see hud.cs).
 // All values are in config/hud.cs.
 //
-//   950 +20                          30 / 120    score, gain, ammo
+//   950 +20             2nd          30 / 120    score, gain, placement, ammo
 //          --------------- 100 ---------------   player health
 //            ------------- 200 -------------     health of the vehicle
 //
@@ -147,13 +147,57 @@ function IDRHud::ammoText(%player)
 	return %magazine @ " / " @ %reserve;
 }
 
-// The first line: the score at the left, the ammo at the right.
+// Returns the approximate width of %text (digits, "+" and spaces) in the font
+// impact at size %size. The unit is only for comparison: the numbers are the
+// advance widths of the font file, for a size of 1.
+function IDRHud::impactWidth(%text, %size)
+{
+	%width = 0;
+	%length = strlen(%text);
+	for (%i = 0; %i < %length; %i++)
+	{
+		%char = getSubStr(%text, %i, 1);
+		if (%char $= " ")
+			%width += 0.176;
+		else if (%char $= "1")
+			%width += 0.381;
+		else
+			%width += 0.52;
+	}
+	return %width * %size;
+}
+
+// Returns the centered placement of %client, or "" if they do not race.
+// %leftWidth is the width of the text before it on the line (see impactWidth).
+//
+// The game centers a "<just:center>" text in the space AFTER the text before it,
+// not on the full line. Spaces of the same width after the placement put the
+// placement in the true center.
+function IDRHud::placeText(%client, %leftWidth)
+{
+	%place = %client.idrPlace;
+	if (%place $= "")
+		return "";
+	%color = (%place == 1) ? $IDR::HUD::FirstPlaceColor : $IDR::HUD::PlaceColor;
+	%spaces = mFloor(%leftWidth / IDRHud::impactWidth(" ", $IDR::HUD::PlaceFont) + 0.5);
+	return "<just:center><font:impact:" @ $IDR::HUD::PlaceFont @ "><color:" @ %color @ ">" @ IDRPlacement::ordinal(%place) @ IDRHud::repeat(" ", %spaces);
+}
+
+// The first line: the score at the left, the placement in the center, the ammo
+// at the right.
 function IDRHud::topLine(%client)
 {
 	%font = "<font:impact:" @ $IDR::HUD::TextFont @ ">\c6";
-	%text = %font @ mFloor(%client.score);
+	%score = mFloor(%client.score);
+	%text = %font @ %score;
+	%width = IDRHud::impactWidth(%score, $IDR::HUD::TextFont);
 	if (%client.idrGain > 0 && getSimTime() < %client.idrGainUntil)
-		%text = %text @ "<font:impact:" @ $IDR::HUD::GainFont @ ">\c2 +" @ %client.idrGain;
+	{
+		%gain = " +" @ %client.idrGain;
+		%text = %text @ "<font:impact:" @ $IDR::HUD::GainFont @ ">\c2" @ %gain;
+		%width += IDRHud::impactWidth(%gain, $IDR::HUD::GainFont);
+	}
+	%text = %text @ IDRHud::placeText(%client, %width);
 	%ammo = IDRHud::ammoText(%client.player);
 	if (%ammo !$= "")
 		%text = %text @ "<just:right>" @ %font @ %ammo;

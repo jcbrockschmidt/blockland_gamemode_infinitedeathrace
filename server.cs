@@ -21,6 +21,7 @@
 //   scripts/gameplay/vehicles.cs          makes vehicles, vehicle helpers
 //   scripts/gameplay/inventory.cs         inventory slots of a player
 //   scripts/gameplay/vehicle_spawn.cs     puts players on the track in a jeep
+//   scripts/gameplay/placement.cs         1st, 2nd, 3rd ... of the racers
 //   scripts/gameplay/hazards.cs           immediate lava death, vehicle suicide
 //   scripts/gameplay/player_light.cs      no chat message for a disabled light
 //   scripts/gameplay/bots.cs              AI drivers in jeeps (not players)
@@ -50,7 +51,8 @@
 //   scripts/gameplay/ammo_pile.cs         the ammo pile item: track piles,
 //                                         pickup, drop on death
 //   scripts/hud/*                         the HUD at the bottom of the screen:
-//                                         score, ammo, player and vehicle health;
+//                                         score, placement, ammo, player and
+//                                         vehicle health;
 //                                         the hit marker (sound and nametag)
 //   scripts/debug/debug_harness.cs        TEMPORARY test commands
 //   scripts/debug/checkpoint_debug.cs     TEMPORARY checkpoint outlines/tools
@@ -145,6 +147,7 @@ exec("./scripts/gameplay/road_query.cs");
 exec("./scripts/gameplay/vehicles.cs");
 exec("./scripts/gameplay/inventory.cs");
 exec("./scripts/gameplay/vehicle_spawn.cs");
+exec("./scripts/gameplay/placement.cs");
 exec("./scripts/gameplay/hazards.cs");
 exec("./scripts/gameplay/player_light.cs");
 exec("./scripts/gameplay/bots.cs");
