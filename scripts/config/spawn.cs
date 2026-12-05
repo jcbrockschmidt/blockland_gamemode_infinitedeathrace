@@ -7,13 +7,21 @@
 //=============================================================================
 // Player and vehicle spawns (scripts/gameplay/vehicle_spawn.cs)
 //=============================================================================
-// The track position of a player who starts racing (Start Racing). It is this
+// The track position of a player who starts racing (Start Racing). It is a
 // fraction of the distance from the leader (the start of the furthest-reached
 // section) BACK to the oldest end of the track. 0.0 = at the leader. 1.0 = at the
 // oldest end, which is about to be deleted. The position is always behind the
 // leader. Thus, a new racer never reaches a live checkpoint and never advances
 // the track.
-$IDR::Spawn::BehindLeaderFraction = 0.25;
+// The fraction depends on the number of players in the minigame (also the
+// players in the spawn room). It is BehindLeaderFractionMin with
+// BehindLeaderPlayersMin players or fewer, and BehindLeaderFractionMax with
+// BehindLeaderPlayersMax players or more. Between these numbers, it changes
+// linearly.
+$IDR::Spawn::BehindLeaderFractionMin = 0.25;
+$IDR::Spawn::BehindLeaderFractionMax = 0.5;
+$IDR::Spawn::BehindLeaderPlayersMin = 2;
+$IDR::Spawn::BehindLeaderPlayersMax = 8;
 $IDR::Spawn::VehicleDatablock = "NewJeepVehicle";   // "NewJeep" (Vehicle_NewJeep)
 // The player type of a racer. The player gets it at Start Racing. The player
 // type in the spawn room is the one of the minigame (slayer.mgame.csv).

@@ -2,8 +2,9 @@
 // IDRVehicleSpawn: puts a player on the track in a vehicle.
 //
 // To find the spawn point, the code first sets a target BEHIND the leader. The
-// target is $IDR::Spawn::BehindLeaderFraction of the distance from the leader
-// back to the oldest end of the track (see config/spawn.cs). The leader is
+// target is behindLeaderFraction() of the distance from the leader back to the
+// oldest end of the track. The fraction depends on the number of players (see
+// config/spawn.cs). The leader is
 // IDRPipeline::leaderArclen, the start of the furthest-reached section. The
 // spawn point is the placed control node of the main chain that is nearest to
 // the target. All road behind the leader counts as reached. Thus, a spawn or
@@ -468,6 +469,18 @@ function IDRVehicleSpawn::tryNode(%index, %rules)
 	return "";
 }
 
+// Returns the fraction of the distance from the leader back to the oldest end of
+// the track at which a player spawns. It depends on the number of players in the
+// minigame (see config/spawn.cs).
+function IDRVehicleSpawn::behindLeaderFraction()
+{
+	%mg = IDRMinigame();
+	%players = isObject(%mg) ? %mg.numMembers : 0;
+	%range = getMax(1, $IDR::Spawn::BehindLeaderPlayersMax - $IDR::Spawn::BehindLeaderPlayersMin);
+	%t = mClampF((%players - $IDR::Spawn::BehindLeaderPlayersMin) / %range, 0, 1);
+	return $IDR::Spawn::BehindLeaderFractionMin + %t * ($IDR::Spawn::BehindLeaderFractionMax - $IDR::Spawn::BehindLeaderFractionMin);
+}
+
 // Returns a spawn point for %client as "x y z heading arclen lane offset node"
 // (arclen is that of the road node). %rules is as in testPoint(). Returns "" if
 // no point near the target arclen passes. This function does not use up a lane:
@@ -483,7 +496,7 @@ function IDRVehicleSpawn::findSpawnPoint(%client, %rules)
 	%leader = IDRPipeline::leaderArclen();
 	// Before a player reaches the first checkpoint, the leader (0) is behind
 	// the oldest placed node. In that case, spawn at that node.
-	%target = getMax(%tail, %leader - $IDR::Spawn::BehindLeaderFraction * (%leader - %tail));
+	%target = getMax(%tail, %leader - IDRVehicleSpawn::behindLeaderFraction() * (%leader - %tail));
 	%best = IDRRoad::nearestNode(%target);
 
 	if (%rules !$= "road")
