@@ -19,7 +19,8 @@
 //   playerKills, botKills, deaths, vehiclesDestroyed, bestKillSpree (stat
 //   counters, see commands.cs),
 //   owned_<item datablock> (one for each bought item, see shop/catalog.cs),
-//   loadout (see spawn_room/loadout.cs)
+//   loadout (see spawn_room/loadout.cs),
+//   vehicleColor (only after a selection, see spawn_room/vehicle_color.cs)
 //
 // CACHE: one ScriptObject for each save file, in the IDR_SaveCache group. The
 // code loads it when the player connects and keeps it until the server closes.

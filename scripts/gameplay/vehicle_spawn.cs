@@ -586,7 +586,7 @@ function IDRVehicleSpawn::spawnAt(%client, %point)
 
 	IDRVehicleSpawn::releaseOldVehicle(%client);
 
-	%vehicle = IDRVehicle::create(%pos, getWord(%point, 3), %client.miniGame);
+	%vehicle = IDRVehicle::create(%pos, getWord(%point, 3), %client.miniGame, IDRVehicleColor::get(%client));
 	if (!isObject(%vehicle))
 	{
 		error("Infinite Death Race: no vehicle for" SPC %client.getPlayerName());

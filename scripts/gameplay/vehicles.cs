@@ -36,8 +36,9 @@ function IDRVehicle::randomColor()
 }
 
 // Makes a stationary vehicle of $IDR::Spawn::VehicleDatablock at %pos ("x y z"),
-// facing %heading, in a random color, for the minigame %miniGame. Returns the
-// vehicle, or 0 if it cannot make it.
+// facing %heading, for the minigame %miniGame. %color is "r g b a". If it is
+// empty, the vehicle gets a random color. Returns the vehicle, or 0 if it cannot
+// make it.
 //
 // .miniGame: getMiniGameFromObject() reads this field first, so the
 // VehicleDamage rule of the minigame applies to the vehicle.
@@ -46,7 +47,7 @@ function IDRVehicle::randomColor()
 // the base game returns immediately when %obj.client is the client of the player
 // that touches the vehicle. Thus, with that field, the owner could never get in
 // again after they get out.
-function IDRVehicle::create(%pos, %heading, %miniGame)
+function IDRVehicle::create(%pos, %heading, %miniGame, %color)
 {
 	%dataBlock = $IDR::Spawn::VehicleDatablock;
 	if (!isObject(%dataBlock))
@@ -71,7 +72,9 @@ function IDRVehicle::create(%pos, %heading, %miniGame)
 	MissionCleanup.add(%vehicle);
 
 	// These are the same calls as in fxDTSBrick::colorVehicle in the base game.
-	%vehicle.color = IDRVehicle::randomColor();
+	if (%color $= "")
+		%color = IDRVehicle::randomColor();
+	%vehicle.color = %color;
 	%vehicle.setNodeColor("ALL", %vehicle.color);
 	%vehicle.setTransform(%pos SPC IDRVehicle::headingRotation(%heading));
 	%vehicle.setVelocity("0 0 0");

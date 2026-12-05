@@ -27,6 +27,14 @@ $IDR::SpawnRoom::CheckMS = 500;                 // time between two height check
 $IDR::SpawnRoom::RespawnDelayMS = 100;
 
 //=============================================================================
+// Vehicle color panels (scripts/spawn_room/vehicle_color.cs)
+//=============================================================================
+// The centerprint after a color selection. The text has the selected color.
+$IDR::VehicleColor::Message = "Vehicle Color Changed";
+$IDR::VehicleColor::MessageFont = "<font:Impact:32>";
+$IDR::VehicleColor::MessageSeconds = 2;
+
+//=============================================================================
 // Start Racing event (scripts/spawn_room/start_racing.cs)
 //=============================================================================
 // After a Start Racing attempt (successful or refused), more activations by the

@@ -31,6 +31,7 @@
 //   scripts/spawn_room/ghost_icon.cs      the ghosting icon: off on the track
 //   scripts/spawn_room/start_wait.cs      waits for ghosting before the spawn
 //                                         onto the track
+//   scripts/spawn_room/vehicle_color.cs   the vehicle color panels
 //   scripts/scoring/*                     points: kills, assists, vehicles,
 //                                         track progress
 //   scripts/persistence/player_data.cs    one save file for each player
@@ -155,6 +156,7 @@ exec("./scripts/spawn_room/spawn_room.cs");
 exec("./scripts/spawn_room/start_racing.cs");
 exec("./scripts/spawn_room/ghost_icon.cs");
 exec("./scripts/spawn_room/start_wait.cs");
+exec("./scripts/spawn_room/vehicle_color.cs");
 IDRSpawnRoom::init();
 
 exec("./scripts/scoring/prefs.cs");
