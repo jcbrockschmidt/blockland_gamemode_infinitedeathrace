@@ -22,6 +22,7 @@
 //   scripts/gameplay/inventory.cs         inventory slots of a player
 //   scripts/gameplay/vehicle_spawn.cs     puts players on the track in a jeep
 //   scripts/gameplay/hazards.cs           immediate lava death, vehicle suicide
+//   scripts/gameplay/player_light.cs      no chat message for a disabled light
 //   scripts/gameplay/bots.cs              AI drivers in jeeps (not players)
 //   scripts/gameplay/walkers.cs           groups of bots on foot (Bot_Hole AI)
 //   scripts/gameplay/gunners.cs           hostile bots with a gun in bot jeeps
@@ -145,6 +146,7 @@ exec("./scripts/gameplay/vehicles.cs");
 exec("./scripts/gameplay/inventory.cs");
 exec("./scripts/gameplay/vehicle_spawn.cs");
 exec("./scripts/gameplay/hazards.cs");
+exec("./scripts/gameplay/player_light.cs");
 exec("./scripts/gameplay/bots.cs");
 exec("./scripts/gameplay/walkers.cs");
 exec("./scripts/gameplay/gunners.cs");

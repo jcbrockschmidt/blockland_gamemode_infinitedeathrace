@@ -25,6 +25,7 @@ SLAYERMINIGAMECONFIG 1.0
 "Damage","Brick","0"
 "Damage","Bot","1"
 "Player","Playertype","Invincible Quake-Like Player"
+"Player","Enable Lights","0"
 "Player","Starting Equipment 0",""
 "Player","Starting Equipment 1",""
 "Player","Starting Equipment 2",""
