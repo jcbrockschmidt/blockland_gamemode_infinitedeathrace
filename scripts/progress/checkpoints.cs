@@ -27,10 +27,9 @@
 // reach several sections in one poll, only the highest section counts. The
 // total advance is the same as with one section at a time.
 //
-// Tracked players: real (not AI) clients in the gamemode minigame
-// (IDRMinigame::isMember), with a live player body. The poll tests the
-// position of the body, also when the body is in a vehicle. It never tests
-// vehicles or bots (AIPlayer, no client).
+// Tracked bodies: the racers (IDRRacers::list), players and bots. The poll
+// tests the position of the body, also when the body is in a vehicle. It never
+// tests vehicles.
 //
 // Listeners: register them with IDRCheckpoints::addListener(%prefix). The
 // module calls these plain global functions, if they exist:
@@ -39,8 +38,8 @@
 //   - %prefix_onRemoved(%cp)
 //   - %prefix_onReached(%sectionId, %advanceBy, %anchor)
 //   - %prefix_onClientSection(%client, %sectionId): at each poll, for each
-//     tracked player who is inside an armed checkpoint. %sectionId is the
-//     highest section that contains the player, also a section <= W.
+//     player racer (not a bot) who is inside an armed checkpoint. %sectionId is
+//     the highest section that contains the player, also a section <= W.
 //   - %prefix_onCleared()
 // The names are plain, because call() with a "Namespace::Function" string is
 // not reliable here.
@@ -229,18 +228,7 @@ function IDRCheckpoints::contains(%cp, %pos)
 	return mAbs(%across) <= %cp.halfWid;
 }
 
-// Returns true if %client is a real player whose position counts.
-function IDRCheckpoints::isTracked(%client)
-{
-	if (%client.isAIControlled())
-		return false;
-	if (!IDRMinigame::isMember(%client))
-		return false;
-	%player = %client.player;
-	return isObject(%player) && %player.getState() !$= "Dead";
-}
-
-// One poll: finds the highest live section that contains a tracked player.
+// One poll: finds the highest live section that contains a racer.
 function IDRCheckpoints::pollOnce()
 {
 	if (!isObject($IDR::CP::Set))
@@ -251,16 +239,14 @@ function IDRCheckpoints::pollOnce()
 
 	%bestId = $IDR::CP::Watermark;
 	%bestCp = 0;
-	%bestClient = 0;
-	%clientCount = ClientGroup.getCount();
-	for (%c = 0; %c < %clientCount; %c++)
+	%bestBody = 0;
+	%racers = IDRRacers::list();
+	for (%r = 0; %r < %racers; %r++)
 	{
-		%client = ClientGroup.getObject(%c);
-		if (!IDRCheckpoints::isTracked(%client))
-			continue;
-		%pos = %client.player.getPosition();
+		%body = $IDR::Racer::Body[%r];
+		%pos = %body.getPosition();
 
-		%section = 0;  // the highest armed section that contains this player
+		%section = 0;  // the highest armed section that contains this racer
 		for (%i = 0; %i < %cpCount; %i++)
 		{
 			%cp = $IDR::CP::Set.getObject(%i);
@@ -273,23 +259,24 @@ function IDRCheckpoints::pollOnce()
 				continue;
 			%bestId = %section;
 			%bestCp = %cp;
-			%bestClient = %client;
+			%bestBody = %body;
 		}
-		if (%section > 0)
-			IDRCheckpoints::notify2("onClientSection", %client, %section);
+		if (%section > 0 && isObject($IDR::Racer::Client[%r]))
+			IDRCheckpoints::notify2("onClientSection", $IDR::Racer::Client[%r], %section);
 	}
 
 	if (%bestCp)
-		IDRCheckpoints::reach(%bestCp, %bestClient);
+		IDRCheckpoints::reach(%bestCp, %bestBody);
 }
 
-function IDRCheckpoints::reach(%cp, %client)
+// The racer %body reached %cp, a live checkpoint.
+function IDRCheckpoints::reach(%cp, %body)
 {
 	%old = $IDR::CP::Watermark;
 	%sectionId = %cp.sectionId;
 	%advanceBy = %sectionId - %old;
 	$IDR::CP::Watermark = %sectionId;
-	echo("Infinite Death Race: checkpoint reached by" SPC %client.getPlayerName() SPC "section=" @ %sectionId SPC "W" SPC %old @ "->" @ %sectionId SPC "advance=" @ %advanceBy SPC "at" SPC %client.player.getPosition());
+	echo("Infinite Death Race: checkpoint reached by" SPC IDRRacers::name(%body) SPC "section=" @ %sectionId SPC "W" SPC %old @ "->" @ %sectionId SPC "advance=" @ %advanceBy SPC "at" SPC %body.getPosition());
 	IDRCheckpoints::notify3("onReached", %sectionId, %advanceBy, %cp.anchor);
 }
 

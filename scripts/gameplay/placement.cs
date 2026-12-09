@@ -2,59 +2,40 @@
 // IDRPlacement: the placement (1st, 2nd, 3rd ...) of each racer.
 //
 // placement = 1 + the number of other racers who are farther along the main
-// road. The distance is the arclen of the position of the player body (see
-// IDRVehicleSpawn::roadProject). The values are in config/hud.cs.
-//
-// Racers: real (not AI) clients in the gamemode minigame, with a living body
-// that is out of the spawn room. Bots do not count. A racer whose body is not on
-// the main road keeps the last distance.
+// road. Racers are players and bots (see racers.cs). The distance is the arclen
+// of the position of the body (IDRRacers::measure). A racer whose body is not on
+// the main road keeps the last distance. The values are in config/hud.cs.
 //
 // State:
-//   %player.idrArclen   the last distance of the body. It goes away with the
-//                       body. Thus, a death or a track reset leaves no old value.
-//   %client.idrPlace    the placement, or "" for a client who does not race. The
-//                       HUD reads it.
+//   %body.idrArclen        the last distance of the body. It goes away with the
+//                          body. Thus, a death or a track reset leaves no old
+//                          value.
+//   %body.idrPlace         the placement of a racer.
+//   %client.idrPlace       the placement, or "" for a client who does not race.
+//                          The HUD reads it.
+//   $IDR::Placement::Count the number of racers with a placement.
 //-----------------------------------------------------------------------------
-
-// Returns true if %client gets a placement.
-function IDRPlacement::isRacer(%client)
-{
-	return IDRCheckpoints::isTracked(%client) && !%client.player.inSpawnRoom;
-}
-
-// Gives the body of %client its distance along the road. vehicle_spawn.cs calls
-// this for a new racer, so that a spawn off the projected road has a distance.
-function IDRPlacement::setDistance(%client, %arclen)
-{
-	%client.player.idrArclen = %arclen;
-}
 
 // Measures the distance of each racer, and then sets each placement.
 function IDRPlacement::update()
 {
-	%main = $IDR::Road::Main;
-	%hasRoad = isObject(%main) && %main.placedCount() >= 2;
-
-	%racers = 0;
 	%count = ClientGroup.getCount();
 	for (%i = 0; %i < %count; %i++)
+		ClientGroup.getObject(%i).idrPlace = "";
+
+	%main = $IDR::Road::Main;
+	%hasRoad = isObject(%main) && %main.placedCount() >= 2;
+	%racers = 0;
+	%listed = IDRRacers::list();
+	for (%i = 0; %i < %listed; %i++)
 	{
-		%client = ClientGroup.getObject(%i);
-		%client.idrPlace = "";
-		if (!IDRPlacement::isRacer(%client))
-			continue;
-		%player = %client.player;
+		%body = $IDR::Racer::Body[%i];
 		if (%hasRoad)
-		{
-			%pos = %player.getPosition();
-			%road = IDRVehicleSpawn::roadProject(getWord(%pos, 0), getWord(%pos, 1));
-			if (%road !$= "none")
-				%player.idrArclen = getWord(%road, 0);
-		}
-		if (%player.idrArclen $= "")
+			IDRRacers::measure(%body);
+		if (%body.idrArclen $= "")
 			continue;
-		%racer[%racers] = %client;
-		%distance[%racers] = %player.idrArclen;
+		%racer[%racers] = %body;
+		%client[%racers] = $IDR::Racer::Client[%i];
 		%racers++;
 	}
 
@@ -63,11 +44,14 @@ function IDRPlacement::update()
 		%place = 1;
 		for (%j = 0; %j < %racers; %j++)
 		{
-			if (%distance[%j] > %distance[%i])
+			if (%racer[%j].idrArclen > %racer[%i].idrArclen)
 				%place++;
 		}
 		%racer[%i].idrPlace = %place;
+		if (isObject(%client[%i]))
+			%client[%i].idrPlace = %place;
 	}
+	$IDR::Placement::Count = %racers;
 }
 
 // Returns %number with its English ordinal ending: 1st, 2nd, 3rd, 4th, 11th ...
@@ -97,4 +81,5 @@ function IDRPlacement_tick()
 // A global schedule stays after a server stop and start in the same game
 // process, and this file runs again at every server start.
 cancel($IDR::Placement::Schedule);
+$IDR::Placement::Count = 0;
 $IDR::Placement::Schedule = schedule($IDR::Placement::PollMS, 0, "IDRPlacement_tick");

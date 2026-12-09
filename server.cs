@@ -20,12 +20,14 @@
 //   scripts/gameplay/road_query.cs        read-only queries of the main road
 //   scripts/gameplay/vehicles.cs          makes vehicles, vehicle helpers
 //   scripts/gameplay/inventory.cs         inventory slots of a player
-//   scripts/gameplay/vehicle_spawn.cs     puts players on the track in a jeep
+//   scripts/gameplay/racers.cs            the racers (players and bots), the
+//                                         trail length of the road
+//   scripts/gameplay/vehicle_spawn.cs     puts racers on the track in a jeep
 //   scripts/gameplay/placement.cs         1st, 2nd, 3rd ... of the racers
 //   scripts/gameplay/hazards.cs           immediate death in water, vehicle
 //                                         suicide
 //   scripts/gameplay/player_light.cs      no chat message for a disabled light
-//   scripts/gameplay/bots.cs              AI drivers in jeeps (not players)
+//   scripts/gameplay/bots.cs              AI drivers in jeeps (racers)
 //   scripts/gameplay/walkers.cs           groups of bots on foot (Bot_Hole AI)
 //   scripts/gameplay/gunners.cs           hostile bots with a gun in bot jeeps
 //   scripts/gameplay/paint.cs             the paint can: on the track only
@@ -57,8 +59,8 @@
 //                                         the hit marker (sound and nametag)
 //   scripts/debug/debug_harness.cs        TEMPORARY test commands
 //   scripts/debug/checkpoint_debug.cs     TEMPORARY checkpoint outlines/tools
-//   scripts/debug/spawn_stress.cs         TEMPORARY spawn stress test with fake
-//                                         players
+//   scripts/debug/spawn_test.cs           TEMPORARY spawn test with bots as
+//                                         simulated players
 //   scripts/hooks.cs                      the Slayer game mode; starts the
 //                                         pipeline on the first player spawn
 //
@@ -146,6 +148,7 @@ exec("./scripts/road_generation/generation_loop.cs");
 
 exec("./scripts/gameplay/road_query.cs");
 exec("./scripts/gameplay/vehicles.cs");
+exec("./scripts/gameplay/racers.cs");
 exec("./scripts/gameplay/inventory.cs");
 exec("./scripts/gameplay/vehicle_spawn.cs");
 exec("./scripts/gameplay/placement.cs");
@@ -192,6 +195,6 @@ exec("./scripts/hud/hitmarker.cs");
 
 exec("./scripts/debug/debug_harness.cs");
 exec("./scripts/debug/checkpoint_debug.cs");
-exec("./scripts/debug/spawn_stress.cs");
+exec("./scripts/debug/spawn_test.cs");
 
 exec("./scripts/hooks.cs");

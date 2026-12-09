@@ -200,7 +200,7 @@ function IDRWalkers::spawnGroup(%sample)
 		%side = ((%i % 2) - 0.5) * %spacing;
 		%x = getWord(%anchor, 0) + %dirX * %along - %dirY * %side;
 		%y = getWord(%anchor, 1) + %dirY * %along + %dirX * %side;
-		%z = IDRVehicleSpawn::testPoint(%x, %y, %heading, 0, 0, "road");
+		%z = IDRVehicleSpawn::testPoint(%x, %y, %heading, "road");
 		if (%z $= "")
 			continue;
 		if (isObject(IDRWalkers::spawn(%x SPC %y SPC %z, %color, %weapon)))

@@ -8,9 +8,11 @@
 //   - Their body is hidden and held high above the spawn room, away from the
 //     portal. It stays the same body, so the player keeps their items. The code
 //     takes the held item out of the hand, and puts it back at the end.
-//   - Their client controls a PathCamera that moves along the centerline of the
-//     main road, forward from the preview point. The engine moves it smoothly,
-//     and the player cannot steer it.
+//   - A PathCamera moves along the centerline of the main road, forward from
+//     the preview point, for the full wait (extendPath). The engine moves it
+//     smoothly. Their client controls a Camera (the "viewer") in orbit mode
+//     around the PathCamera, at distance 0: the view moves with the PathCamera,
+//     and the player turns it freely. It starts with the angle of the road.
 //   - The road bricks near the preview point that the client does not have are
 //     put into its scope with %brick.scopeToClient(%client). The camera does not
 //     do this: measured 2026-11-28, road bricks did not ghost to a client that
@@ -31,10 +33,9 @@
 // Spawn queue: when the wait for ghosting ends, the player enters a queue, in
 // the order of arrival. The first player in the queue spawns as soon as a point
 // passes the spawn rules (IDRVehicleSpawn::findSpawnPoint). Often that is at
-// once. While no point is free, the player stays in the wait state (camera and
-// centerprint), and the code tries again each $IDR::Spawn::RetryMS. After
-// $IDR::Spawn::PathMaxWaitMS in the queue, the path rule does not apply to that
-// player. The code never spawns a player into a vehicle or a player.
+// once. While no point is free, the players in the queue stay in the wait state
+// (camera, and the centerprint $IDR::StartWait::NoSpotText), and the code tries
+// again each $IDR::Spawn::RetryMS.
 //
 // Fail-safe: if a wait does not end within $IDR::StartWait::FailSafeMS, the code
 // cleans it up and spawns the player again in the spawn room. The schedule of the
@@ -47,11 +48,12 @@
 //
 // Fields of a waiting client: idrWaiting, idrWaitBody, idrWaitHome (transform
 // before the wait), idrWaitBricks (SimSet of the bricks still missing),
-// idrWaitScoped (SimSet of the bricks in its scope), idrWaitCamera,
-// idrWaitStart, idrWaitSchedule, idrWaitFailSafe, idrWaitText, idrWaitTool and
+// idrWaitScoped (SimSet of the bricks in its scope), idrWaitCamera (the
+// PathCamera), idrWaitViewer (the Camera that the client controls), idrWaitStart, idrWaitSchedule, idrWaitFailSafe, idrWaitText, idrWaitTool and
 // idrWaitInvSlot (the selection before the wait), idrWaitImage[0] and [1] (the
 // images in the hands before the wait), idrQueued and idrQueueTime (in the spawn
 // queue). The queue is $IDR::SpawnQueue::Client[0 .. Count - 1], oldest first.
+// $IDR::SpawnQueue::Blocked is true while the last try found no free point.
 //-----------------------------------------------------------------------------
 
 // Globals and global schedules stay after a server stop and start in the same
@@ -59,6 +61,7 @@
 cancel($IDR::SpawnQueue::Schedule);
 $IDR::SpawnQueue::Schedule = 0;
 $IDR::SpawnQueue::Count = 0;
+$IDR::SpawnQueue::Blocked = false;
 
 function IDRStartWait::isWaiting(%client)
 {
@@ -86,8 +89,11 @@ function IDRStartWait::begin(%client)
 	}
 
 	%camera = IDRStartWait::makeCamera(%point);
-	if (!isObject(%camera))
+	%viewer = isObject(%camera) ? IDRStartWait::makeViewer(%camera, IDRStartWait::cameraTransform(getWord(%point, 4))) : 0;
+	if (!isObject(%viewer))
 	{
+		if (isObject(%camera))
+			%camera.delete();
 		IDRStartWait::spawn(%client);
 		return;
 	}
@@ -109,6 +115,7 @@ function IDRStartWait::begin(%client)
 	%camera.scopeToClient(%client);
 	%client.idrWaitScoped = IDRStartWait::scope(%client, %bricks);
 	%client.idrWaitCamera = %camera;
+	%client.idrWaitViewer = %viewer;
 	%client.idrWaitStart = getSimTime();
 	%client.idrWaitText = "";
 	IDRStartWait::showText(%client, 0);
@@ -118,7 +125,7 @@ function IDRStartWait::begin(%client)
 	%body.hideNode("ALL");
 	%body.setShapeName("", 8564862);
 	IDRStartWait::park(%body);
-	%client.setControlObject(%camera);
+	%client.setControlObject(%viewer);
 
 	echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "waits for ghosting:" SPC %bricks.getCount() SPC "of" SPC %total SPC "road brick(s) missing, camera" SPC %camera);
 	%client.idrWaitSchedule = %client.schedule($IDR::StartWait::PollMS, "idrStartWaitTick");
@@ -261,9 +268,9 @@ function IDRStartWait::cameraTransform(%arclen)
 	return getWords(%pose, 0, 1) SPC %z SPC %rotation;
 }
 
-// Makes the PathCamera and starts it. Its path goes along the road, forward from
-// the spawn point, and is long enough for the longest wait. Returns 0 if it
-// cannot make the camera.
+// Makes the PathCamera and starts it at the preview point. Its path goes along
+// the road. extendPath() adds to the path while the camera moves. Returns 0 if
+// it cannot make the camera.
 function IDRStartWait::makeCamera(%point)
 {
 	%data = $IDR::StartWait::CameraDatablock;
@@ -283,39 +290,80 @@ function IDRStartWait::makeCamera(%point)
 	}
 	MissionCleanup.add(%camera);
 
-	%main = $IDR::Road::Main;
 	%start = getWord(%point, 4);
-	%newest = %main.placedAt(%main.placedCount() - 1).arclen;
 	%speed = $IDR::StartWait::CameraSpeed;
-	// One second more than the longest wait.
-	%longest = getMax($IDR::StartWait::MinMS, $IDR::StartWait::TimeoutMS);
-	%length = getMin(%speed * (%longest / 1000 + 1), %newest - %start);
-
 	%camera.setState("stop");
 	%camera.reset(0);
 	%camera.pushBack(IDRStartWait::cameraTransform(%start), getMax(%speed, 1), "Normal", "Spline");
 	%camera.popFront();  // the node that reset() keeps
-	if (%speed > 0 && %length >= 1)
+	%camera.setPosition(0);
+	%camera.idrAt = %start;
+	%camera.idrNextArclen = %start + $IDR::StartWait::CameraNodeSpacing;
+	if (%speed > 0)
 	{
-		// A PathCamera holds at most 20 nodes.
-		%nodes = 20;
-		for (%i = 1; %i < %nodes; %i++)
-		{
-			%arclen = %start + %length * %i / (%nodes - 1);
-			%camera.pushBack(IDRStartWait::cameraTransform(%arclen), %speed, "Normal", "Spline");
-		}
-		%camera.setPosition(0);
+		IDRStartWait::extendPath(%camera);
 		%camera.setState("forward");
 	}
-	else
-		%camera.setPosition(0);
 	return %camera;
+}
+
+// Adds nodes to the end of the path of the PathCamera %camera, until the path
+// goes CameraLeadNodes nodes ahead of the camera, or to the newest road. A
+// PathCamera holds 20 nodes (NodeWindow of the engine): a new node removes the
+// oldest one, and the position of the camera stays correct. Thus, the camera
+// can move for any time. Call it during the wait. A camera that reaches the end
+// of the path stops there, and moves again when new nodes come.
+function IDRStartWait::extendPath(%camera)
+{
+	%speed = $IDR::StartWait::CameraSpeed;
+	%spacing = $IDR::StartWait::CameraNodeSpacing;
+	if (%speed <= 0 || %spacing <= 0)
+		return;
+	%pos = %camera.getPosition();
+	%project = IDRRoad::project(getWord(%pos, 0), getWord(%pos, 1));
+	if (%project !$= "none")
+		%camera.idrAt = getWord(%project, 0);
+	%main = $IDR::Road::Main;
+	%newest = %main.placedAt(%main.placedCount() - 1).arclen;
+	%goal = getMin(%camera.idrAt + $IDR::StartWait::CameraLeadNodes * %spacing, %newest);
+	while (%camera.idrNextArclen <= %goal)
+	{
+		%camera.pushBack(IDRStartWait::cameraTransform(%camera.idrNextArclen), %speed, "Normal", "Spline");
+		%camera.idrNextArclen += %spacing;
+	}
+}
+
+// Makes the camera that %client controls during the wait: a Camera in orbit
+// mode around %pathCamera, at distance 0. Thus, the PathCamera moves the view
+// along the road, and the player turns the view freely. It starts with the
+// angle of %transform. Returns 0 if it cannot make the camera.
+function IDRStartWait::makeViewer(%pathCamera, %transform)
+{
+	%viewer = new Camera()
+	{
+		dataBlock = Observer;
+		// Not a mode of Observer::onTrigger: a click does nothing.
+		mode = "IDRWait";
+	};
+	if (!isObject(%viewer))
+	{
+		error("Infinite Death Race: failed to create the wait camera.");
+		return 0;
+	}
+	MissionCleanup.add(%viewer);
+	%viewer.setOrbitMode(%pathCamera, %transform, 0, 0, 0);
+	// setOrbitMode does not set the angle correctly (the engine uses the
+	// direction vector as angles). setTransform sets it. The orbit sets the
+	// position again at each tick.
+	%viewer.setTransform(%transform);
+	return %viewer;
 }
 
 // Shows the centerprint for %time ms after the start of the wait: the seconds
 // that remain of MinMS, then LoadingText with zero to three dots, in a cycle
-// that starts with zero. It sends a message only when the text changes. The
-// message stays until end() clears it.
+// that starts with zero. While the player is in the queue and no point is free,
+// NoSpotText replaces LoadingText. It sends a message only when the text
+// changes. The message stays until end() clears it.
 function IDRStartWait::showText(%client, %time)
 {
 	%left = $IDR::StartWait::MinMS - %time;
@@ -324,7 +372,10 @@ function IDRStartWait::showText(%client, %time)
 	else
 	{
 		%dots = mFloor((%time - $IDR::StartWait::MinMS) / $IDR::StartWait::DotMS) % 4;
-		%text = $IDR::StartWait::LoadingStyle @ $IDR::StartWait::LoadingText @ getSubStr("...", 0, %dots);
+		%message = $IDR::StartWait::LoadingText;
+		if (%client.idrQueued && $IDR::SpawnQueue::Blocked)
+			%message = $IDR::StartWait::NoSpotText;
+		%text = $IDR::StartWait::LoadingStyle @ %message @ getSubStr("...", 0, %dots);
 	}
 	if (%text $= %client.idrWaitText)
 		return;
@@ -360,6 +411,7 @@ function IDRStartWait::tick(%client)
 	}
 
 	IDRStartWait::park(%client.idrWaitBody);
+	IDRStartWait::extendPath(%client.idrWaitCamera);
 
 	%time = getSimTime() - %client.idrWaitStart;
 	// In the queue, the wait for ghosting is over. The queue spawns the player.
@@ -386,10 +438,12 @@ function IDRStartWait::tick(%client)
 	}
 
 	echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "wait ended after" SPC %time SPC "ms," SPC %missing SPC "road brick(s) missing.");
-	IDRStartWait::showText(%client, %time);
 	// Schedule the next step first: a spawn from the queue cancels it.
 	%client.idrWaitSchedule = %client.schedule($IDR::StartWait::PollMS, "idrStartWaitTick");
 	IDRStartWait::enqueue(%client);
+	// After the first try of the queue, so that the text is correct at once.
+	if (%client.idrQueued)
+		IDRStartWait::showText(%client, %time);
 }
 
 function GameConnection::idrStartWaitTick(%this)
@@ -447,20 +501,20 @@ function IDRStartWait::serveQueue()
 			continue;
 		}
 
-		%time = getSimTime() - %client.idrQueueTime;
-		%rules = "full";
-		if (%time >= $IDR::Spawn::PathMaxWaitMS)
-			%rules = "nopath";
-		%point = IDRVehicleSpawn::findSpawnPoint(%client, %rules);
+		%point = IDRVehicleSpawn::findSpawnPoint(%client, "full");
 		// The players behind this one entered later. Thus, no point is free for
 		// them also.
-		if (%point $= "")
+		$IDR::SpawnQueue::Blocked = %point $= "";
+		if ($IDR::SpawnQueue::Blocked)
 			break;
-		echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "leaves the spawn queue after" SPC %time SPC "ms, rules=" @ %rules);
+		echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "leaves the spawn queue after" SPC (getSimTime() - %client.idrQueueTime) SPC "ms");
 		IDRStartWait::finish(%client, %point);
 	}
 	if ($IDR::SpawnQueue::Count == 0)
+	{
+		$IDR::SpawnQueue::Blocked = false;
 		return;
+	}
 
 	// A wait in the queue can be longer than the fail-safe time.
 	for (%i = 0; %i < $IDR::SpawnQueue::Count; %i++)
@@ -526,19 +580,21 @@ function IDRStartWait::end(%client)
 		if (%body.getState() !$= "Dead")
 			IDRStartWait::restoreImages(%client, %body);
 	}
-	%camera = %client.idrWaitCamera;
-	if (isObject(%camera))
+	%viewer = %client.idrWaitViewer;
+	if (isObject(%viewer))
 	{
 		// After a respawn, the client already controls the new body.
-		if (%client.getControlObject() == %camera)
+		if (%client.getControlObject() == %viewer)
 		{
 			if (isObject(%client.player))
 				%client.setControlObject(%client.player);
 			else
 				%client.setControlObject(%client.camera);
 		}
-		%camera.delete();
+		%viewer.delete();
 	}
+	if (isObject(%client.idrWaitCamera))
+		%client.idrWaitCamera.delete();
 	if (isObject(%client.idrWaitBricks))
 		%client.idrWaitBricks.delete();
 	IDRStartWait::unscope(%client, %client.idrWaitScoped);

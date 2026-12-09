@@ -154,15 +154,15 @@ function serverCmdDClearTest(%client)
 }
 
 // TEMPORARY debug tool: writes one line for each bot (see
-// scripts/gameplay/bots.cs) to console.log: position, speed, segment, target
-// and wait state.
+// scripts/gameplay/bots.cs) to console.log: position, speed, segment, road
+// position, placement, target and wait state.
 function serverCmdDBots(%client)
 {
 	if (!IDRDebugAllowed(%client, "dbots"))
 		return;
 
 	%count = isObject($IDR::BotSet) ? $IDR::BotSet.getCount() : 0;
-	echo("Infinite Death Race: /dbots called by" SPC %client.name SPC "-- alive=" @ %count SPC "target=" @ $IDR::Bot::Count SPC "spawned=" @ $IDR::Bot::SpawnCount SPC "removed=" @ $IDR::Bot::RemoveCount SPC "leaderArclen=" @ IDRPipeline::leaderArclen());
+	echo("Infinite Death Race: /dbots called by" SPC %client.name SPC "-- alive=" @ %count SPC "target=" @ IDRBots::targetCount() SPC "spawned=" @ $IDR::Bot::SpawnCount SPC "spawnFails=" @ $IDR::Bot::SpawnFailCount SPC "removed=" @ $IDR::Bot::RemoveCount SPC "leaderArclen=" @ IDRPipeline::leaderArclen() SPC "trail=" @ IDRRacers::trailBehind());
 	for (%i = 0; %i < %count; %i++)
 	{
 		%bot = $IDR::BotSet.getObject(%i);
@@ -172,7 +172,7 @@ function serverCmdDBots(%client)
 		else
 			%speed = vectorLen(%bot.getVelocity());
 		%arclen = $IDR::Road::Main.placedAtIndex(%bot.idrSeg).arclen;
-		echo("  bot" SPC %bot SPC "pos=" @ %bot.getPosition() SPC "speed=" @ %speed SPC "seg=" @ %bot.idrSeg SPC "segEndArclen=" @ %arclen SPC "target=" @ %bot.idrTargetX SPC %bot.idrTargetY SPC "waiting=" @ %bot.idrWaiting SPC "onFoot=" @ %bot.idrOnFoot SPC "vehicle=" @ %vehicle);
+		echo("  bot" SPC %bot SPC "pos=" @ %bot.getPosition() SPC "speed=" @ %speed SPC "seg=" @ %bot.idrSeg SPC "segEndArclen=" @ %arclen SPC "arclen=" @ %bot.idrArclen SPC "place=" @ %bot.idrPlace SPC "target=" @ %bot.idrTargetX SPC %bot.idrTargetY SPC "waiting=" @ %bot.idrWaiting SPC "vehicle=" @ %vehicle);
 	}
 	commandToClient(%client, 'centerPrint', "Infinite Death Race:" SPC %count SPC "bot(s) -- see console.", 3);
 }

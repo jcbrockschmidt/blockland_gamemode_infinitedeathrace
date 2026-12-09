@@ -658,9 +658,9 @@ function BrickGrid::forgetCell(%gx, %gy)
 	$IDR::Grid::CellObj[%gx, %gy] = "";
 }
 
-// Prunes pending (not yet spawned) cells whose arclen is more than TrailBehind
-// behind the leader. IDRBrickSpawner::pruneStaleBricks prunes spawned bricks
-// independently, with the same cutoff (see the comment there).
+// Prunes pending (not yet spawned) cells whose arclen is less than %cutoff (the
+// end of the trail behind the leader). IDRBrickSpawner::pruneStaleBricks prunes
+// spawned bricks independently, with the same cutoff (see the comment there).
 function BrickGrid::prune(%cutoff)
 {
 	for (%i = $IDR::Grid::Pending.getCount() - 1; %i >= 0; %i--)

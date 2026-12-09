@@ -74,6 +74,9 @@ $IDR::StartWait::PollMS = 200;                  // time between two ghost checks
 $IDR::StartWait::CountdownStyle = "<font:Impact:72>\c6";
 $IDR::StartWait::LoadingStyle = "<font:Arial:24>\c6";
 $IDR::StartWait::LoadingText = "loading";    // the dots come after this text
+// The text instead of LoadingText while no spawn position on the track is clear
+// (see config/spawn.cs). The dots come after this text.
+$IDR::StartWait::NoSpotText = "waiting for a clear spot on the track";
 // The time between two steps of the dots (none, ".", "..", "...", none and so
 // on).
 // It must be more than 0.
@@ -89,6 +92,11 @@ $IDR::StartWait::CameraPitch = 30;              // degrees below the horizon
 // World units per second. A jeep at full throttle makes 30 (measured
 // 2026-11-28). 0 holds the camera still.
 $IDR::StartWait::CameraSpeed = 15;
+// The path of the camera has a node each CameraNodeSpacing world units of road.
+// The code keeps CameraLeadNodes nodes ahead of the camera. It must be less than
+// 20 (the most nodes of a PathCamera), with some nodes left behind the camera.
+$IDR::StartWait::CameraNodeSpacing = 30;
+$IDR::StartWait::CameraLeadNodes = 12;
 // The path camera datablock. This one is part of Slayer.
 $IDR::StartWait::CameraDatablock = "Slayer_PathCamData";
 // The waiting player body is hidden and held this far above

@@ -28,7 +28,19 @@ $IDR::MinSamplesPerChunk = 4;      // minimum number of samples for each chunk, 
 // player reaches. Thus, the road ahead of the leader stays about this long.
 // The code measures this lead in sections, not in units.
 $IDR::GenerateAhead = 1000;
-$IDR::TrailBehind = 1000;        // delete road that is this far behind the leader (the start of the furthest-reached section)
+// The trail: the code deletes road that is more than the trail length behind the
+// leader (the start of the furthest-reached section). The trail length depends on
+// the number of racers (IDRRacers::count): TrailBehindBase for 1 racer, plus
+// TrailBehindPerRacer for each other racer, but at most TrailBehindMax. Racers
+// spawn in the trail (see config/spawn.cs), so more racers need more road.
+// Measured 2026-12-08: the prune keeps road to within 1 unit of the trail length.
+// Spawn tests (2026-12-08, all bots hostile): 200 per racer gave no failed
+// spawns up to 20 racers. 100 per racer with 20 racers gave some failed spawns
+// (each waits Spawn::RetryMS), but the racers are closer together. The cap keeps
+// the brick count down: a 4400 trail had about 25000 bricks.
+$IDR::TrailBehindBase = 600;
+$IDR::TrailBehindPerRacer = 100;
+$IDR::TrailBehindMax = 3000;
 // The most generator iterations that the start of a track can use to reach
 // GenerateAhead. If it needs more, the generator stalls: the code writes an error
 // and stops. A run on 2026-11-27 needed 11 iterations for a GenerateAhead of 500.
@@ -65,7 +77,7 @@ $IDR::WidthMaxNodeDelta = 8.0;     // maximum width change from one control node
 // crosses itself. Two simpler methods were tried first and failed. See the
 // comment on the constants block in prototype/road_gen.py.
 //=============================================================================
-$IDR::TurnLimitWindowArclen = $IDR::GenerateAhead + $IDR::TrailBehind;
+$IDR::TurnLimitWindowArclen = $IDR::GenerateAhead + $IDR::TrailBehindMax;
 $IDR::TurnLimitRadians = 2.2;      // a heading range of ~126 degrees is permitted in the window
 
 //=============================================================================

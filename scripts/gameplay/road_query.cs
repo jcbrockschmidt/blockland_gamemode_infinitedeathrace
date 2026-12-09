@@ -56,25 +56,8 @@ function IDRRoad::segmentPose(%i1, %t)
 	return (%p1.x + getWord(%point, 0)) SPC (%p1.y + getWord(%point, 1)) SPC %heading;
 }
 
-// Returns the direction of travel at placed node %index of the main chain, in
-// radians from +X.
-//
-// The result is the tangent of the real road curve at the node. It is not the
-// chord to the next node. Nodes are 30-70 units apart, so on a curve the chord
-// can be far from the tangent. The node is the start (t = 0) of the segment
-// [node, node+1]. For the newest node, it is the end (t = 1) of [node-1, node].
-function IDRRoad::headingAt(%index)
-{
-	%count = $IDR::Road::Main.placedCount();
-	if (%count < 2)
-		return $IDR::NorthHeading;
-	if (%index + 1 < %count)
-		return getWord(IDRRoad::segmentPose(%index, 0.0), 2);
-	return getWord(IDRRoad::segmentPose(%index - 1, 1.0), 2);
-}
-
-// Returns "x y heading" of the road centerline at %arclen of the main chain,
-// limited to the placed road. Between two nodes, the spline parameter is
+// Returns "x y heading width" of the road centerline at %arclen of the main
+// chain, limited to the placed road. Between two nodes, the spline parameter is
 // proportional to the arclen. Returns "" if the chain has less than two nodes.
 function IDRRoad::pose(%arclen)
 {
@@ -87,30 +70,78 @@ function IDRRoad::pose(%arclen)
 		if (%main.placedAt(%i + 1).arclen > %arclen)
 			break;
 	}
-	%a = %main.placedAt(%i).arclen;
-	%b = %main.placedAt(%i + 1).arclen;
+	%p1 = %main.placedAt(%i);
+	%p2 = %main.placedAt(%i + 1);
 	%t = 0;
-	if (%b > %a)
-		%t = mClampF((%arclen - %a) / (%b - %a), 0, 1);
-	return IDRRoad::segmentPose(%i, %t);
+	if (%p2.arclen > %p1.arclen)
+		%t = mClampF((%arclen - %p1.arclen) / (%p2.arclen - %p1.arclen), 0, 1);
+	return IDRRoad::segmentPose(%i, %t) SPC (%p1.width + (%p2.width - %p1.width) * %t);
 }
 
-// Returns the index of the placed node of the main chain whose arclen is nearest
-// to %arclen. The chain must have a placed node.
-function IDRRoad::nearestNode(%arclen)
+// Returns the ABSOLUTE index (IDRChain::placedAtIndex) of the first placed node of
+// the main chain that is ahead of %arclen: the end of the segment that holds
+// %arclen. Returns placedEndIndex() if no node is ahead.
+function IDRRoad::nodeAfter(%arclen)
+{
+	%main = $IDR::Road::Main;
+	%end = %main.placedEndIndex();
+	for (%index = %main.placedFirstIndex(); %index < %end; %index++)
+	{
+		if (%main.placedAtIndex(%index).arclen > %arclen)
+			break;
+	}
+	return %index;
+}
+
+// Returns "arclen lateral heading" of the point (%x, %y) relative to the
+// centerline of the main chain (a positive lateral is to the left). Returns
+// "none" if the point is more than $IDR::Road::OffRoadMargin outside the main
+// road, or if the chain has less than two nodes.
+function IDRRoad::project(%x, %y)
 {
 	%main = $IDR::Road::Main;
 	%count = %main.placedCount();
-	%best = 0;
-	%bestDist = -1;
-	for (%i = 0; %i < %count; %i++)
+	// The nearest chord between two nodes.
+	%best = -1;
+	for (%i = 0; %i < %count - 1; %i++)
 	{
-		%dist = mAbs(%main.placedAt(%i).arclen - %arclen);
-		if (%bestDist < 0 || %dist < %bestDist)
+		%p1 = %main.placedAt(%i);
+		%p2 = %main.placedAt(%i + 1);
+		%cx = %p2.x - %p1.x;
+		%cy = %p2.y - %p1.y;
+		%len2 = %cx * %cx + %cy * %cy;
+		if (%len2 <= 0)
+			continue;
+		%f = mClampF(((%x - %p1.x) * %cx + (%y - %p1.y) * %cy) / %len2, 0, 1);
+		%ex = %p1.x + %cx * %f - %x;
+		%ey = %p1.y + %cy * %f - %y;
+		%dist2 = %ex * %ex + %ey * %ey;
+		if (%best < 0 || %dist2 < %bestDist2)
 		{
 			%best = %i;
-			%bestDist = %dist;
+			%bestDist2 = %dist2;
+			%t = %f;
 		}
 	}
-	return %best;
+	if (%best < 0)
+		return "none";
+
+	// Move along the curve toward the point.
+	%p1 = %main.placedAt(%best);
+	%p2 = %main.placedAt(%best + 1);
+	%length = getMax(1, %p2.arclen - %p1.arclen);
+	for (%n = 0; %n < 2; %n++)
+	{
+		%pose = IDRRoad::segmentPose(%best, %t);
+		%heading = getWord(%pose, 2);
+		%ahead = (%x - getWord(%pose, 0)) * mCos(%heading) + (%y - getWord(%pose, 1)) * mSin(%heading);
+		%t = mClampF(%t + %ahead / %length, 0, 1);
+	}
+	%pose = IDRRoad::segmentPose(%best, %t);
+	%heading = getWord(%pose, 2);
+	%lateral = (%y - getWord(%pose, 1)) * mCos(%heading) - (%x - getWord(%pose, 0)) * mSin(%heading);
+	%width = %p1.width + (%p2.width - %p1.width) * %t;
+	if (mAbs(%lateral) > %width / 2.0 + $IDR::Road::OffRoadMargin)
+		return "none";
+	return (%p1.arclen + (%p2.arclen - %p1.arclen) * %t) SPC %lateral SPC %heading;
 }

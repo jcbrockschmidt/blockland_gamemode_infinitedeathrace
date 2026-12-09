@@ -174,10 +174,10 @@ function IDRBrickSpawner::deleteRoadBrick(%brick)
 	%brick.delete();
 }
 
-// Deletes every spawned brick whose arclen is more than TrailBehind behind the
-// leader. IDRPipeline::advance() calls this once, with the same cutoff that
-// BrickGrid::prune() uses for pending cells. The two passes are independent:
-// each one goes through its own set ($IDR::Grid::BrickSet here,
+// Deletes every spawned brick whose arclen is less than %cutoff (the end of the
+// trail behind the leader). IDRPipeline::advance() calls this once, with the same
+// cutoff that BrickGrid::prune() uses for pending cells. The two passes are
+// independent: each one goes through its own set ($IDR::Grid::BrickSet here,
 // $IDR::Grid::Pending there), and a cell is in only one of the two sets.
 function IDRBrickSpawner::pruneStaleBricks(%cutoff)
 {

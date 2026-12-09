@@ -314,9 +314,9 @@ function IDRPathGenerator::checkForkArrival()
 	$IDR::Road::ForkCooldown = $IDR::ForkCooldownChunks;
 }
 
-function IDRPathGenerator::prune(%leaderArclen)
+// Deletes the control nodes of all chains whose arclen is less than %cutoff.
+function IDRPathGenerator::prune(%cutoff)
 {
-	%cutoff = %leaderArclen - $IDR::TrailBehind;
 	$IDR::Road::Main.prune(%cutoff);
 
 	// Iterate in reverse, so that the removal of an entry never moves the index

@@ -1,30 +1,35 @@
 //-----------------------------------------------------------------------------
-// IDRBots: AI drivers in jeeps.
+// IDRBots: AI drivers in jeeps. All values are in config/bots.cs.
 //
 // A bot is an AIPlayer in the driver seat (mount node 0) of a jeep. The base
 // Armor::onMount gives the AIPlayer control of the vehicle
 // (setControlObject). Thus, the AI moves of the AIPlayer (setMoveDestination,
 // setMoveSpeed) drive the jeep. Bot_Hole drives vehicles in the same way.
 //
-// Bots are NOT players:
-//   - They have no client, so they are not in ClientGroup and not minigame
-//     members. The checkpoints poll only real clients (see checkpoints.cs).
-//     Thus, a bot never advances the track.
-//   - Their vehicles are not in $IDR::Vehicles. They are in no player count.
-//     Their owner is the public owner (IDRVehicle::publicOwnerBrick in
-//     BrickGroup_888888), the same as for the road bricks.
+// Bots are racers, the same as players (see racers.cs, .idrBotRacer): they have
+// a placement, they advance the track through the checkpoints, gunners shoot
+// them, and new spawns keep away from them. They are not clients and not
+// minigame members:
+//   - Their vehicles are not in $IDR::Vehicles. Their owner is the public owner
+//     (IDRVehicle::publicOwnerBrick in BrickGroup_888888), the same as for the
+//     road bricks.
 //   - hazards.cs treats a body with no client as not safe. Thus, water
 //     explodes the jeep of a bot, and water kills a bot, the same as for a
 //     member.
 //
-// Spawn: the code keeps $IDR::Bot::Count bots alive. When fewer are alive, it
-// spawns one bot each $IDR::Bot::SpawnStaggerMS at most. The spawn point is a
-// placed control node of the main chain, about $IDR::Bot::SpawnAhead (plus or
-// minus $IDR::Bot::SpawnSpread) ahead of a racer, at a random lateral
-// position. The racer with the fewest bots ahead comes first. Thus, racers
-// behind the front racer also get bots. No bot spawns near a racer
-// ($IDR::Bot::ClearAhead, ClearBehind). If no racer is on the main road, the
-// code uses the leader (IDRPipeline::leaderArclen).
+// Number: the code keeps targetCount() bots: the bots that fill the race up to
+// $IDR::Bot::MinRacers racers (players in the minigame count, also in the spawn
+// room). When fewer bots are alive, it spawns one bot each
+// $IDR::Bot::SpawnStaggerMS at most. When more are alive (a player joined), it
+// deletes one bot at each update: the one farthest from the player racers
+// (excessBot).
+//
+// Spawn: the same search as for players (IDRVehicleSpawn::findSpawnPoint). If no
+// point is clear, the code tries again after $IDR::Spawn::RetryMS.
+//
+// Team: the bots of one jeep (the driver and a gunner, see gunners.cs) are a
+// team. .idrTeam is the id of the jeep, also after the jeep is gone. A gunner
+// never shoots or damages its own team.
 //
 // Navigation (simple, for now): the bot drives to a random point in the next
 // road segment. A segment is the road between two consecutive placed control
@@ -36,38 +41,35 @@
 // not ready, the bot stops and waits. Bots stay on the main chain (they never
 // take a fork branch). They do not avoid obstacles.
 //
-// On foot: a bot does not die with its jeep. When the jeep is destroyed (it
-// burns and then explodes), the bot hops out (IDRBots::bail) and continues the
-// same navigation on foot. A package on WheeledVehicleData::Damage does this at
-// the moment of the destruction. The update loop does it for every other way to
-// lose the jeep (the jeep is deleted, or the bot is not in its seat). The bot
-// takes no damage until the jeep exploded, never gets into a vehicle again, and
-// still dies in water. A vehicle can run over and kill a bot on foot, the same
-// as a player.
+// Lost jeep: a bot does not die with its jeep. When the jeep is destroyed (it
+// burns and then explodes), the bot hops out (IDRBots::bail) and becomes a
+// gunner on foot (IDRGunners::takeDriver): it is no longer a racer, and the code
+// spawns a new bot for its place. A package on WheeledVehicleData::Damage does
+// this at the moment of the destruction. The update loop does it for every
+// other way to lose the jeep (the jeep is deleted, or the bot is not in its
+// seat). A vehicle can run over and kill a bot on foot, the same as a player.
 //
-// A bot is removed (and later replaced) when it dies or is more than
-// $IDR::Bot::DespawnAhead ahead of the leader (no player moves forward). There
-// is intentionally no rule for a bot that is only far behind: it can catch up.
+// A bot is removed (and later replaced) when it dies. There is intentionally no
+// rule for a bot that is only far behind: it can catch up, or the deletion of
+// the road behind the leader drops it into the water.
 //
 // Stuck: a bot that does not move for $IDR::Bot::StuckMS (IDRBots::isStuck)
 // kills itself, and a driver also blows up its jeep. Without this rule, stuck
-// bots fill all of $IDR::Bot::Count. The deletion of the road does not free them:
-// a stuck jeep does not always fall into the water. A bot that waits for the
-// next segment is not stuck, unless its own road is already pruned. An abandoned
+// bots fill all bot places. The deletion of the road does not free them: a stuck
+// jeep does not always fall into the water. A bot that waits for the next
+// segment is not stuck, unless its own road is already pruned. An abandoned
 // jeep that a gunner keeps alive also blows up after this time.
 //
 // Health: a bot jeep spawns with only $IDR::Bot::VehicleHealthFraction of the
 // health of its datablock (setDamageLevel).
 //
-// Gunners: some bot jeeps also carry a hostile bot with a gun (gunners.cs).
-//
 // Abandoned jeeps: the jeep of a bot that died or left it goes to
-// $IDR::BotWrecks. It is not part of the bot, so it does not count toward
-// $IDR::Bot::Count. A jeep that still works stays for
-// $IDR::Bot::VehicleLingerMS. If a player gets in during that time, the jeep is
-// "taken": it moves to $IDR::Vehicles (a minigame reset deletes it) and the
-// code never deletes it for age. Else the code deletes it when the time ends.
-// A jeep that is destroyed explodes on its own.
+// $IDR::BotWrecks. It is not part of the bot, so it does not count as a bot. A
+// jeep that still works stays for $IDR::Bot::VehicleLingerMS. If a player gets
+// in during that time, the jeep is "taken": it moves to $IDR::Vehicles (a
+// minigame reset deletes it) and the code never deletes it for age. Else the
+// code deletes it when the time ends. A jeep that is destroyed explodes on its
+// own.
 //
 // The segment reference is an ABSOLUTE index into the placed nodes of the main
 // chain (IDRChain::placedAtIndex). It stays valid while older nodes are pruned.
@@ -79,6 +81,7 @@ cancel($IDR::Bot::TickSchedule);
 $IDR::Bot::TickSchedule = 0;
 $IDR::Bot::NextSpawnTime = 0;
 $IDR::Bot::SpawnCount = 0;
+$IDR::Bot::SpawnFailCount = 0;
 $IDR::Bot::RemoveCount = 0;
 
 // Makes the set and starts the update loop. It is safe to call again.
@@ -91,9 +94,7 @@ function IDRBots::init()
 	$IDR::Bot::NextSpawnTime = getSimTime() + $IDR::Bot::SpawnStaggerMS;
 	cancel($IDR::Bot::TickSchedule);
 	$IDR::Bot::TickSchedule = schedule($IDR::Bot::ThinkMS, 0, "IDRBotTick");
-	if ($IDR::Bot::DespawnAhead <= $IDR::Bot::SpawnAhead + $IDR::Bot::SpawnSpread)
-		error("Infinite Death Race: $IDR::Bot::DespawnAhead (" @ $IDR::Bot::DespawnAhead @ ") must be more than SpawnAhead + SpawnSpread (" @ ($IDR::Bot::SpawnAhead + $IDR::Bot::SpawnSpread) @ "), else new bots can be deleted immediately.");
-	echo("Infinite Death Race: IDRBots::init() -- count=" @ $IDR::Bot::Count SPC "spawnAhead=" @ $IDR::Bot::SpawnAhead SPC "staggerMS=" @ $IDR::Bot::SpawnStaggerMS SPC "moveSpeed=" @ $IDR::Bot::MoveSpeed);
+	echo("Infinite Death Race: IDRBots::init() -- minRacers=" @ $IDR::Bot::MinRacers SPC "staggerMS=" @ $IDR::Bot::SpawnStaggerMS SPC "moveSpeed=" @ $IDR::Bot::MoveSpeed);
 }
 
 // A plain name (no namespace), so that schedule() can call it.
@@ -126,6 +127,16 @@ function IDRBots::clearAll()
 	echo("Infinite Death Race: IDRBots::clearAll() deleted" SPC %count SPC "bot(s).");
 }
 
+// Returns the number of bots that the race needs: the racers that are missing
+// to $IDR::Bot::MinRacers. With no player in the minigame, it is 0.
+function IDRBots::targetCount()
+{
+	%players = IDRRacers::playerCount();
+	if (%players == 0)
+		return 0;
+	return getMax(0, $IDR::Bot::MinRacers - %players);
+}
+
 //-----------------------------------------------------------------------------
 // Update loop
 //-----------------------------------------------------------------------------
@@ -142,23 +153,17 @@ function IDRBots::update()
 	for (%i = $IDR::BotSet.getCount() - 1; %i >= 0; %i--)
 	{
 		%bot = $IDR::BotSet.getObject(%i);
-		%reason = IDRBots::removeReason(%bot);
-		if (%reason !$= "")
+		if (%bot.getState() $= "Dead")
 		{
-			IDRBots::remove(%bot, %reason);
+			IDRBots::remove(%bot, "dead");
 			continue;
 		}
-		if (!%bot.idrOnFoot && IDRBots::hasLostVehicle(%bot))
-			IDRBots::bail(%bot);
-		// The engine reports the entry into a liquid only once. A bot that was
-		// still mounted at that moment can get no damage then. Thus, test here
-		// too.
-		if (%bot.idrOnFoot && %bot.getWaterCoverage() > 0)
+		if (IDRBots::hasLostVehicle(%bot))
 		{
-			IDRHazards::killPlayer(%bot);
-			continue;  // the next update removes it
+			IDRBots::bail(%bot);
+			continue;  // it is a gunner now
 		}
-		if (IDRBots::isStuck(IDRBots::mover(%bot), IDRBots::isWaitingForRoad(%bot)))
+		if (IDRBots::isStuck(%bot.idrVehicle, IDRBots::isWaitingForRoad(%bot)))
 		{
 			IDRBots::suicide(%bot);
 			continue;  // the next update removes it
@@ -168,30 +173,64 @@ function IDRBots::update()
 
 	IDRBots::updateWrecks();
 
-	if ($IDR::BotSet.getCount() < $IDR::Bot::Count && getSimTime() >= $IDR::Bot::NextSpawnTime && IDRMinigame::hasMembers())
+	%target = IDRBots::targetCount();
+	%alive = $IDR::BotSet.getCount();
+	if (%alive > %target)
+		IDRBots::remove(IDRBots::excessBot(), "not needed");
+	else if (%alive < %target && getSimTime() >= $IDR::Bot::NextSpawnTime)
 	{
-		$IDR::Bot::NextSpawnTime = getSimTime() + $IDR::Bot::SpawnStaggerMS;
-		IDRBots::spawn();
+		if (isObject(IDRBots::spawn()))
+			$IDR::Bot::NextSpawnTime = getSimTime() + $IDR::Bot::SpawnStaggerMS;
+		else
+			$IDR::Bot::NextSpawnTime = getSimTime() + $IDR::Spawn::RetryMS;
 	}
 }
 
-// Returns "" if %bot can stay, else a short reason for its removal.
-function IDRBots::removeReason(%bot)
+// Returns the bot to delete when there are too many: the one that is farthest
+// (along the road) from every player racer, so that no player sees it go. With no
+// player racer, the last bot. A bot with no distance comes first.
+function IDRBots::excessBot()
 {
-	if (%bot.getState() $= "Dead")
-		return "dead";
-	// The position of the bot along the road: the start node of its target
-	// segment. That node is "" when it was pruned (the bot is far behind).
-	%start = $IDR::Road::Main.placedAtIndex(%bot.idrSeg - 1);
-	if (isObject(%start) && %start.arclen > IDRPipeline::leaderArclen() + $IDR::Bot::DespawnAhead)
-		return "too far ahead";
-	return "";
+	%players = 0;
+	%count = ClientGroup.getCount();
+	for (%i = 0; %i < %count; %i++)
+	{
+		%player = ClientGroup.getObject(%i).player;
+		if (IDRRacers::isPlayerRacer(ClientGroup.getObject(%i)) && %player.idrArclen !$= "")
+		{
+			%playerArclen[%players] = %player.idrArclen;
+			%players++;
+		}
+	}
+
+	%best = 0;
+	%bestScore = -1;
+	for (%i = 0; %i < $IDR::BotSet.getCount(); %i++)
+	{
+		%bot = $IDR::BotSet.getObject(%i);
+		if (%bot.idrArclen $= "")
+			return %bot;
+		if (%players == 0)
+			%score = 1000000 - %bot.idrArclen;
+		else
+		{
+			%score = 1000000;
+			for (%p = 0; %p < %players; %p++)
+				%score = getMin(%score, mAbs(%bot.idrArclen - %playerArclen[%p]));
+		}
+		if (%score > %bestScore)
+		{
+			%best = %bot;
+			%bestScore = %score;
+		}
+	}
+	return %best;
 }
 
 // Removes %bot from the set. A dead body stays until the base game removes it
 // (Armor::onDisabled schedules RemoveBody), and its vehicle, if it still has
-// one, becomes an abandoned jeep (see leaveVehicle). Else the bot and its
-// vehicle are deleted at once.
+// one, becomes an abandoned jeep (see leaveVehicle). Else the bot, its vehicle
+// and its team are deleted at once.
 function IDRBots::remove(%bot, %reason)
 {
 	$IDR::Bot::RemoveCount++;
@@ -205,29 +244,24 @@ function IDRBots::remove(%bot, %reason)
 	IDRBots::destroy(%bot);
 }
 
-// Deletes %bot and its vehicle at once.
+// Deletes %bot, its vehicle and the gunner in that vehicle at once.
 function IDRBots::destroy(%bot)
 {
 	%vehicle = %bot.idrVehicle;
 	if (%bot.isMounted())
 		%bot.unmount();
 	%bot.delete();
-	if (isObject(%vehicle))
-		%vehicle.delete();
+	if (!isObject(%vehicle))
+		return;
+	%gunner = %vehicle.getMountNodeObject($IDR::Gunner::Seat);
+	if (isObject(%gunner) && %gunner.idrGunner)
+		IDRGunners::destroy(%gunner);
+	%vehicle.delete();
 }
 
 //-----------------------------------------------------------------------------
 // Stuck bots and jeeps
 //-----------------------------------------------------------------------------
-
-// Returns the object that moves %bot along the road: itself on foot, else its
-// jeep.
-function IDRBots::mover(%bot)
-{
-	if (%bot.idrOnFoot)
-		return %bot;
-	return %bot.idrVehicle;
-}
 
 // Returns true if %bot stands still on purpose: it waits for the next segment,
 // and its own road still exists.
@@ -280,45 +314,23 @@ function IDRBots::hasLostVehicle(%bot)
 	return %vehicle.getDamageState() !$= "Enabled" || %bot.getObjectMount() != %vehicle;
 }
 
-// Makes %bot leave its jeep and continue on foot. If the jeep is destroyed, the
-// bot hops out of it.
+// Makes %bot leave its jeep: it is no longer a racer, and it becomes a gunner on
+// foot (IDRGunners::takeDriver). If the jeep is destroyed, the bot hops out of
+// it. The jeep becomes an abandoned jeep.
 function IDRBots::bail(%bot)
 {
-	if (%bot.idrOnFoot || %bot.getState() $= "Dead")
+	if (!$IDR::BotSet.isMember(%bot) || %bot.getState() $= "Dead")
 		return;
-	%bot.idrOnFoot = true;
 	%vehicle = %bot.idrVehicle;
-	%bot.idrVehicle = 0;
-
-	if (%bot.isMounted())
-		%bot.unmount();
+	$IDR::BotSet.remove(%bot);
+	%bot.idrBotRacer = false;
 	if (isObject(%vehicle))
 	{
 		%vehicle.idrBot = 0;
-		// A jeep that still works can be here only if the bot already left it.
-		// Then the bot is not at the jeep, and the code does not move it.
-		if (%vehicle.getDamageState() !$= "Enabled")
-		{
-			%pos = vectorAdd(%vehicle.getPosition(), "0 0" SPC $IDR::Bot::BailHeight);
-			%bot.setTransform(%pos SPC "0 0 1 0");
-			%bot.setVelocity("0 0" SPC $IDR::Bot::BailUpSpeed);
-			// The explosions of the jeep must not kill the bot.
-			%bot.invulnerable = true;
-			schedule(%vehicle.getDataBlock().burnTime + $IDR::Bot::BailProtectExtraMS, %bot, "IDRBotEndProtection", %bot);
-		}
 		IDRBots::leaveVehicle(%vehicle);
 	}
-
-	// Control its own body again, not the jeep.
-	%bot.setControlObject(%bot);
-	%bot.playThread(0, "root");
-
-	%bot.setMoveSpeed($IDR::Bot::FootMoveSpeed);
-	// A new move command, now for the body. A waiting bot gets one at its next
-	// segment.
-	if (!%bot.idrWaiting)
-		%bot.setMoveDestination(%bot.idrTargetX SPC %bot.idrTargetY SPC $IDR::Grid::RoadTopZ);
-	echo("Infinite Death Race: bot" SPC %bot SPC "left jeep" SPC %vehicle SPC "-- on foot at" SPC %bot.getPosition() SPC "seg=" @ %bot.idrSeg);
+	echo("Infinite Death Race: bot" SPC %bot SPC "left jeep" SPC %vehicle SPC "at" SPC %bot.getPosition() SPC "seg=" @ %bot.idrSeg SPC "alive=" @ $IDR::BotSet.getCount());
+	IDRGunners::takeDriver(%bot);
 }
 
 // A plain name, so that schedule() can call it.
@@ -468,7 +480,7 @@ function IDRBots::steer(%bot)
 // Makes the AIPlayer %body, which drives %vehicle, follow the road. Its first
 // target is in the segment that ends at absolute index %seg. If that segment is
 // not ready, the body waits. After this call, call steer() for the body each
-// $IDR::Bot::ThinkMS. Bots and the test drivers of spawn_stress.cs use this.
+// $IDR::Bot::ThinkMS.
 function IDRBots::startDriving(%body, %vehicle, %seg)
 {
 	%body.idrVehicle = %vehicle;
@@ -493,185 +505,20 @@ function IDRBots::startDriving(%body, %vehicle, %seg)
 // Spawn
 //-----------------------------------------------------------------------------
 
-// Records the position of each racer: a tracked player (see checkpoints.cs) who
-// is not in the spawn room. $IDR::BotRacer::Arclen is "" for a racer who is not
-// on the main road.
-function IDRBots::scanRacers()
-{
-	%n = 0;
-	for (%c = 0; %c < ClientGroup.getCount(); %c++)
-	{
-		%client = ClientGroup.getObject(%c);
-		if (!IDRCheckpoints::isTracked(%client) || %client.player.inSpawnRoom)
-			continue;
-		%pos = %client.player.getPosition();
-		%road = IDRVehicleSpawn::roadProject(getWord(%pos, 0), getWord(%pos, 1));
-		$IDR::BotRacer::X[%n] = getWord(%pos, 0);
-		$IDR::BotRacer::Y[%n] = getWord(%pos, 1);
-		$IDR::BotRacer::Arclen[%n] = "";
-		if (%road !$= "none")
-			$IDR::BotRacer::Arclen[%n] = getWord(%road, 0);
-		%n++;
-	}
-	$IDR::BotRacer::Count = %n;
-}
-
-// Returns true if the point (%x, %y), at %arclen of the main road, is too near
-// to a racer of the last scanRacers().
-function IDRBots::isNearRacer(%x, %y, %arclen)
-{
-	for (%i = 0; %i < $IDR::BotRacer::Count; %i++)
-	{
-		%dx = $IDR::BotRacer::X[%i] - %x;
-		%dy = $IDR::BotRacer::Y[%i] - %y;
-		if (%dx * %dx + %dy * %dy < $IDR::Bot::ClearBehind * $IDR::Bot::ClearBehind)
-			return true;
-		if ($IDR::BotRacer::Arclen[%i] $= "")
-			continue;
-		%ahead = %arclen - $IDR::BotRacer::Arclen[%i];
-		if (%ahead > -$IDR::Bot::ClearBehind && %ahead < $IDR::Bot::ClearAhead)
-			return true;
-	}
-	return false;
-}
-
-// Returns the number of bots in the spawn range ahead of %arclen.
-function IDRBots::countAhead(%arclen)
-{
-	%count = 0;
-	for (%i = 0; %i < $IDR::BotSet.getCount(); %i++)
-	{
-		%start = $IDR::Road::Main.placedAtIndex($IDR::BotSet.getObject(%i).idrSeg - 1);
-		if (!isObject(%start))
-			continue;
-		%ahead = %start.arclen - %arclen;
-		if (%ahead >= 0 && %ahead <= $IDR::Bot::SpawnAhead + $IDR::Bot::SpawnSpread)
-			%count++;
-	}
-	return %count;
-}
-
-// Records the road positions that new bots can spawn ahead of: one for each
-// racer on the main road, or the leader if there is none. Each has the number of
-// bots ahead of it. Call scanRacers() first.
-function IDRBots::listAnchors()
-{
-	%n = 0;
-	for (%i = 0; %i < $IDR::BotRacer::Count; %i++)
-	{
-		if ($IDR::BotRacer::Arclen[%i] $= "")
-			continue;
-		$IDR::BotAnchor::Arclen[%n] = $IDR::BotRacer::Arclen[%i];
-		%n++;
-	}
-	if (%n == 0)
-	{
-		$IDR::BotAnchor::Arclen[0] = IDRPipeline::leaderArclen();
-		%n = 1;
-	}
-	for (%i = 0; %i < %n; %i++)
-		$IDR::BotAnchor::Bots[%i] = IDRBots::countAhead($IDR::BotAnchor::Arclen[%i]);
-	$IDR::BotAnchor::Count = %n;
-}
-
-// Removes the anchor with the fewest bots ahead from the list and returns its
-// arclen. A random one wins a tie. The list must not be empty.
-function IDRBots::takeAnchor()
-{
-	%ties = 0;
-	for (%i = 0; %i < $IDR::BotAnchor::Count; %i++)
-	{
-		%bots = $IDR::BotAnchor::Bots[%i];
-		if (%ties == 0 || %bots < %fewest)
-		{
-			%fewest = %bots;
-			%best = %i;
-			%ties = 1;
-		}
-		else if (%bots == %fewest)
-		{
-			%ties++;
-			if (getRandom(1, %ties) == 1)
-				%best = %i;
-		}
-	}
-	%arclen = $IDR::BotAnchor::Arclen[%best];
-	%last = $IDR::BotAnchor::Count - 1;
-	$IDR::BotAnchor::Arclen[%best] = $IDR::BotAnchor::Arclen[%last];
-	$IDR::BotAnchor::Bots[%best] = $IDR::BotAnchor::Bots[%last];
-	$IDR::BotAnchor::Count = %last;
-	return %arclen;
-}
-
-// Returns "index x y z heading" for a new bot, or "". index is the absolute
-// index of the spawn node. The segment after it must be ready. The point is not
-// near a racer, and obeys the same rules as a player spawn
-// (IDRVehicleSpawn::testPoint). A bot never ignores the path rule: if no point
-// passes, the code tries again later.
-function IDRBots::findSpawnPoint()
-{
-	IDRBots::scanRacers();
-	IDRBots::listAnchors();
-	for (%try = 0; %try < $IDR::Bot::SpawnTries && $IDR::BotAnchor::Count > 0; %try++)
-	{
-		%point = IDRBots::findSpawnPointAhead(IDRBots::takeAnchor());
-		if (%point !$= "")
-			return %point;
-	}
-	return "";
-}
-
-// As findSpawnPoint(), but only near the spawn distance ahead of %anchor (an
-// arclen of the main road).
-function IDRBots::findSpawnPointAhead(%anchor)
-{
-	%main = $IDR::Road::Main;
-	%first = %main.placedFirstIndex();
-	%tail = %main.placedAtIndex(%first).arclen;
-	%target = getMax(%tail, %anchor) + $IDR::Bot::SpawnAhead + IDRMath::randRange(-$IDR::Bot::SpawnSpread, $IDR::Bot::SpawnSpread);
-
-	%best = %first + IDRRoad::nearestNode(%target);
-
-	%node = %main.placedAtIndex(%best);
-	IDRVehicleSpawn::scan(0, %node.x SPC %node.y SPC $IDR::Grid::RoadTopZ);
-
-	// Try the nearest node first, then its neighbors (best, best+1, best-1,
-	// best+2, ...).
-	for (%k = 0; %k <= 2 * $IDR::Spawn::SearchNodes; %k++)
-	{
-		%index = %best + IDRMath::outwardStep(%k);
-		if (%index < %first || !IDRBots::segmentReady(%index + 1))
-			continue;
-
-		%node = %main.placedAtIndex(%index);
-		%heading = IDRRoad::headingAt(%index - %first);
-		%half = getMax(0, %node.width / 2.0 - $IDR::Bot::EdgeMargin) * $IDR::Bot::LateralFraction;
-		%offset = IDRMath::randRange(-%half, %half);
-		%xy = IDRMath::pointAtOffset(%node.x, %node.y, %heading, %offset);
-		%x = getWord(%xy, 0);
-		%y = getWord(%xy, 1);
-		if (IDRBots::isNearRacer(%x, %y, %node.arclen))
-			continue;
-		%z = IDRVehicleSpawn::testPoint(%x, %y, %heading, %node.arclen, %offset, "full");
-		if (%z $= "")
-			continue;
-		return %index SPC %x SPC %y SPC %z SPC %heading;
-	}
-	return "";
-}
-
-// Spawns one bot in a jeep. Returns the bot, or 0.
+// Spawns one bot in a jeep, at a point of IDRVehicleSpawn::findSpawnPoint.
+// Returns the bot, or 0.
 function IDRBots::spawn()
 {
-	%point = IDRBots::findSpawnPoint();
+	%point = IDRVehicleSpawn::findSpawnPoint(0, "full");
 	if (%point $= "")
 	{
-		echo("Infinite Death Race: IDRBots::spawn() found no clear spawn point -- leaderArclen=" @ IDRPipeline::leaderArclen() SPC "frontArclen=" @ IDRPathGenerator::frontArclen());
+		$IDR::Bot::SpawnFailCount++;
+		echo("Infinite Death Race: IDRBots::spawn() found no clear spawn point -- range=" @ IDRVehicleSpawn::searchRange() SPC "leaderArclen=" @ IDRPipeline::leaderArclen());
 		return 0;
 	}
-	%index = getWord(%point, 0);
-	%pos = getWords(%point, 1, 3);
-	%heading = getWord(%point, 4);
+	%pos = getWords(%point, 0, 2);
+	%heading = getWord(%point, 3);
+	%arclen = getWord(%point, 4);
 
 	%botData = $IDR::Bot::PlayerDatablock;
 	if (!isObject(%botData))
@@ -701,26 +548,31 @@ function IDRBots::spawn()
 
 	%vehicle.spawnBrick = IDRVehicle::publicOwnerBrick();  // public owner, as for the road bricks
 	%vehicle.idrBot = %bot;
+	%vehicle.idrTeam = %vehicle.getId();
 	// At least 1% health: a full damage level would leave a destroyed jeep.
 	%health = mClampF($IDR::Bot::VehicleHealthFraction, 0.01, 1.0);
 	%vehicle.setDamageLevel(%vehicle.getDataBlock().maxDamage * (1.0 - %health));
 
 	%bot.isIDRBot = true;
+	%bot.idrBotRacer = true;
 	%bot.idrBotType = "Driver";  // for its points
+	%bot.idrTeam = %vehicle.idrTeam;
 	%bot.idrVehicle = %vehicle;
+	%bot.idrArclen = %arclen;
 	%bot.miniGame = IDRMinigame();
 	%bot.color = %vehicle.color;  // applyDefaultCharacterPrefs colors the shirt with it
 	applyDefaultCharacterPrefs(%bot);
 	%bot.setTransform(%pos SPC IDRVehicle::headingRotation(%heading));
 	%vehicle.mountObject(%bot, 0);
-	IDRVehicleSpawn::reserve(%pos SPC %heading, %vehicle);
+
+	%seg = IDRRoad::nodeAfter(%arclen);
+	IDRBots::startDriving(%bot, %vehicle, %seg);
+	IDRGunners::maybeAdd(%vehicle, %seg);
+	IDRVehicleSpawn::recordSpawn(%point, %vehicle);
 	IDRVehicle::spawnEffect(%vehicle);
 
-	IDRBots::startDriving(%bot, %vehicle, %index + 1);
-	IDRGunners::maybeAdd(%vehicle, %index + 1);
-
 	$IDR::Bot::SpawnCount++;
-	echo("Infinite Death Race: bot" SPC %bot SPC "spawned in" SPC %vehicle SPC "at" SPC %pos SPC "node=" @ %index SPC "nodeArclen=" @ $IDR::Road::Main.placedAtIndex(%index).arclen SPC "leaderArclen=" @ IDRPipeline::leaderArclen() SPC "mounted=" @ (%bot.getObjectMount() == %vehicle) SPC "alive=" @ $IDR::BotSet.getCount() SPC "spawned=" @ $IDR::Bot::SpawnCount);
+	echo("Infinite Death Race: bot" SPC %bot SPC "spawned in" SPC %vehicle SPC "at" SPC %pos SPC "arclen=" @ %arclen SPC "leaderArclen=" @ IDRPipeline::leaderArclen() SPC "tail=" @ $IDR::Road::Main.placedAt(0).arclen SPC "alive=" @ $IDR::BotSet.getCount() SPC "target=" @ IDRBots::targetCount() SPC "spawned=" @ $IDR::Bot::SpawnCount);
 	return %bot;
 }
 

@@ -1,86 +1,70 @@
 //-----------------------------------------------------------------------------
-// Infinite Death Race config: player and vehicle spawns.
+// Infinite Death Race config: racer spawns (players and bots).
 //
 // main.cs loads this file.
 //-----------------------------------------------------------------------------
 
 //=============================================================================
-// Player and vehicle spawns (scripts/gameplay/vehicle_spawn.cs)
+// Spawn search (scripts/gameplay/vehicle_spawn.cs)
 //=============================================================================
-// The track position of a player who starts racing (Start Racing). It is a
+// Players and bots spawn with the same rules. A position on the main road is a
 // fraction of the distance from the leader (the start of the furthest-reached
-// section) BACK to the oldest end of the track. 0.0 = at the leader. 1.0 = at the
-// oldest end, which is about to be deleted. The position is always behind the
-// leader. Thus, a new racer never reaches a live checkpoint and never advances
-// the track.
-// The fraction depends on the number of players in the minigame (also the
-// players in the spawn room). It is BehindLeaderFractionMin with
-// BehindLeaderPlayersMin players or fewer, and BehindLeaderFractionMax with
-// BehindLeaderPlayersMax players or more. Between these numbers, it changes
-// linearly.
-$IDR::Spawn::BehindLeaderFractionMin = 0.25;
-$IDR::Spawn::BehindLeaderFractionMax = 0.5;
-$IDR::Spawn::BehindLeaderPlayersMin = 2;
-$IDR::Spawn::BehindLeaderPlayersMax = 8;
+// section) BACK to the oldest end of the track: 0.0 = at the leader, 1.0 = at the
+// oldest end, which is about to be deleted. A spawn is always behind the leader.
+// Thus, a new racer never reaches a live checkpoint.
+//
+// The search starts at BehindLeaderFraction. Then it tries SearchStep units
+// behind, SearchStep units ahead, 2 x SearchStep behind, and so on. It stops at
+// BehindLeaderFractionBack (behind) and BehindLeaderFractionFront (ahead). It
+// also stays at least TailMargin units ahead of the oldest end of the track.
+$IDR::Spawn::BehindLeaderFraction = 0.7;
+$IDR::Spawn::BehindLeaderFractionBack = 0.8;
+$IDR::Spawn::BehindLeaderFractionFront = 0.3;
+$IDR::Spawn::TailMargin = 150.0;
+$IDR::Spawn::SearchStep = 10.0;
+// Distance to the other racers, along the road. A spawn AHEAD of a racer must be
+// at least ClearAhead in front of it, because the racer drives toward the new
+// jeep. A spawn BEHIND a racer must be at least ClearBehind behind it. A racer
+// who is not on the main road (a fork branch) must be at least ClearAhead away
+// in a straight line. A jeep at full throttle makes 30 units per second.
+$IDR::Spawn::ClearAhead = 70.0;
+$IDR::Spawn::ClearBehind = 20.0;
+// If no position passes, the code tries again after RetryMS. A player waits
+// with a message (see config/spawn_room.cs, StartWait::NoSpotText).
+$IDR::Spawn::RetryMS = 1000;
+
+//=============================================================================
+// The new jeep
+//=============================================================================
 $IDR::Spawn::VehicleDatablock = "NewJeepVehicle";   // "NewJeep" (Vehicle_NewJeep)
 // The player type of a racer. The player gets it at Start Racing. The player
 // type in the spawn room is the one of the minigame (slayer.mgame.csv).
 $IDR::Spawn::PlayerDatablock = "PlayerNoJet";     // "No-Jet Player"
 $IDR::Spawn::HeightAboveRoad = 1.0;             // world units above the road surface
-// The code puts players who spawn at the same node in different lanes across
-// the road, with this distance between them. A node has as many lanes as its
-// width permits.
+// At each position, the code tries lanes across the road, with this distance
+// between them. A position has as many lanes as its width permits.
 $IDR::Spawn::LaneSpacing = 7.0;
 $IDR::Spawn::EdgeMargin = 3.0;                  // keep each lane at least this far inside the road edge
 // A spawn point is at least this far from every spike, obstacle ramp and hole. The jeep reaches 3.9
 // units from its origin (model bounds of NewJeep.dts: x +-1.90, y -3.18 to
 // 3.36).
 $IDR::Spawn::ObstacleClearance = 4.5;
-// If the selected node has no free point (no brick under it, a spike or ramp
-// too near, or vehicles), try this many nodes on each side before you stop.
-$IDR::Spawn::SearchNodes = 6;
-// Safe spawns (IDRVehicleSpawn::testPoint), for players and bots.
-// The box of a new jeep relative to its origin: half of its width, and its
-// reach to the back, the front, below and above. From the model bounds of
-// NewJeep.dts: x +-1.90, y -3.18 to 3.36, z -0.15 to 3.45.
+// Occupancy rule (IDRVehicleSpawn::testPoint): a new jeep overlaps no vehicle
+// and no player. The box of a new jeep relative to its origin: half of its
+// width, and its reach to the back, the front, below and above. From the model
+// bounds of NewJeep.dts: x +-1.90, y -3.18 to 3.36, z -0.15 to 3.45.
 $IDR::Spawn::BoxHalfWidth = 1.9;
 $IDR::Spawn::BoxBack = 3.18;
 $IDR::Spawn::BoxFront = 3.36;
 $IDR::Spawn::BoxBottom = -0.15;
 $IDR::Spawn::BoxTop = 3.45;
 // The free space between the box of a new jeep and a vehicle or player: across
-// and along the heading of the new jeep, and vertically. LaneSpacing minus the
-// jeep width must be more than ClearanceAcross, else an adjacent lane is never
-// free.
+// and along the heading of the new jeep, and vertically.
 $IDR::Spawn::ClearanceAcross = 0.5;
 $IDR::Spawn::ClearanceAlong = 1.0;
 $IDR::Spawn::ClearanceVertical = 2.0;
 // A new spawn also avoids the point of each spawn of the last ReserveMS.
 $IDR::Spawn::ReserveMS = 500;
-// The spawn tests use the vehicles and players within this distance of the
-// target node. It must be much more than the distance that SearchNodes and the
-// look-ahead distance of the path rule cover.
-$IDR::Spawn::ScanRadius = 1500.0;
-// Path rule. A vehicle moves if its horizontal speed is more than PathMinSpeed.
-// A point is in its path if it is ahead of the vehicle, at most (speed x
-// PathTimeS) away, but this distance is at least PathMinDistance, and less than
-// PathHalfWidth to the side of the path. PathHalfWidth must be less than
-// LaneSpacing, so that an adjacent lane stays usable. A jeep at full throttle
-// makes 30 units per second.
-$IDR::Spawn::PathMinSpeed = 3.0;
-$IDR::Spawn::PathTimeS = 2.0;
-$IDR::Spawn::PathMinDistance = 20.0;
-$IDR::Spawn::PathHalfWidth = 5.0;
-// A player for whom no point is free waits in a queue (see start_wait.cs). The
-// code tries again after RetryMS. After PathMaxWaitMS in the queue, the path
-// rule does not apply to that player. The occupancy rule always applies.
-// Keep PathMaxWaitMS much more than the queue time of a large burst: a spawn
-// without the path rule can be directly in front of a vehicle. Measured
-// 2026-11-29 with 64 players at the same time: the longest queue time was 14 s
-// with the path rule. With 5 s, 7 of 34 spawns without the rule were hit from
-// behind in less than 0.5 s.
-$IDR::Spawn::RetryMS = 500;
-$IDR::Spawn::PathMaxWaitMS = 30000;
 // The spline parameter step that measures the road direction at the spawn node
 // (see IDRRoad::segmentPose). IDRChain::sampleSegment uses 0.001. That step is only
 // ~0.05 units long. Because TorqueScript numbers have 6 digits, such a step
@@ -100,3 +84,10 @@ $IDR::Spawn::EffectScale = 2.5;
 // the game.
 $IDR::Spawn::PublicOwnerDatablock = "brick1x1fData";   // "1x1F" plate
 $IDR::Spawn::PublicOwnerPosition = "0 0 -50";
+
+//=============================================================================
+// The main road (scripts/gameplay/road_query.cs)
+//=============================================================================
+// IDRRoad::project: a point counts as on the main road if it is at most this far
+// outside the road edge.
+$IDR::Road::OffRoadMargin = 5.0;

@@ -7,37 +7,16 @@
 //=============================================================================
 // Bots (scripts/gameplay/bots.cs): AI drivers in jeeps
 //=============================================================================
-// Bots are not players. They are not minigame members, and the checkpoints do
-// not track them. Thus, a bot never advances the track.
+// Bots are racers, the same as players (see scripts/gameplay/racers.cs): they
+// have a placement and they advance the track. They spawn with the same rules as
+// players (config/spawn.cs).
 //
-// The number of bots that are alive at the same time. When a bot dies, a new
-// bot spawns (after the stagger time). A bot that falls behind is not removed:
-// it can catch up. A bot that is stuck dies (see StuckMS).
-$IDR::Bot::Count = 10;
-// The spawn position of a new bot: this distance (along the road) AHEAD of a
-// racer. Each spawn selects the racer who has the fewest bots ahead. Thus, a
-// new bot can be between the front racer and the racers behind. If no racer is
-// on the main road, the leader (the start of the furthest-reached section)
-// replaces the racer.
-$IDR::Bot::SpawnAhead = 200.0;
-// A random value from -SpawnSpread to +SpawnSpread is added to SpawnAhead for
-// each spawn. Without it, all bots spawn at the same node while the racer
-// does not move.
-$IDR::Bot::SpawnSpread = 60.0;
-// No bot spawns near a racer, so that it does not cause a sudden collision. The
-// distances are along the road, in front of and behind each racer. ClearBehind
-// is also the minimum straight (horizontal) distance, for a racer who is not on
-// the main road. A jeep at full throttle makes 30 units per second.
-$IDR::Bot::ClearAhead = 100.0;
-$IDR::Bot::ClearBehind = 50.0;
-// The most racers that one spawn tries, if no point is free for the first one.
-$IDR::Bot::SpawnTries = 3;
-// A bot more than this distance (along the road) AHEAD of the leader is deleted,
-// and a new bot spawns at SpawnAhead again. This occurs when no player moves
-// forward (for example, the leader died). It must be more than
-// SpawnAhead + SpawnSpread, else a new bot can be deleted immediately
-// (IDRBots::init writes an error if it is not).
-$IDR::Bot::DespawnAhead = 500.0;
+// Bots fill the race up to MinRacers racers: with 5 players in the minigame
+// (also players in the spawn room), 3 bots race. With no players, no bots race.
+// When a bot dies, a new bot spawns. When a player joins, the code removes one
+// bot (the one farthest from the players). A bot that is stuck dies (see
+// StuckMS).
+$IDR::Bot::MinRacers = 8;
 // A bot, or a bot jeep, that stays within StuckDistance of one point for StuckMS
 // milliseconds is stuck: the bot dies, and the jeep blows up. A bot that waits
 // for road that is not ready is not stuck.
@@ -47,7 +26,7 @@ $IDR::Bot::StuckDistance = 4.0;
 // the vehicle datablock.
 $IDR::Bot::VehicleHealthFraction = 0.2;
 // How long an abandoned jeep (its bot died or left it) stays, in milliseconds,
-// if no player gets in it. It does not count toward $IDR::Bot::Count.
+// if no player gets in it. It does not count as a bot.
 $IDR::Bot::VehicleLingerMS = 10000;
 // A bot whose jeep is destroyed hops out and continues on foot (see bots.cs).
 // Throttle of a bot on foot, 0.0 to 1.0.
@@ -60,14 +39,15 @@ $IDR::Bot::BailUpSpeed = 8.0;
 // time, so that the explosions of the jeep do not kill it. Water still kills it.
 $IDR::Bot::BailProtectExtraMS = 1000;
 // The minimum time between two bot spawns, in milliseconds. Thus, bots do not
-// all spawn at the same time.
-$IDR::Bot::SpawnStaggerMS = 3000;
+// all spawn at the same time. If no spawn position is clear, the next try is
+// after $IDR::Spawn::RetryMS.
+$IDR::Bot::SpawnStaggerMS = 1000;
 
 // Throttle of a bot, 0.0 to 1.0 (AIPlayer::setMoveSpeed). Measured 2026-11-28
 // on the road from a standstill: 1.0 = 30 units/s (the same as a player at full
 // throttle), 0.8 = 24 units/s. The jeep slows down only slowly when this value
 // goes down while it moves.
-$IDR::Bot::MoveSpeed = 0.7;
+$IDR::Bot::MoveSpeed = 0.8;
 // Navigation: each bot drives to a random point in the next road segment (the
 // road between two control nodes). When the bot is this near to the point, or
 // has passed it, it selects a random point in the segment after that one.
@@ -85,12 +65,18 @@ $IDR::Bot::PlayerDatablock = "PlayerNoJet";     // body of a bot ("No-Jet Player
 //=============================================================================
 // Gunners (scripts/gameplay/gunners.cs): hostile bots with a gun in bot jeeps
 //=============================================================================
+// A gunner shoots the nearest racer (player or bot) that it can see, but not the
+// driver of its own jeep (its team).
+//
 // The chance (0 to 1) that a new bot jeep has a gunner. 0 turns gunners off.
 $IDR::Gunner::Chance = 0.3;
+// The item datablock of the gun of every gunner. "" selects a random gun (see
+// PriceOffset).
+$IDR::Gunner::Gun = "";
 // The mount node of the jeep for the gunner: 0 is the driver, 1 is beside the
 // driver, 2 is in the back.
 $IDR::Gunner::Seat = 2;
-// The gun is a random gun of the shop list (no grenades). The chance of each gun
+// A random gun is a gun of the shop list (no grenades). The chance of each gun
 // is in proportion to 1 / (price + PriceOffset). The offset gives a free gun a
 // finite weight. A larger value makes the chances more equal. A smaller value
 // makes cheap guns more frequent. It must be 1 or more. With 500, a free gun is
@@ -113,6 +99,16 @@ $IDR::Gunner::BurstMS = 400;
 $IDR::Gunner::PauseMinMS = 1200;
 $IDR::Gunner::PauseMaxMS = 2800;
 $IDR::Gunner::ThinkMS = 100;                    // time between gunner updates
+// A gunner that lost its jeep (also the driver of that jeep, who becomes a
+// gunner) continues on foot for this time. Then it gives up: it makes the Hate
+// emote, and after GiveUpEmoteMS it runs off the nearest road edge, GiveUpRunPast
+// units past it, and jumps into the water. If it is still alive after
+// GiveUpMaxMS, it dies. Gunners on foot are slow. Without this limit, they
+// collect in the spawn area and shoot each new bot. 0 = no limit.
+$IDR::Gunner::FootLifeMS = 20000;
+$IDR::Gunner::GiveUpEmoteMS = 1200;
+$IDR::Gunner::GiveUpRunPast = 6.0;
+$IDR::Gunner::GiveUpMaxMS = 8000;
 
 //=============================================================================
 // Walkers (scripts/gameplay/walkers.cs): groups of bots on foot

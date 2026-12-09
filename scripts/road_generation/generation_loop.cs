@@ -24,8 +24,9 @@
 //     token for each queued sample and each pending cell.
 //   - When a player reaches a live checkpoint, IDRPipeline_onReached runs the
 //     related number of iterations. It moves the leader to the start of the
-//     section. It prunes road more than TrailBehind behind the leader. A
-//     pruned control node also removes its checkpoint (onNodeRemoved).
+//     section. It prunes road more than the trail length
+//     (IDRRacers::trailBehind) behind the leader. A pruned control node also
+//     removes its checkpoint (onNodeRemoved).
 //-----------------------------------------------------------------------------
 
 IDRCheckpoints::addListener("IDRPipeline");
@@ -220,7 +221,7 @@ function IDRPipeline::topUp()
 
 // Runs %iterations generator iterations, then the stall top-up. Then it moves
 // the leader to %leaderArclen (never backward) and prunes everything more than
-// TrailBehind behind the leader.
+// the trail length (IDRRacers::trailBehind) behind the leader.
 function IDRPipeline::advance(%iterations, %leaderArclen)
 {
 	for (%i = 0; %i < %iterations; %i++)
@@ -229,15 +230,16 @@ function IDRPipeline::advance(%iterations, %leaderArclen)
 
 	$IDR::Pipeline::LeaderArclen = getMax($IDR::Pipeline::LeaderArclen, %leaderArclen);
 	%leader = $IDR::Pipeline::LeaderArclen;
-	%cutoff = %leader - $IDR::TrailBehind;
-	IDRPathGenerator::prune(%leader);
+	%trail = IDRRacers::trailBehind();
+	%cutoff = %leader - %trail;
+	IDRPathGenerator::prune(%cutoff);
 	BrickGrid::prune(%cutoff);
 	IDRBrickSpawner::pruneStaleBricks(%cutoff);
 
 	// Debug summary: one line for each advance, so that console.log shows the
 	// state of the whole pipeline.
 	echo("Infinite Death Race: advance n=" @ %iterations SPC "topUp=" @ %extra SPC "iteration=" @ IDRPathGenerator::iteration() SPC "W=" @ IDRCheckpoints::watermark()
-		SPC "leaderArclen=" @ %leader SPC "frontArclen=" @ IDRPathGenerator::frontArclen()
+		SPC "leaderArclen=" @ %leader SPC "trail=" @ %trail SPC "frontArclen=" @ IDRPathGenerator::frontArclen()
 		SPC "checkpoints=" @ IDRCheckpoints::count() SPC "work=" @ $IDR::Pipeline::WorkGroup.getCount()
 		SPC "sampleQueue=" @ $IDR::Grid::SampleQueue.getCount() SPC "pending=" @ $IDR::Grid::Pending.getCount()
 		SPC "ready=" @ $IDR::Grid::Ready.getCount() SPC "bricks=" @ $IDR::Grid::BrickSet.getCount()

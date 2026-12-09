@@ -4,25 +4,31 @@
 //
 // IDRBots::spawn calls maybeAdd() for each new bot jeep. A gunner is an
 // AIPlayer in mount node $IDR::Gunner::Seat. It does not drive. It shoots the
-// nearest player that it can see.
+// nearest racer (a player or a bot driver, see racers.cs) that it can see, but
+// not the driver of its own jeep: the bots of one jeep are a team (.idrTeam, see
+// bots.cs).
 //
 // The AI is in this file, not in Bot_Hole: Bot_Hole moves its bots, and a gunner
 // must stay in its seat.
 //
-// Gun: a random gun of the shop list, but no grenade. A gun with a lower price is
-// more likely (see randomGun). The gunner has unlimited reserve ammo, but it
-// must reload.
+// Gun: $IDR::Gunner::Gun, or a random gun of the shop list, but no grenade. A gun
+// with a lower price is more likely (see randomGun). The gunner has unlimited
+// reserve ammo, but it must reload.
 //
-// A gunner does no damage to bots or to the jeep that it is in (package below).
-// This includes the damage of its own explosions.
+// A gunner does no damage to its own team: its driver, the jeep of the team, and
+// itself (package below). This includes the damage of its own explosions.
 //
 // When its jeep is destroyed or deleted, the gunner hops out, follows the road
-// on foot (IDRBots::steer) and continues to shoot. A stuck gunner on foot kills
+// on foot (IDRBots::steer) and continues to shoot. The driver of that jeep also
+// becomes a gunner on foot (takeDriver), with a gun. After
+// $IDR::Gunner::FootLifeMS on foot, a gunner gives up (giveUp): it makes the
+// Hate emote and jumps off the road into the water. A stuck gunner on foot kills
 // itself, the same as a driver (IDRBots::isStuck). A jeep with a live gunner is
 // not deleted as an abandoned jeep (IDRBots::updateWrecks).
 //
-// A gunner counts as a bot for scores, ammo drops and hazards (.isIDRBot).
-// Gunners are not in $IDR::BotSet, so they do not count toward $IDR::Bot::Count.
+// A gunner counts as a bot for scores, ammo drops and hazards (.isIDRBot). It is
+// not a racer, and it is not in $IDR::BotSet. A former driver keeps the points
+// type "Driver".
 //-----------------------------------------------------------------------------
 
 cancel($IDR::Gunner::TickSchedule);
@@ -72,6 +78,14 @@ function IDRGunners::weight(%price)
 	return 1 / (%price + getMax(1, $IDR::Gunner::PriceOffset));
 }
 
+// Returns the gun item of a new gunner, or 0: $IDR::Gunner::Gun, else a random gun.
+function IDRGunners::gun()
+{
+	if ($IDR::Gunner::Gun !$= "")
+		return isObject($IDR::Gunner::Gun) ? $IDR::Gunner::Gun.getId() : 0;
+	return IDRGunners::randomGun();
+}
+
 // Returns a random gun item of the shop list, or 0. The chance of each gun is in
 // proportion to 1 / (price + PriceOffset). Grenades are not guns.
 function IDRGunners::randomGun()
@@ -112,11 +126,11 @@ function IDRGunners::maybeAdd(%vehicle, %seg)
 	return IDRGunners::add(%vehicle, %seg);
 }
 
-// Puts a gunner with a random gun into the jeep %vehicle. Returns the gunner,
-// or 0.
+// Puts a gunner into the bot jeep %vehicle, in the team of the jeep. Returns the
+// gunner, or 0.
 function IDRGunners::add(%vehicle, %seg)
 {
-	%gun = IDRGunners::randomGun();
+	%gun = IDRGunners::gun();
 	%seat = $IDR::Gunner::Seat;
 	if (!isObject(%gun) || !isObject($IDR::GunnerSet) || isObject(%vehicle.getMountNodeObject(%seat)))
 		return 0;
@@ -143,6 +157,7 @@ function IDRGunners::add(%vehicle, %seg)
 	// hit from a body with no client: the bullets would do no damage.
 	%bot.isBot = true;
 	%bot.idrBotType = "Gunner";  // for its points
+	%bot.idrTeam = %vehicle.idrTeam;
 	%bot.idrVehicle = %vehicle;
 	%bot.idrSeg = %seg;
 	%bot.miniGame = IDRMinigame();
@@ -167,6 +182,8 @@ function IDRGunners::update()
 	if (!isObject($IDR::GunnerSet) || $IDR::ResetPending || !IDRRoad::isTrackReady())
 		return;
 
+	// The targets of findTarget.
+	IDRRacers::list();
 	// Backward, because of the removal order of SimSet (see chain.cs).
 	for (%i = $IDR::GunnerSet.getCount() - 1; %i >= 0; %i--)
 	{
@@ -185,10 +202,9 @@ function IDRGunners::update()
 			IDRHazards::killPlayer(%bot);
 			continue;
 		}
-		// The same distance rule as for the drivers.
-		if (IDRGunners::isTooFarAhead(%bot))
+		if (%bot.idrOnFoot && $IDR::Gunner::FootLifeMS > 0 && getSimTime() - %bot.idrFootTime >= $IDR::Gunner::FootLifeMS)
 		{
-			IDRGunners::destroy(%bot);
+			IDRGunners::giveUp(%bot);
 			continue;
 		}
 		if (%bot.idrOnFoot && IDRBots::isStuck(%bot, IDRBots::isWaitingForRoad(%bot)))
@@ -205,17 +221,12 @@ function IDRGunners::update()
 	}
 }
 
-function IDRGunners::isTooFarAhead(%bot)
-{
-	%start = $IDR::Road::Main.placedAtIndex(%bot.idrSeg - 1);
-	return isObject(%start) && %start.arclen > IDRPipeline::leaderArclen() + $IDR::Bot::DespawnAhead;
-}
-
 // Makes %bot leave its jeep and continue on foot.
 function IDRGunners::bail(%bot)
 {
 	%vehicle = %bot.idrVehicle;
 	%bot.idrOnFoot = true;
+	%bot.idrFootTime = getSimTime();
 	%bot.idrVehicle = 0;
 	if (%bot.isMounted())
 		%bot.unmount();
@@ -237,6 +248,68 @@ function IDRGunners::bail(%bot)
 	%bot.idrTargetX = getWord(%pos, 0);
 	%bot.idrTargetY = getWord(%pos, 1);
 	%bot.idrWaiting = false;
+}
+
+// Makes %bot, a driver whose jeep is lost (IDRBots::bail), a gunner on foot in
+// its own team. It gets a gun (gun()). It is no longer a racer.
+function IDRGunners::takeDriver(%bot)
+{
+	$IDR::GunnerSet.add(%bot);
+	%bot.idrGunner = true;
+	// See add(): without this field, its bullets do no damage.
+	%bot.isBot = true;
+	IDRGunners::bail(%bot);
+	%gun = IDRGunners::gun();
+	if (isObject(%gun))
+	{
+		%bot.AEInfReserve = true;
+		%bot.mountImage(%gun.image, 0);
+		fixArmReady(%bot);
+	}
+	echo("Infinite Death Race: driver" SPC %bot SPC "is now a gunner on foot with" SPC (isObject(%gun) ? %gun.getName() : "no gun"));
+}
+
+// One update of %bot, a gunner on foot whose time ended (FootLifeMS): it stops
+// to shoot, makes the Hate emote, then runs off the nearest edge of the road and
+// jumps into the water. The water kills it (update). If it is still alive after
+// GiveUpMaxMS, the code kills it.
+function IDRGunners::giveUp(%bot)
+{
+	%now = getSimTime();
+	if (%bot.idrGiveUpTime $= "")
+	{
+		%bot.idrGiveUpTime = %now;
+		%bot.idrTarget = 0;
+		%bot.setImageTrigger(0, false);
+		%bot.clearAim();
+		%bot.stop();
+		if (isObject(HateImage))
+			%bot.emote(HateImage);
+		echo("Infinite Death Race: gunner" SPC %bot SPC "gives up at" SPC %bot.getPosition());
+		return;
+	}
+	%age = %now - %bot.idrGiveUpTime;
+	if (%age >= $IDR::Gunner::GiveUpMaxMS)
+	{
+		IDRHazards::killPlayer(%bot);
+		return;
+	}
+	if (%age < $IDR::Gunner::GiveUpEmoteMS || %bot.idrJumpOff)
+		return;
+
+	// To the nearest edge, and past it.
+	%bot.idrJumpOff = true;
+	%pos = %bot.getPosition();
+	%project = IDRRoad::project(getWord(%pos, 0), getWord(%pos, 1));
+	if (%project $= "none")
+		return;
+	%pose = IDRRoad::pose(getWord(%project, 0));
+	%side = getWord(%project, 1) >= 0 ? 1 : -1;
+	%offset = %side * (getWord(%pose, 3) / 2 + $IDR::Gunner::GiveUpRunPast);
+	%xy = IDRMath::pointAtOffset(getWord(%pose, 0), getWord(%pose, 1), getWord(%pose, 2), %offset);
+	%bot.setMoveSpeed(1.0);
+	%bot.setMoveDestination(%xy SPC $IDR::Grid::RoadTopZ);
+	%bot.setJumping(true);
 }
 
 //-----------------------------------------------------------------------------
@@ -271,22 +344,22 @@ function IDRGunners::aimAt(%bot, %point)
 	%bot.setAimLocation(%point);
 }
 
-// Returns the nearest player body that %bot can see within SightRange, or 0.
-// getHackPosition is the middle of a body. getWorldBoxCenter is above its head.
+// Returns the nearest racer body of the last IDRRacers::list() that %bot can see
+// within SightRange and that is not in its team, or 0. getHackPosition is the
+// middle of a body. getWorldBoxCenter is above its head.
 function IDRGunners::findTarget(%bot)
 {
-	%mg = IDRMinigame();
-	if (!isObject(%mg))
-		return 0;
 	%eye = %bot.getEyePoint();
 	%best = 0;
 	%bestDist = $IDR::Gunner::SightRange;
-	%count = ClientGroup.getCount();
+	%count = $IDR::Racer::Count;
 	for (%i = 0; %i < %count; %i++)
 	{
-		%client = ClientGroup.getObject(%i);
-		%player = %client.player;
-		if (!isObject(%player) || !IDRMinigame::isMember(%client) || %player.getState() $= "Dead" || %player.inSpawnRoom)
+		%player = $IDR::Racer::Body[%i];
+		// A racer can die during the update.
+		if (!isObject(%player) || %player.getState() $= "Dead")
+			continue;
+		if (%player.idrTeam !$= "" && %player.idrTeam == %bot.idrTeam)
 			continue;
 		%center = %player.getHackPosition();
 		%dist = vectorDist(%eye, %center);
@@ -386,20 +459,29 @@ function IDRGunners::shooter(%sourceObject)
 	return 0;
 }
 
+// Returns true if the damage from %sourceObject to %obj (a body or a vehicle) is
+// the damage of a gunner to its own team.
+function IDRGunners::isTeamDamage(%obj, %sourceObject)
+{
+	if (!isObject(%obj) || %obj.idrTeam $= "")
+		return false;
+	%shooter = IDRGunners::shooter(%sourceObject);
+	return isObject(%shooter) && %shooter.idrTeam == %obj.idrTeam;
+}
+
 package IDRGunnersPackage
 {
 	function Armor::Damage(%data, %obj, %sourceObject, %position, %damage, %damageType)
 	{
 		// Damage with the body itself as the source (water, a hazard) stays.
-		if (isObject(%obj) && %obj.isIDRBot && %sourceObject != %obj && IDRGunners::shooter(%sourceObject))
+		if (%sourceObject != %obj && IDRGunners::isTeamDamage(%obj, %sourceObject))
 			return;
 		Parent::Damage(%data, %obj, %sourceObject, %position, %damage, %damageType);
 	}
 
 	function WheeledVehicleData::Damage(%data, %obj, %sourceObject, %position, %damage, %damageType)
 	{
-		%shooter = IDRGunners::shooter(%sourceObject);
-		if (isObject(%shooter) && isObject(%obj) && %shooter.idrVehicle == %obj)
+		if (IDRGunners::isTeamDamage(%obj, %sourceObject))
 			return;
 		Parent::Damage(%data, %obj, %sourceObject, %position, %damage, %damageType);
 	}
