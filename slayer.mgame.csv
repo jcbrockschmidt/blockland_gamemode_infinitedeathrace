@@ -24,7 +24,7 @@ SLAYERMINIGAMECONFIG 1.0
 "Damage","Vehicle","1"
 "Damage","Brick","0"
 "Damage","Bot","1"
-"Player","Playertype","Invincible Quake-Like Player"
+"Player","Playertype","IDR Spawn Room Player"
 "Player","Enable Lights","0"
 "Player","Starting Equipment 0",""
 "Player","Starting Equipment 1",""

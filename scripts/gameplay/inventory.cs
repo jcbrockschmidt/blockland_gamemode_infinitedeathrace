@@ -9,6 +9,28 @@
 //     grenade pack keeps the charges of the slot in %player.weaponCharges[slot].
 //-----------------------------------------------------------------------------
 
+//-----------------------------------------------------------------------------
+// Player types with more inventory slots. Both have the same maxTools. Thus,
+// the items stay in the slots when the player type changes (spawn room <->
+// track). Use these types (uiName) in slayer.mgame.csv and in
+// $IDR::Spawn::PlayerDatablock.
+//-----------------------------------------------------------------------------
+$IDR::Inventory::Slots = 10;
+
+datablock PlayerData(IDRRacerPlayer : PlayerNoJet)
+{
+	uiName = "IDR Racer";
+	maxTools = $IDR::Inventory::Slots;
+	maxWeapons = $IDR::Inventory::Slots;
+};
+
+datablock PlayerData(IDRSpawnRoomPlayer : PlayerInvincibleQuake)
+{
+	uiName = "IDR Spawn Room Player";
+	maxTools = $IDR::Inventory::Slots;
+	maxWeapons = $IDR::Inventory::Slots;
+};
+
 // Returns true if the item datablock %data is a grenade: it has charges.
 function IDRInventory::usesCharges(%data)
 {

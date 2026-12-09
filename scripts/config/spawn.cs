@@ -43,7 +43,9 @@ $IDR::Spawn::RetryMS = 1000;
 $IDR::Spawn::VehicleDatablock = "NewJeepVehicle";   // "NewJeep" (Vehicle_NewJeep)
 // The player type of a racer. The player gets it at Start Racing. The player
 // type in the spawn room is the one of the minigame (slayer.mgame.csv).
-$IDR::Spawn::PlayerDatablock = "PlayerNoJet";     // "No-Jet Player"
+// It has more inventory slots (scripts/gameplay/inventory.cs). Its maxTools must
+// equal that of the spawn room type, or the items change when the type changes.
+$IDR::Spawn::PlayerDatablock = "IDRRacerPlayer";     // "IDR Racer" (like "No-Jet Player")
 $IDR::Spawn::HeightAboveRoad = 1.0;             // world units above the road surface
 // At each position, the code tries lanes across the road, with this distance
 // between them. A position has as many lanes as its width permits.
