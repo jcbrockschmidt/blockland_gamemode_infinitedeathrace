@@ -16,12 +16,12 @@
 // player takes it, or with its checkpoint (road prune, reset).
 //
 // DEATH DROP: a member or a bot who dies drops a pile, and so does a vehicle of
-// the gamemode minigame that is destroyed. The pile is thrown from the position of
-// the body or the vehicle, and falls with normal item physics. A pile that falls
-// into the water is deleted (hazards.cs). The player drop replaces the ammo drop
-// of Weapon_AEBase (Player::AEDumpAmmo).
+// the gamemode minigame that is destroyed. The pile is not thrown: it appears as
+// a static pile on the brick under the body or the vehicle, as a track pile does.
+// If no brick is under it (water or ground), no pile appears. The player drop
+// replaces the ammo drop of Weapon_AEBase (Player::AEDumpAmmo).
 //
-// A track pile is a static item on top of a brick, so no track pile is in the
+// A track pile or a drop is a static item on top of a brick, so no pile is in the
 // water. It is deleted if no brick is under it any more (a road prune).
 //
 // Track piles and drops have no name. A pile on a brick (wrench item) respawns as
@@ -92,9 +92,9 @@ function IDRAmmoPiles::brickBelow(%pos)
 	return getWord(%hit, 0) SPC getWord(%hit, 3);
 }
 
-// Makes a pile at %pos for the gamemode minigame. A static pile does not move.
+// Makes a static pile (it does not move) at %pos for the gamemode minigame.
 // Returns the item, or 0.
-function IDRAmmoPiles::newItem(%pos, %static)
+function IDRAmmoPiles::newItem(%pos)
 {
 	// As in IDRVehicle::create: no current quota object.
 	%oldQuota = IDRQuota::suspend();
@@ -102,7 +102,7 @@ function IDRAmmoPiles::newItem(%pos, %static)
 	{
 		dataBlock = IDRAmmoPileItem;
 		position = %pos;
-		static = %static;
+		static = true;
 		canPickup = true;
 		minigame = IDRMinigame();
 		bl_id = $IDR::Grid::ClientID;
@@ -124,30 +124,35 @@ function IDRAmmoPiles::createOnBrick(%pos)
 	%below = IDRAmmoPiles::brickBelow(%pos);
 	if (%below $= "")
 		return 0;
-	%item = IDRAmmoPiles::newItem(getWords(%pos, 0, 1) SPC (getWord(%below, 1) + $IDR::AmmoPile::HeightAboveRoad), true);
+	%item = IDRAmmoPiles::newItem(getWords(%pos, 0, 1) SPC (getWord(%below, 1) + $IDR::AmmoPile::HeightAboveRoad));
 	if (%item)
 		%item.idrBrick = getWord(%below, 0);
 	return %item;
 }
 
-// Throws a pile from %pos, out of the body or vehicle %source. A player can take
-// it at once. After DropLifetimeMS it is gone, with the fade of a dropped item of
-// the base game. Returns the item, or 0.
+// Puts a static pile on the track under %pos, for the body or vehicle %source, as
+// a track pile. A player can take it at once. If no brick is under %pos (water or
+// ground), no pile is made. If DropLifetimeMS is more than 0, the pile is gone
+// after that time, with the fade of a dropped item of the base game. Returns the
+// item, or 0.
 function IDRAmmoPiles::drop(%pos, %source)
 {
-	%item = IDRAmmoPiles::newItem(%pos, false);
+	%item = IDRAmmoPiles::createOnBrick(%pos);
 	if (!%item)
+	{
+		echo("Infinite Death Race:" SPC %source.getClassName() SPC %source SPC "dropped no ammo pile -- no brick under" SPC %pos);
 		return 0;
-	%speed = $IDR::AmmoPile::DropSpeed;
-	%item.setCollisionTimeout(%source);
-	%item.setVelocity(IDRMath::randRange(-%speed, %speed) SPC IDRMath::randRange(-%speed, %speed) SPC IDRMath::randRange(0, %speed));
-	// Item::schedulePop of the base game fades the item and deletes it. It reads
-	// its time from a global.
-	%oldPopTime = $Game::Item::PopTime;
-	$Game::Item::PopTime = $IDR::AmmoPile::DropLifetimeMS;
-	%item.schedulePop();
-	$Game::Item::PopTime = %oldPopTime;
-	echo("Infinite Death Race:" SPC %source.getClassName() SPC %source SPC "dropped ammo pile" SPC %item SPC "at" SPC %pos);
+	}
+	if ($IDR::AmmoPile::DropLifetimeMS > 0)
+	{
+		// Item::schedulePop of the base game fades the item and deletes it. It
+		// reads its time from a global.
+		%oldPopTime = $Game::Item::PopTime;
+		$Game::Item::PopTime = $IDR::AmmoPile::DropLifetimeMS;
+		%item.schedulePop();
+		$Game::Item::PopTime = %oldPopTime;
+	}
+	echo("Infinite Death Race:" SPC %source.getClassName() SPC %source SPC "dropped ammo pile" SPC %item SPC "at" SPC %item.getPosition());
 	return %item;
 }
 

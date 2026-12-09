@@ -58,8 +58,9 @@ $IDR::AmmoPile::TouchRadius = 1.0;
 //=============================================================================
 $IDR::AmmoPile::DropOnDeath = 1;         // players and bots. 0 = no drop (also no AEBase ammo drop)
 $IDR::AmmoPile::DropOnVehicleDeath = 1;  // a destroyed vehicle of the minigame
-$IDR::AmmoPile::DropLifetimeMS = 20000;  // a drop fades out and disappears after this time
-$IDR::AmmoPile::DropSpeed = 6;           // maximum random speed of the throw on each axis
+// A drop is a static pile on the brick under the body or the vehicle. No brick
+// under it (water or ground) = no drop.
+$IDR::AmmoPile::DropLifetimeMS = 20000;  // a drop fades out and disappears after this time. 0 = it stays until its road is removed
 
 //=============================================================================
 // Display
