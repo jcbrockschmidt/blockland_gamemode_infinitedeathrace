@@ -86,6 +86,51 @@ $IDR::Spawn::PublicOwnerDatablock = "brick1x1fData";   // "1x1F" plate
 $IDR::Spawn::PublicOwnerPosition = "0 0 -50";
 
 //=============================================================================
+// Launch guard (scripts/gameplay/launch_guard.cs)
+//=============================================================================
+// A physics glitch can launch a vehicle into the air at a very high speed (for
+// example, when one jeep rams another). The guard moves a launched vehicle that
+// carries a player racer back onto the road, near where it was before the
+// launch, with all its riders. Bot jeeps are not moved.
+//
+// Heights are of the vehicle origin above the road surface ($IDR::Grid::RoadTopZ).
+// A jeep on the road is at about 0.6. Measured 2026-12-08 (scripts/debug/
+// launch_test.cs): normal driving, ramps, bumps and ram hits reached a height of
+// 4.8, an upward speed of 9.3 and a speed of 40.6. A ramp jump at full throttle
+// can reach about 9. A glitch launch had an upward speed of 47.5 and a speed of
+// 99.6, and was 10.4 high 100 ms later. A speed of 100 for one tick also occurred
+// on the road with no launch. Thus, speed alone is not a launch.
+//
+// A vehicle is launched if:
+//   - it is higher than MinHeight, and it goes up faster than UpSpeed or it
+//     is faster than Speed, or
+//   - it is higher than MaxHeight.
+$IDR::Launch::MinHeight = 6.0;
+$IDR::Launch::UpSpeed = 20.0;
+$IDR::Launch::Speed = 55.0;
+$IDR::Launch::MaxHeight = 15.0;
+$IDR::Launch::CheckMS = 100;                    // time between two checks
+// The guard records the position of a vehicle as safe when it is lower than
+// SafeHeight and slower than Speed. The new position is near the last safe
+// position: at most SearchRange units along the road in each direction.
+$IDR::Launch::SafeHeight = 2.5;
+$IDR::Launch::SearchRange = 80.0;
+// An obstacle zone (holes, bumps, spikes) can be up to 10 sections long, and no
+// road in it is free. If no point is free in SearchRange, the guard takes the
+// nearest free road behind the safe position, at most WideRange units back, and
+// else the nearest ahead of it.
+$IDR::Launch::WideRange = 700.0;
+// The new position first must be at least ClearAhead in front of each other
+// racer and ClearBehind behind each other racer (smaller than the distances of
+// a spawn). If no position passes, the only rule is that the vehicle overlaps
+// no vehicle and no player (the occupancy rule of a spawn).
+$IDR::Launch::ClearAhead = 30.0;
+$IDR::Launch::ClearBehind = 12.0;
+// The center print to each player in the vehicle.
+$IDR::Launch::Message = "<font:Impact:32>\c6Vehicle physics glitch detected<br><font:Impact:24>\c6You were put back on the track";
+$IDR::Launch::MessageSeconds = 3;
+
+//=============================================================================
 // The main road (scripts/gameplay/road_query.cs)
 //=============================================================================
 // IDRRoad::project: a point counts as on the main road if it is at most this far

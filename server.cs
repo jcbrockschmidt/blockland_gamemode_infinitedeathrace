@@ -23,6 +23,9 @@
 //   scripts/gameplay/racers.cs            the racers (players and bots), the
 //                                         trail length of the road
 //   scripts/gameplay/vehicle_spawn.cs     puts racers on the track in a jeep
+//   scripts/gameplay/launch_guard.cs      puts a player vehicle back on the
+//                                         track after a physics glitch
+//                                         launched it
 //   scripts/gameplay/placement.cs         1st, 2nd, 3rd ... of the racers
 //   scripts/gameplay/hazards.cs           immediate death in water, vehicle
 //                                         suicide
@@ -61,6 +64,8 @@
 //   scripts/debug/checkpoint_debug.cs     TEMPORARY checkpoint outlines/tools
 //   scripts/debug/spawn_test.cs           TEMPORARY spawn test with bots as
 //                                         simulated players
+//   scripts/debug/launch_test.cs          TEMPORARY launch test: a bot rams
+//                                         another jeep
 //   scripts/hooks.cs                      the Slayer game mode; starts the
 //                                         pipeline on the first player spawn
 //
@@ -158,10 +163,12 @@ exec("./scripts/gameplay/bots.cs");
 exec("./scripts/gameplay/walkers.cs");
 exec("./scripts/gameplay/gunners.cs");
 exec("./scripts/gameplay/paint.cs");
+exec("./scripts/gameplay/launch_guard.cs");
 IDRVehicleSpawn::init();
 IDRBots::init();
 IDRWalkers::init();
 IDRGunners::init();
+IDRLaunchGuard::init();
 
 exec("./scripts/spawn_room/spawn_room.cs");
 exec("./scripts/spawn_room/start_racing.cs");
@@ -196,5 +203,6 @@ exec("./scripts/hud/hitmarker.cs");
 exec("./scripts/debug/debug_harness.cs");
 exec("./scripts/debug/checkpoint_debug.cs");
 exec("./scripts/debug/spawn_test.cs");
+exec("./scripts/debug/launch_test.cs");
 
 exec("./scripts/hooks.cs");

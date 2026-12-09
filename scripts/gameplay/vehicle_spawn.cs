@@ -25,6 +25,11 @@
 // If no point passes, the caller tries again after $IDR::Spawn::RetryMS: the
 // spawn queue of start_wait.cs for players, IDRBots::update for bots.
 //
+// The launch guard (launch_guard.cs) uses the same tests with relaxed rules
+// (see tryPosition): it searches near a given road position (findPointNear),
+// first with smaller racer distances ("spaced"), then with no racer rule
+// ("clear").
+//
 // Every vehicle of a player that this file makes (with IDRVehicle::create):
 //   - is in the $IDR::Vehicles SimSet, so that a minigame reset can delete all
 //     of them (IDRVehicleSpawn::clearAll, which hooks.cs calls).
@@ -179,7 +184,15 @@ function IDRVehicleSpawn::scan(%client)
 		if (IDRVehicleSpawn::canRelease(%client))
 			%ignoreVehicle = %client.idrVehicle;
 	}
+	IDRVehicleSpawn::scanExcept(%ignoreBody, %ignoreVehicle);
+}
 
+// Takes the snapshot of scan(), but without the body %ignoreBody, the vehicle
+// %ignoreVehicle and the racers in that vehicle (0 for none). The vehicle is
+// also not a reserved point. launch_guard.cs uses this to move a vehicle with
+// its riders.
+function IDRVehicleSpawn::scanExcept(%ignoreBody, %ignoreVehicle)
+{
 	$IDR::Scan::Count = 0;
 	initContainerRadiusSearch("0 0 0", 1000000, $TypeMasks::VehicleObjectType | $TypeMasks::PlayerObjectType);
 	while (isObject(%obj = containerSearchNext()))
@@ -226,7 +239,7 @@ function IDRVehicleSpawn::scan(%client)
 	for (%i = 0; %i < %racers; %i++)
 	{
 		%body = $IDR::Racer::Body[%i];
-		if (%body == %ignoreBody)
+		if (%body == %ignoreBody || (isObject(%ignoreVehicle) && %body.getObjectMount() == %ignoreVehicle))
 			continue;
 		%pos = %body.getPosition();
 		$IDR::Scan::RacerX[%n] = getWord(%pos, 0);
@@ -289,11 +302,10 @@ function IDRVehicleSpawn::overlaps(%i, %x, %y, %z, %cos, %sin)
 }
 
 // The racer rule. Returns true if the position at %arclen of the main road, at
-// the point (%x, %y), is far enough from each racer of the snapshot.
-function IDRVehicleSpawn::isClearOfRacers(%arclen, %x, %y)
+// the point (%x, %y), is far enough from each racer of the snapshot: at least
+// %ahead in front of a racer, and at least %behind behind a racer.
+function IDRVehicleSpawn::isClearOfRacers(%arclen, %x, %y, %ahead, %behind)
 {
-	%ahead = $IDR::Spawn::ClearAhead;
-	%behind = $IDR::Spawn::ClearBehind;
 	for (%i = 0; %i < $IDR::Scan::RacerCount; %i++)
 	{
 		%racerArclen = $IDR::Scan::RacerArclen[%i];
@@ -317,7 +329,7 @@ function IDRVehicleSpawn::isClearOfRacers(%arclen, %x, %y)
 // Returns the spawn height at the point (%x, %y) for a jeep with the direction
 // %heading, or "" if the point fails. %rules selects the tests:
 //   "road"  only the road rule
-//   "full"  also the occupancy rule. Call scan() first.
+//   other   also the occupancy rule. Call scan() or scanExcept() first.
 // The racer rule is not part of this test (see tryPosition).
 function IDRVehicleSpawn::testPoint(%x, %y, %heading, %rules)
 {
@@ -381,13 +393,20 @@ function IDRVehicleSpawn::searchRange()
 }
 
 // Tries the lanes of the road position at %arclen, in a random order. Returns a
-// spawn point, or "".
+// spawn point, or "". %rules selects the tests:
+//   "full"    the racer rule, the road rule and the occupancy rule
+//   "spaced"  the same, but the racer rule has the smaller distances of a
+//             launch respawn ($IDR::Launch::ClearAhead and ClearBehind)
+//   "clear"   the road rule and the occupancy rule
+//   "road"    only the road rule
 function IDRVehicleSpawn::tryPosition(%arclen, %rules)
 {
 	%pose = IDRRoad::pose(%arclen);
 	%x = getWord(%pose, 0);
 	%y = getWord(%pose, 1);
-	if (%rules $= "full" && !IDRVehicleSpawn::isClearOfRacers(%arclen, %x, %y))
+	if (%rules $= "full" && !IDRVehicleSpawn::isClearOfRacers(%arclen, %x, %y, $IDR::Spawn::ClearAhead, $IDR::Spawn::ClearBehind))
+		return "";
+	if (%rules $= "spaced" && !IDRVehicleSpawn::isClearOfRacers(%arclen, %x, %y, $IDR::Launch::ClearAhead, $IDR::Launch::ClearBehind))
 		return "";
 	%heading = getWord(%pose, 2);
 	%count = IDRVehicleSpawn::laneCount(getWord(%pose, 3));
@@ -404,22 +423,12 @@ function IDRVehicleSpawn::tryPosition(%arclen, %rules)
 	return "";
 }
 
-// Returns a spawn point for %client (0 for a bot), or "" if no position of the
-// search range passes. %rules is "full" for a spawn, or "road" (see testPoint).
-function IDRVehicleSpawn::findSpawnPoint(%client, %rules)
+// Tries the road positions from %lo to %hi (arclens): %target, then SearchStep
+// behind, SearchStep ahead, 2 x SearchStep behind ... until both ends. Returns
+// the first spawn point that passes %rules (see tryPosition), or "".
+function IDRVehicleSpawn::searchOutward(%lo, %target, %hi, %rules)
 {
-	if (!IDRRoad::isTrackReady() || $IDR::Road::Main.placedCount() < 2)
-		return "";
-	if (%rules $= "full")
-		IDRVehicleSpawn::scan(%client);
-
-	%range = IDRVehicleSpawn::searchRange();
-	%lo = getWord(%range, 0);
-	%target = getWord(%range, 1);
-	%hi = getWord(%range, 2);
 	%step = getMax(1, $IDR::Spawn::SearchStep);
-	// target, then target - step (behind), target + step (ahead), target - 2 x
-	// step ... until both ends of the range.
 	for (%k = 0; %target - %k * %step >= %lo || %target + %k * %step <= %hi; %k++)
 	{
 		%behind = %target - %k * %step;
@@ -438,6 +447,35 @@ function IDRVehicleSpawn::findSpawnPoint(%client, %rules)
 		}
 	}
 	return "";
+}
+
+// Returns a spawn point for %client (0 for a bot), or "" if no position of the
+// search range passes. %rules is "full" for a spawn, or "road" (see testPoint).
+function IDRVehicleSpawn::findSpawnPoint(%client, %rules)
+{
+	if (!IDRRoad::isTrackReady() || $IDR::Road::Main.placedCount() < 2)
+		return "";
+	if (%rules $= "full")
+		IDRVehicleSpawn::scan(%client);
+	%range = IDRVehicleSpawn::searchRange();
+	return IDRVehicleSpawn::searchOutward(getWord(%range, 0), getWord(%range, 1), getWord(%range, 2), %rules);
+}
+
+// Returns a spawn point near %arclen of the main road, or "" if no position
+// passes. The search (searchOutward) starts at %arclen and goes up to %behind
+// back and %ahead forward (0 for one direction only), but only on the placed
+// road. %rules: see tryPosition. For rules other than "road", call scan() or
+// scanExcept() first.
+function IDRVehicleSpawn::findPointNear(%arclen, %behind, %ahead, %rules)
+{
+	if (!IDRRoad::isTrackReady() || $IDR::Road::Main.placedCount() < 2)
+		return "";
+	%main = $IDR::Road::Main;
+	%lo = getMax(%main.placedAt(0).arclen, %arclen - %behind);
+	%hi = getMin(%main.placedAt(%main.placedCount() - 1).arclen, %arclen + %ahead);
+	if (%lo > %hi)
+		return "";
+	return IDRVehicleSpawn::searchOutward(%lo, mClampF(%arclen, %lo, %hi), %hi, %rules);
 }
 
 // Returns the point for the camera of the Start Racing wait: the point that a
