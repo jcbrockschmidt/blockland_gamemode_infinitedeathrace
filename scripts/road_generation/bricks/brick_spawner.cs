@@ -28,7 +28,7 @@
 // .arclen/.obstacleHandle/.classified/.isSpawned. Because of them,
 // brick_grid.cs can use a spawned brick and an unspawned IDRPendingCell in the
 // same way. Both go through the same $IDR::Grid::CellObj cache (see the module
-// comment of brick_grid.cs). The fields also let pruneStaleBricks (below) work
+// comment of brick_grid.cs). The fields also let pruneQueued (below) work
 // without a separate list of spawned cells that must stay synchronized.
 //-----------------------------------------------------------------------------
 
@@ -162,32 +162,91 @@ function IDRBrickSpawner::attachOnTop(%brick, %object)
 
 // Deletes a road brick, and its ramp if it has one. It also deletes each full
 // object that is on top of it (a spike, a ramp, or all 4 quarters of a bump), so
-// that nothing floats.
-function IDRBrickSpawner::deleteRoadBrick(%brick)
+// that nothing floats. If %animate is true, each brick plays the break
+// animation (killBrick: debris and sound) and does not vanish at once. Only the
+// gradual prune uses this.
+function IDRBrickSpawner::deleteRoadBrick(%brick, %animate)
 {
 	if (isObject(%brick.rampBrick))
-		%brick.rampBrick.delete();
+		IDRBrickSpawner::removeBrick(%brick.rampBrick, %animate);
 	for (%i = 0; %i < %brick.onTopCount; %i++)
 		if (isObject(%brick.onTop[%i]))
-			%brick.onTop[%i].delete();
+			IDRBrickSpawner::removeBrick(%brick.onTop[%i], %animate);
 	$IDR::Grid::BrickSet.remove(%brick);
-	%brick.delete();
+	IDRBrickSpawner::removeBrick(%brick, %animate);
 }
 
-// Deletes every spawned brick whose arclen is less than %cutoff (the end of the
-// trail behind the leader). IDRPipeline::advance() calls this once, with the same
-// cutoff that BrickGrid::prune() uses for pending cells. The two passes are
-// independent: each one goes through its own set ($IDR::Grid::BrickSet here,
-// $IDR::Grid::Pending there), and a cell is in only one of the two sets.
-function IDRBrickSpawner::pruneStaleBricks(%cutoff)
+function IDRBrickSpawner::removeBrick(%brick, %animate)
 {
+	// onTop can also hold non-brick objects (for example, a hole marker).
+	if (%animate && %brick.getClassName() $= "fxDTSBrick")
+		%brick.killBrick();
+	else
+		%brick.delete();
+}
+
+// The stale-brick queue: bricks that are behind the prune target, sorted by
+// arclen (oldest first). $IDR::Prune::Q[head..tail-1] holds the brick ids.
+function IDRBrickSpawner::clearStaleQueue()
+{
+	$IDR::Prune::QHead = 0;
+	$IDR::Prune::QTail = 0;
+}
+
+function IDRBrickSpawner::staleQueueCount()
+{
+	return $IDR::Prune::QTail - $IDR::Prune::QHead;
+}
+
+// One scan of all spawned bricks. Fills the queue with each brick whose arclen
+// is less than %limit, sorted by arclen (a bucket sort with buckets of
+// $IDR::Prune::BucketArclen). Bricks inside one bucket have no order.
+function IDRBrickSpawner::queueStale(%limit)
+{
+	IDRBrickSpawner::clearStaleQueue();
+	%size = $IDR::Prune::BucketArclen;
+	%min = 1000000;
+	%max = -1000000;
 	for (%i = $IDR::Grid::BrickSet.getCount() - 1; %i >= 0; %i--)
 	{
 		%brick = $IDR::Grid::BrickSet.getObject(%i);
-		if (%brick.arclen >= %cutoff)
+		if (%brick.arclen >= %limit)
 			continue;
-		BrickGrid::forgetCell(%brick.gx, %brick.gy);
-		IDRBrickSpawner::deleteRoadBrick(%brick);
+		%k = mFloor(%brick.arclen / %size);
+		%min = getMin(%min, %k);
+		%max = getMax(%max, %k);
+		$IDR::Prune::B[%k] = $IDR::Prune::B[%k] SPC %brick;
+	}
+	for (%k = %min; %k <= %max; %k++)
+	{
+		%list = $IDR::Prune::B[%k];
+		$IDR::Prune::B[%k] = "";
+		%n = getWordCount(%list);
+		for (%j = 0; %j < %n; %j++)
+		{
+			$IDR::Prune::Q[$IDR::Prune::QTail] = getWord(%list, %j);
+			$IDR::Prune::QTail++;
+		}
+	}
+}
+
+// Deletes the queued bricks with an arclen less than %cutoff, oldest first.
+// Stops at the first brick that is not behind the cutoff. A brick that
+// something else deleted in the meantime is skipped.
+function IDRBrickSpawner::pruneQueued(%cutoff)
+{
+	while ($IDR::Prune::QHead < $IDR::Prune::QTail)
+	{
+		%brick = $IDR::Prune::Q[$IDR::Prune::QHead];
+		if (isObject(%brick) && $IDR::Grid::BrickSet.isMember(%brick))
+		{
+			if (%brick.arclen >= %cutoff)
+				return;
+			BrickGrid::forgetCell(%brick.gx, %brick.gy);
+			IDRBrickSpawner::deleteRoadBrick(%brick, $IDR::Prune::BreakAnimation);
+		}
+		$IDR::Prune::Q[$IDR::Prune::QHead] = "";
+		$IDR::Prune::QHead++;
 	}
 }
 

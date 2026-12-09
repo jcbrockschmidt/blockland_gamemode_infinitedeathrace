@@ -34,6 +34,13 @@ IDRCheckpoints::addListener("IDRPipeline");
 function IDRPipeline::init()
 {
 	$IDR::Pipeline::LeaderArclen = 0.0;
+	cancel($IDR::Pipeline::PruneSchedule);
+	$IDR::Pipeline::PruneArclen = 0.0;
+	$IDR::Pipeline::PrunedArclen = 0.0;
+	$IDR::Pipeline::QueuedLimit = 0.0;
+	IDRBrickSpawner::clearStaleQueue();
+	$IDR::Pipeline::LeaderSpeed = 0.0;
+	$IDR::Pipeline::LastMoveTime = getSimTime();
 	$IDR::Pipeline::SegmentWork = 0;
 	$IDR::Pipeline::Carrying = 0;
 	$IDR::Pipeline::CarryCount = 0;
@@ -219,22 +226,93 @@ function IDRPipeline::topUp()
 	return %extra;
 }
 
+//-----------------------------------------------------------------------------
+// Gradual prune
+//
+// The prune cutoff ($IDR::Pipeline::PruneArclen) only moves forward. Every
+// tick it moves toward the target (leader arclen - trail length). Bricks,
+// pending cells, and control nodes (with their checkpoints) are deleted in
+// order of arclen, so a segment is never deleted before the segment in front
+// of it is fully deleted. The speed of the cutoff follows the speed of the
+// leader (arclen per second, smoothed), and it increases when the cutoff is
+// far behind the target. One scan of all bricks fills a queue, sorted by arclen
+// (IDRBrickSpawner::queueStale). Each tick deletes only the queued bricks that
+// are behind the cutoff, the furthest-back bricks first.
+//-----------------------------------------------------------------------------
+
+// Records how far the leader moved at an advance, and updates the smoothed
+// leader speed.
+function IDRPipeline::noteLeaderMove(%gain)
+{
+	%now = getSimTime();
+	if (%gain > 0)
+	{
+		%dt = getMax(%now - $IDR::Pipeline::LastMoveTime, $IDR::Prune::MinSampleMS) / 1000.0;
+		%a = $IDR::Prune::SpeedSmoothing;
+		$IDR::Pipeline::LeaderSpeed = $IDR::Pipeline::LeaderSpeed * (1.0 - %a) + (%gain / %dt) * %a;
+		$IDR::Pipeline::LastMoveTime = %now;
+	}
+	if (!isEventPending($IDR::Pipeline::PruneSchedule))
+		$IDR::Pipeline::PruneSchedule = schedule($IDR::Prune::TickMS, 0, "IDRPipelinePruneTick");
+}
+
+// A plain name (no namespace), so that schedule() can call it.
+function IDRPipelinePruneTick()
+{
+	cancel($IDR::Pipeline::PruneSchedule);
+	$IDR::Pipeline::PruneSchedule = schedule($IDR::Prune::TickMS, 0, "IDRPipelinePruneTick");
+
+	%target = $IDR::Pipeline::LeaderArclen - IDRRacers::trailBehind();
+
+	// The queue holds the bricks below QueuedLimit, sorted by arclen. When it is
+	// empty and the target is far enough ahead, scan the bricks one time and
+	// fill it again. The cutoff never goes past QueuedLimit.
+	if (!IDRBrickSpawner::staleQueueCount() && %target - $IDR::Pipeline::QueuedLimit >= $IDR::Prune::ScanArclen)
+	{
+		IDRBrickSpawner::queueStale(%target);
+		$IDR::Pipeline::QueuedLimit = %target;
+	}
+
+	%limit = getMin(%target, $IDR::Pipeline::QueuedLimit);
+	%backlog = %limit - $IDR::Pipeline::PruneArclen;
+	if (%backlog <= 0)
+		return;
+
+	%speed = getMax($IDR::Pipeline::LeaderSpeed, $IDR::Prune::MinSpeed);
+	%rate = %speed * (1.0 + %backlog / $IDR::Prune::CatchupArclen);
+	%rate = getMin(%rate, $IDR::Prune::MaxSpeed);
+	%next = getMin($IDR::Pipeline::PruneArclen + %rate * $IDR::Prune::TickMS / 1000.0, %limit);
+	$IDR::Pipeline::PruneArclen = %next;
+
+	// Delete the oldest bricks first, only those behind the cutoff.
+	IDRBrickSpawner::pruneQueued(%next);
+
+	// Pending cells and control nodes (with their checkpoints) are few. Prune
+	// them in steps.
+	if (%next - $IDR::Pipeline::PrunedArclen >= $IDR::Prune::StepArclen || %next >= %limit)
+	{
+		$IDR::Pipeline::PrunedArclen = %next;
+		IDRPathGenerator::prune(%next);
+		BrickGrid::prune(%next);
+	}
+}
+
 // Runs %iterations generator iterations, then the stall top-up. Then it moves
-// the leader to %leaderArclen (never backward) and prunes everything more than
-// the trail length (IDRRacers::trailBehind) behind the leader.
+// the leader to %leaderArclen (never backward). The prune follows over time
+// (see "Gradual prune" above).
 function IDRPipeline::advance(%iterations, %leaderArclen)
 {
 	for (%i = 0; %i < %iterations; %i++)
 		IDRPipeline::runIteration();
 	%extra = IDRPipeline::topUp();
 
+	%old = $IDR::Pipeline::LeaderArclen;
 	$IDR::Pipeline::LeaderArclen = getMax($IDR::Pipeline::LeaderArclen, %leaderArclen);
 	%leader = $IDR::Pipeline::LeaderArclen;
 	%trail = IDRRacers::trailBehind();
-	%cutoff = %leader - %trail;
-	IDRPathGenerator::prune(%cutoff);
-	BrickGrid::prune(%cutoff);
-	IDRBrickSpawner::pruneStaleBricks(%cutoff);
+	IDRPipeline::noteLeaderMove(%leader - %old);
+	// The prune does not happen here. IDRPipelinePruneTick moves the prune
+	// cutoff toward (leader - trail) over time.
 
 	// Debug summary: one line for each advance, so that console.log shows the
 	// state of the whole pipeline.

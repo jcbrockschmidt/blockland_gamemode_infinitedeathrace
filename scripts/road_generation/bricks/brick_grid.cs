@@ -53,7 +53,7 @@
 // reference stays. Every lookup resolves again through $IDR::Grid::CellObj.
 // BrickGrid::forgetCell() is the one central function that removes the obstacle
 // marker of a cell that goes away. Every deletion path calls it: removeCell
-// (from an obstacle), prune, and pruneStaleBricks in brick_spawner.cs.
+// (from an obstacle), prune, and pruneQueued in brick_spawner.cs.
 //-----------------------------------------------------------------------------
 
 // Sets the config values that depend on the brick size. A config reload sets
@@ -631,7 +631,7 @@ function BrickGrid::resolveAndSpawn(%cell)
 }
 
 // The one central function that stops the tracking of a cell. Every deletion
-// path calls it (removeCell, prune, IDRBrickSpawner::pruneStaleBricks). It
+// path calls it (removeCell, prune, IDRBrickSpawner::pruneQueued). It
 // first removes each obstacle marker that references the cell. Thus, a lookup
 // through a stale marker can never restore a dead cell or crash on a missing
 // object.
@@ -659,7 +659,7 @@ function BrickGrid::forgetCell(%gx, %gy)
 }
 
 // Prunes pending (not yet spawned) cells whose arclen is less than %cutoff (the
-// end of the trail behind the leader). IDRBrickSpawner::pruneStaleBricks prunes
+// end of the trail behind the leader). IDRBrickSpawner::pruneQueued prunes
 // spawned bricks independently, with the same cutoff (see the comment there).
 function BrickGrid::prune(%cutoff)
 {

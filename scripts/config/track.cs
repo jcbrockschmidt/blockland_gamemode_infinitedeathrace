@@ -41,6 +41,20 @@ $IDR::GenerateAhead = 1000;
 $IDR::TrailBehindBase = 600;
 $IDR::TrailBehindPerRacer = 100;
 $IDR::TrailBehindMax = 3000;
+// Gradual prune: the code does not delete the trail at once. A cutoff moves
+// forward along the road, and everything behind it is deleted in order, oldest
+// first. The cutoff speed (arclen per second) equals the smoothed speed of the
+// leader. It is higher when the cutoff is far behind its target.
+$IDR::Prune::BreakAnimation = 1;       // 1 = pruned bricks play the break animation (debris and sound)
+$IDR::Prune::TickMS = 100;             // time between cutoff updates
+$IDR::Prune::StepArclen = 12.0;        // pending cells and control nodes are pruned each time the cutoff moves this far
+$IDR::Prune::ScanArclen = 40.0;        // one scan of all bricks each time the target moves this far past the last scan
+$IDR::Prune::BucketArclen = 1.0;       // bucket size for the sort of the stale bricks by arclen
+$IDR::Prune::MinSpeed = 10.0;          // slowest cutoff speed, also when the leader is still
+$IDR::Prune::MaxSpeed = 400.0;         // fastest cutoff speed
+$IDR::Prune::CatchupArclen = 300.0;    // each this much backlog adds 1x the leader speed to the cutoff speed
+$IDR::Prune::SpeedSmoothing = 0.4;     // weight of the newest leader speed sample (0 to 1)
+$IDR::Prune::MinSampleMS = 500;        // shortest time between advances for a speed sample
 // The most generator iterations that the start of a track can use to reach
 // GenerateAhead. If it needs more, the generator stalls: the code writes an error
 // and stops. A run on 2026-11-27 needed 11 iterations for a GenerateAhead of 500.
