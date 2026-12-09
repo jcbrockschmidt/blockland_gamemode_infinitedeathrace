@@ -23,7 +23,7 @@
 //     $IDR::Spawn::ReserveMS.
 // At each position, the code tries the lanes across the road, in a random order.
 // If no point passes, the caller tries again after $IDR::Spawn::RetryMS: the
-// spawn queue of start_wait.cs for players, IDRBots::update for bots.
+// spawn queue (spawn_queue.cs), for players and bots.
 //
 // The launch guard (launch_guard.cs) uses the same tests with relaxed rules
 // (see tryPosition): it searches near a given road position (findPointNear),
@@ -509,7 +509,7 @@ function IDRVehicleSpawn::releaseOldVehicle(%client)
 // Spawns %client at once, at a point that passes all spawn rules. Returns the
 // vehicle, or 0 if the function cannot do this, also when no point is free (the
 // player does not change then). Start Racing does not use this function: it
-// waits in a queue for a free point (see start_wait.cs).
+// waits in the spawn queue (see spawn_queue.cs).
 function IDRVehicleSpawn::spawnClient(%client)
 {
 	%point = IDRVehicleSpawn::findSpawnPoint(%client, "full");

@@ -38,10 +38,7 @@ $IDR::Bot::BailUpSpeed = 8.0;
 // A bot that hopped out takes no damage for the burn time of the jeep plus this
 // time, so that the explosions of the jeep do not kill it. Water still kills it.
 $IDR::Bot::BailProtectExtraMS = 1000;
-// The minimum time between two bot spawns, in milliseconds. Thus, bots do not
-// all spawn at the same time. If no spawn position is clear, the next try is
-// after $IDR::Spawn::RetryMS.
-$IDR::Bot::SpawnStaggerMS = 1000;
+// Bots spawn through the spawn queue ($IDR::Spawn::IntervalMS, below players).
 
 // Throttle of a bot, 0.0 to 1.0 (AIPlayer::setMoveSpeed). Measured 2026-11-28
 // on the road from a standstill: 1.0 = 30 units/s (the same as a player at full

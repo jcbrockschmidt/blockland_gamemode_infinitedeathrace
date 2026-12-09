@@ -168,6 +168,7 @@ exec("./scripts/gameplay/walkers.cs");
 exec("./scripts/gameplay/gunners.cs");
 exec("./scripts/gameplay/paint.cs");
 exec("./scripts/gameplay/launch_guard.cs");
+exec("./scripts/gameplay/spawn_queue.cs");
 IDRVehicleSpawn::init();
 IDRBots::init();
 IDRWalkers::init();

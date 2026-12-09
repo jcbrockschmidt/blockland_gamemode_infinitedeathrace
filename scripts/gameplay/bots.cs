@@ -19,13 +19,14 @@
 //
 // Number: the code keeps targetCount() bots: the bots that fill the race up to
 // $IDR::Bot::MinRacers racers (players in the minigame count, also in the spawn
-// room). When fewer bots are alive, it spawns one bot each
-// $IDR::Bot::SpawnStaggerMS at most. When more are alive (a player joined), it
+// room). When fewer bots are alive, the spawn queue (spawn_queue.cs) spawns them,
+// after the players in the queue, one racer each $IDR::Spawn::IntervalMS. When
+// more are alive (a player joined), it
 // deletes one bot at each update: the one farthest from the player racers
 // (excessBot).
 //
 // Spawn: the same search as for players (IDRVehicleSpawn::findSpawnPoint). If no
-// point is clear, the code tries again after $IDR::Spawn::RetryMS.
+// point is clear, the queue tries again after $IDR::Spawn::RetryMS.
 //
 // Team: the bots of one jeep (the driver and a gunner, see gunners.cs) are a
 // team. .idrTeam is the id of the jeep, also after the jeep is gone. A gunner
@@ -79,7 +80,6 @@
 // game process, and this file runs again at every server start.
 cancel($IDR::Bot::TickSchedule);
 $IDR::Bot::TickSchedule = 0;
-$IDR::Bot::NextSpawnTime = 0;
 $IDR::Bot::SpawnCount = 0;
 $IDR::Bot::SpawnFailCount = 0;
 $IDR::Bot::RemoveCount = 0;
@@ -91,10 +91,10 @@ function IDRBots::init()
 		$IDR::BotSet = new SimSet();
 	if (!isObject($IDR::BotWrecks))
 		$IDR::BotWrecks = new SimSet();
-	$IDR::Bot::NextSpawnTime = getSimTime() + $IDR::Bot::SpawnStaggerMS;
+	IDRSpawnQueue::delay($IDR::Spawn::IntervalMS);
 	cancel($IDR::Bot::TickSchedule);
 	$IDR::Bot::TickSchedule = schedule($IDR::Bot::ThinkMS, 0, "IDRBotTick");
-	echo("Infinite Death Race: IDRBots::init() -- minRacers=" @ $IDR::Bot::MinRacers SPC "staggerMS=" @ $IDR::Bot::SpawnStaggerMS SPC "moveSpeed=" @ $IDR::Bot::MoveSpeed);
+	echo("Infinite Death Race: IDRBots::init() -- minRacers=" @ $IDR::Bot::MinRacers SPC "moveSpeed=" @ $IDR::Bot::MoveSpeed);
 }
 
 // A plain name (no namespace), so that schedule() can call it.
@@ -106,8 +106,8 @@ function IDRBotTick()
 }
 
 // Deletes every bot and its vehicle, also the abandoned jeeps that no player
-// took. A minigame reset calls this (hooks.cs). The next spawn is one stagger
-// time later.
+// took. A minigame reset calls this (hooks.cs). The next spawn is one queue
+// interval later.
 function IDRBots::clearAll()
 {
 	%count = 0;
@@ -123,7 +123,7 @@ function IDRBots::clearAll()
 			$IDR::BotWrecks.getObject(%i).delete();
 	}
 	IDRGunners::clearAll();
-	$IDR::Bot::NextSpawnTime = getSimTime() + $IDR::Bot::SpawnStaggerMS;
+	IDRSpawnQueue::delay($IDR::Spawn::IntervalMS);
 	echo("Infinite Death Race: IDRBots::clearAll() deleted" SPC %count SPC "bot(s).");
 }
 
@@ -140,6 +140,15 @@ function IDRBots::targetCount()
 //-----------------------------------------------------------------------------
 // Update loop
 //-----------------------------------------------------------------------------
+
+// Returns true if fewer bots are alive than the race needs. The spawn queue asks
+// this when no player waits in it.
+function IDRBots::needsSpawn()
+{
+	if (!isObject($IDR::BotSet) || $IDR::ResetPending || !IDRRoad::isTrackReady())
+		return false;
+	return $IDR::BotSet.getCount() < IDRBots::targetCount();
+}
 
 function IDRBots::update()
 {
@@ -177,13 +186,8 @@ function IDRBots::update()
 	%alive = $IDR::BotSet.getCount();
 	if (%alive > %target)
 		IDRBots::remove(IDRBots::excessBot(), "not needed");
-	else if (%alive < %target && getSimTime() >= $IDR::Bot::NextSpawnTime)
-	{
-		if (isObject(IDRBots::spawn()))
-			$IDR::Bot::NextSpawnTime = getSimTime() + $IDR::Bot::SpawnStaggerMS;
-		else
-			$IDR::Bot::NextSpawnTime = getSimTime() + $IDR::Spawn::RetryMS;
-	}
+	else if (%alive < %target)
+		IDRSpawnQueue::serve();
 }
 
 // Returns the bot to delete when there are too many: the one that is farthest

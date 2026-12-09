@@ -29,7 +29,11 @@ $IDR::Spawn::SearchStep = 10.0;
 // in a straight line. A jeep at full throttle makes 30 units per second.
 $IDR::Spawn::ClearAhead = 70.0;
 $IDR::Spawn::ClearBehind = 20.0;
-// If no position passes, the code tries again after RetryMS. A player waits
+// The spawn queue (scripts/gameplay/spawn_queue.cs) makes one spawn (a player or
+// a bot) at most each IntervalMS. Players go before bots, and a player goes
+// before each player who entered the queue later.
+$IDR::Spawn::IntervalMS = 1000;
+// If no position passes, the queue tries again after RetryMS. A player waits
 // with a message (see config/spawn_room.cs, StartWait::NoSpotText).
 $IDR::Spawn::RetryMS = 1000;
 
