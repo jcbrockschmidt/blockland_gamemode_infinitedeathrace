@@ -129,6 +129,30 @@ function IDRInventory::removeTool(%player, %slot)
 	messageClient(%player.client, 'MsgItemPickup', '', %slot, 0);
 }
 
+// Sends the item of each slot from %firstSlot up of %player to its client. An
+// empty slot gives 0, which clears the icon of the client.
+function IDRInventory::syncSlots(%player, %firstSlot)
+{
+	%slots = %player.getDatablock().maxTools;
+	for (%i = %firstSlot; %i < %slots; %i++)
+		messageClient(%player.client, 'MsgItemPickup', '', %i, %player.tool[%i] + 0, 1);
+}
+
+package IDRInventory
+{
+	// The base game sends only the first 5 slots to the client at a spawn (a fixed
+	// loop in GameConnection::spawnPlayer). The client keeps the icons of the
+	// slots 5 and up from the earlier body. Such an icon is a ghost: the slot is
+	// empty on the server, so the item cannot be used or dropped.
+	function GameConnection::spawnPlayer(%client)
+	{
+		Parent::spawnPlayer(%client);
+		if (isObject(%client.player))
+			IDRInventory::syncSlots(%client.player, 5);
+	}
+};
+activatePackage(IDRInventory);
+
 // Copies the magazine and reserve ammo of the gun %data from slot %fromSlot of
 // %from to slot %toSlot of %to.
 function IDRInventory::copyAmmo(%from, %fromSlot, %to, %toSlot, %data)
