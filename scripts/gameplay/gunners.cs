@@ -389,7 +389,19 @@ function IDRGunners::aimPoint(%bot, %target)
 	%speed = %image.projectileVelocity > 0 ? %image.projectileVelocity : 200;
 	%dist = vectorDist(%bot.getEyePoint(), %center);
 	%point = vectorAdd(%center, vectorScale(%velocity, %dist / %speed));
-	return vectorAdd(%point, vectorScale(IDRGunners::aimError(%bot), $IDR::Gunner::AimError + $IDR::Gunner::AimErrorPerUnit * %dist));
+	%scale = IDRGunners::gunScale("AimErrorScale", %image);
+	return vectorAdd(%point, vectorScale(IDRGunners::aimError(%bot), ($IDR::Gunner::AimError + $IDR::Gunner::AimErrorPerUnit * %dist) * %scale));
+}
+
+// Returns the scale of the gun of image %image from the config array
+// $IDR::Gunner::<%name>[item name]. A gun with no entry returns 1.
+function IDRGunners::gunScale(%name, %image)
+{
+	if (!isObject(%image) || !isObject(%image.item))
+		return 1;
+	// Torque stores an array entry as the name plus the index, with no brackets.
+	%value = getVariable("$IDR::Gunner::" @ %name @ %image.item.getName());
+	return %value $= "" ? 1 : %value;
 }
 
 // Returns the direction and relative size of the aim error of %bot, as "x y z"
@@ -437,7 +449,7 @@ function IDRGunners::fight(%bot)
 	if (%bot.idrTriggerDown)
 		%bot.idrTriggerNext = %now + $IDR::Gunner::BurstMS;
 	else
-		%bot.idrTriggerNext = %now + IDRMath::randRange($IDR::Gunner::PauseMinMS, $IDR::Gunner::PauseMaxMS);
+		%bot.idrTriggerNext = %now + IDRMath::randRange($IDR::Gunner::PauseMinMS, $IDR::Gunner::PauseMaxMS) * IDRGunners::gunScale("PauseScale", %bot.getMountedImage(0));
 	%bot.setImageTrigger(0, %bot.idrTriggerDown);
 }
 

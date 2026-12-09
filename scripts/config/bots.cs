@@ -97,6 +97,12 @@ $IDR::Gunner::ReactionMS = 800;
 $IDR::Gunner::BurstMS = 400;
 $IDR::Gunner::PauseMinMS = 1200;
 $IDR::Gunner::PauseMaxMS = 2800;
+// Scales for a gun, by item datablock name. A gun with no entry uses 1.
+// AimErrorScale multiplies the aim error. PauseScale multiplies the pause
+// between two bursts (the rate of fire is lower). Larger values: more misses
+// and slower fire.
+$IDR::Gunner::AimErrorScale["BNE_RPG7Item"] = 2.0;
+$IDR::Gunner::PauseScale["BNE_RPG7Item"] = 2.0;
 $IDR::Gunner::ThinkMS = 100;                    // time between gunner updates
 // A gunner that lost its jeep (also the driver of that jeep, who becomes a
 // gunner) continues on foot for this time. Then it gives up: it makes the Hate
