@@ -8,8 +8,11 @@
 // ON THE TRACK: the code looks along the eye vector, up to
 // $IDR::Drop::GiveDistance. If the first thing that the ray hits is a player
 // (not a brick or a bot) who is a racer, is alive, and has a free slot, the item
-// goes to that player. The target must not carry the item already. Otherwise the
-// base drop makes a world item.
+// goes to that player. The target must not carry the item already. Otherwise a
+// gun becomes a static gun pickup on the track (see gun_pickup.cs). If it cannot
+// (a grenade, or no brick under the player), the base drop makes a world item. An
+// item of $IDR::Gun::NoDrop (a melee weapon) is not dropped on the track, and a
+// player cannot drop it (but can give it to another player).
 //
 // A player who waits for Start Racing cannot drop. An item that cannot be
 // dropped (canDrop) is not dropped, as in the base game.
@@ -89,8 +92,15 @@ package IDRItemDrops
 			return;
 		}
 
+		// A melee weapon stays with the player.
+		if (IDRGunPickups::isNoDrop(%data))
+			return;
+
 		%target = IDRItemDrops::aimTarget(%player);
 		if (isObject(%target) && IDRItemDrops::give(%player, %position, %target))
+			return;
+		// No target: the item becomes a static pickup on the track.
+		if (IDRGunPickups::dropOnTrack(%player, %position))
 			return;
 		Parent::serverCmdDropTool(%client, %position);
 	}

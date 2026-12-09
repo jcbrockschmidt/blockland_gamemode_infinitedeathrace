@@ -36,6 +36,7 @@ exec("./items.cs");
 exec("./pickups.cs");
 exec("./ammo.cs");
 exec("./health.cs");
+exec("./guns.cs");
 exec("./bots.cs");
 exec("./points.cs");
 exec("./hud.cs");

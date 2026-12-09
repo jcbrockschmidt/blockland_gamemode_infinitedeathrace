@@ -60,6 +60,7 @@
 //   scripts/gameplay/ammo_pile.cs         the ammo pile item
 //   scripts/gameplay/health_pickup.cs     the health pickup item (player health)
 //   scripts/gameplay/repair_pickup.cs     the vehicle repair item (wrench)
+//   scripts/gameplay/gun_pickup.cs        the gun item (a random shop gun)
 //   scripts/hud/*                         the HUD at the bottom of the screen:
 //                                         score, placement, ammo, player and
 //                                         vehicle health;
@@ -204,6 +205,7 @@ exec("./scripts/gameplay/pickups.cs");
 exec("./scripts/gameplay/ammo_pile.cs");
 exec("./scripts/gameplay/health_pickup.cs");
 exec("./scripts/gameplay/repair_pickup.cs");
+exec("./scripts/gameplay/gun_pickup.cs");
 exec("./scripts/hud/format.cs");
 exec("./scripts/hud/hud.cs");
 exec("./scripts/hud/hitmarker.cs");

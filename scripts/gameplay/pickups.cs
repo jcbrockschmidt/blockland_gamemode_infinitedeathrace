@@ -6,6 +6,9 @@
 //   "AmmoPile"  gameplay/ammo_pile.cs       ammo for players
 //   "Health"    gameplay/health_pickup.cs   health for players
 //   "Repair"    gameplay/repair_pickup.cs   health for a vehicle
+//   "Gun"       gameplay/gun_pickup.cs      a random gun of the shop (it has no
+//                                           datablock of its own: the item has
+//                                           the field idrKind)
 //
 // A kind registers itself with IDRPickups::register() and defines two plain
 // global functions (call() with a "Namespace::Function" string is not reliable
@@ -28,7 +31,8 @@
 // when it is used up, or with its checkpoint (road prune, reset). Each kind has
 // its own spacing along the road. A section gets one pickup at most.
 //
-// DEATH DROP: a member or a bot who dies drops a random pickup, and so does a
+// DEATH DROP: a member or a bot who dies drops a random pickup (and the gun in
+// the hand, see gun_pickup.cs), and so does a
 // vehicle of the gamemode minigame that is destroyed. The pickup is not thrown:
 // it appears as a static pickup on the brick under the body or the vehicle. If
 // no brick is under it (water or ground), nothing appears. The player drop
@@ -59,7 +63,9 @@ function IDRPickups::register(%kind, %datablock, %displayName)
 	}
 	$IDR::Pickup::Kind[$IDR::Pickup::KindCount] = %kind;
 	$IDR::Pickup::KindCount++;
-	$IDR::Pickup::KindOfDatablock[%datablock] = %kind;
+	// A kind with no datablock of its own ("") uses other datablocks (see "Gun").
+	if (%datablock !$= "")
+		$IDR::Pickup::KindOfDatablock[%datablock] = %kind;
 	$IDR::Pickup::Datablock[%kind] = %datablock;
 	$IDR::Pickup::DisplayName[%kind] = %displayName;
 }
@@ -74,6 +80,8 @@ function IDRPickups::set()
 // Returns the kind of the pickup %item.
 function IDRPickups::kindOf(%item)
 {
+	if (%item.idrKind !$= "")
+		return %item.idrKind;
 	return $IDR::Pickup::KindOfDatablock[%item.getDataBlock().getName()];
 }
 
@@ -84,7 +92,26 @@ function IDRPickups::scaleOf(%kind)
 		return $IDR::Health::Scale;
 	if (%kind $= "Repair")
 		return $IDR::Repair::Scale;
+	if (%kind $= "Gun")
+		return $IDR::Gun::Scale;
 	return 1;
+}
+
+// Returns the extra height above the road of a pickup of the kind %kind.
+function IDRPickups::heightOffset(%kind)
+{
+	if (%kind $= "Gun")
+		return $IDR::Gun::HeightOffset;  // the code fits the box on top of this
+	return $IDR::Pickup::Datablock[%kind].idrHeightOffset;
+}
+
+// Returns the datablock for a new pickup of the kind %kind. A kind with no
+// datablock of its own picks one (a random gun), or "" if it has none.
+function IDRPickups::datablockFor(%kind)
+{
+	if (%kind $= "Gun")
+		return IDRGunPickups::randomDatablock();
+	return $IDR::Pickup::Datablock[%kind];
 }
 
 // Call from the onAdd of the ItemData of a kind.
@@ -124,14 +151,23 @@ function IDRPickups::brickBelow(%pos)
 }
 
 // Makes a static pickup of the kind %kind at %pos for the gamemode minigame.
-// Returns the item, or 0.
-function IDRPickups::newItem(%kind, %pos)
+// %datablock is optional: a kind with no datablock of its own (a gun) uses it, and
+// picks a random one if it is empty. Returns the item, or 0.
+function IDRPickups::newItem(%kind, %pos, %datablock)
 {
+	if (%datablock $= "")
+		%datablock = IDRPickups::datablockFor(%kind);
+	if (%datablock $= "")
+	{
+		error("Infinite Death Race: IDRPickups::newItem() -- no datablock for a" SPC %kind SPC "pickup");
+		return 0;
+	}
 	// As in IDRVehicle::create: no current quota object.
 	%oldQuota = IDRQuota::suspend();
 	%item = new Item()
 	{
-		dataBlock = $IDR::Pickup::Datablock[%kind];
+		dataBlock = %datablock;
+		idrKind = %kind;
 		position = %pos;
 		static = true;
 		canPickup = true;
@@ -145,20 +181,39 @@ function IDRPickups::newItem(%kind, %pos)
 		return 0;
 	}
 	MissionCleanup.add(%item);
+	// A kind with no datablock of its own has no onAdd that does this.
+	if ($IDR::Pickup::Datablock[%kind] $= "")
+		IDRPickups::onAdd(%item);
 	return %item;
 }
 
-// Makes a static pickup on top of the brick under %pos. Returns the item, or 0
-// if no brick is there.
-function IDRPickups::createOnBrick(%kind, %pos)
+// Makes a static pickup on top of the brick under %pos (%datablock: see newItem).
+// Returns the item, or 0 if no brick is there.
+function IDRPickups::createOnBrick(%kind, %pos, %datablock)
 {
 	%below = IDRPickups::brickBelow(%pos);
 	if (%below $= "")
 		return 0;
-	%item = IDRPickups::newItem(%kind, getWords(%pos, 0, 1) SPC (getWord(%below, 1) + $IDR::Pickup::HeightAboveRoad + $IDR::Pickup::Datablock[%kind].idrHeightOffset));
-	if (%item)
-		%item.idrBrick = getWord(%below, 0);
+	%surface = getWord(%below, 1) + $IDR::Pickup::HeightAboveRoad;
+	%item = IDRPickups::newItem(%kind, getWords(%pos, 0, 1) SPC (%surface + IDRPickups::heightOffset(%kind)), %datablock);
+	if (!%item)
+		return 0;
+	%item.idrBrick = getWord(%below, 0);
+	// A kind with no datablock of its own (a gun) has models of many heights.
+	if ($IDR::Pickup::Datablock[%kind] $= "")
+		IDRPickups::restOnSurface(%item, %surface);
 	return %item;
+}
+
+// Moves the pickup %item up or down, so that the lowest point of its box (with
+// its scale) is at the height %surface.
+function IDRPickups::restOnSurface(%item, %surface)
+{
+	%lift = %surface - getWord(%item.getWorldBox(), 2);
+	if (mAbs(%lift) < 0.01)
+		return;
+	%pos = %item.getPosition();
+	%item.setTransform(getWords(%pos, 0, 1) SPC (getWord(%pos, 2) + %lift));
 }
 
 // Deletes every track pickup that has no brick under it any more.
@@ -483,6 +538,20 @@ function IDRPickups::randomKind()
 	return "";
 }
 
+// If DropLifetimeMS is more than 0, makes the pickup %item go away after that
+// time, with the fade of a dropped item of the base game.
+function IDRPickups::applyDropLifetime(%item)
+{
+	if ($IDR::Pickup::DropLifetimeMS <= 0)
+		return;
+	// Item::schedulePop of the base game fades the item and deletes it. It reads
+	// its time from a global.
+	%oldPopTime = $Game::Item::PopTime;
+	$Game::Item::PopTime = $IDR::Pickup::DropLifetimeMS;
+	%item.schedulePop();
+	$Game::Item::PopTime = %oldPopTime;
+}
+
 // Puts a static pickup of a random kind on the track under %pos, for the body or
 // vehicle %source, if the chance %chance (0 to 100) says so. A player can take it
 // at once. If no brick is under %pos (water or ground), nothing is made. If
@@ -501,15 +570,7 @@ function IDRPickups::drop(%pos, %source, %chance)
 		echo("Infinite Death Race:" SPC %source.getClassName() SPC %source SPC "dropped no" SPC %kind SPC "pickup -- no brick under" SPC %pos);
 		return 0;
 	}
-	if ($IDR::Pickup::DropLifetimeMS > 0)
-	{
-		// Item::schedulePop of the base game fades the item and deletes it. It
-		// reads its time from a global.
-		%oldPopTime = $Game::Item::PopTime;
-		$Game::Item::PopTime = $IDR::Pickup::DropLifetimeMS;
-		%item.schedulePop();
-		$Game::Item::PopTime = %oldPopTime;
-	}
+	IDRPickups::applyDropLifetime(%item);
 	echo("Infinite Death Race:" SPC %source.getClassName() SPC %source SPC "dropped" SPC %kind SPC "pickup" SPC %item SPC "at" SPC %item.getPosition());
 	return %item;
 }
@@ -533,6 +594,8 @@ function IDRPickups::onDeath(%player)
 		return;
 
 	IDRPickups::drop(%player.getHackPosition(), %player, $IDR::Pickup::DropChanceDeath);
+	// The gun in the hand.
+	IDRGunPickups::dropHeld(%player);
 }
 
 // %vehicle was destroyed. Drops one pickup, at most once for each vehicle.

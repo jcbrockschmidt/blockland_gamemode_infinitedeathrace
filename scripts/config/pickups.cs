@@ -1,6 +1,6 @@
 //-----------------------------------------------------------------------------
 // Infinite Death Race config: the pickups that all kinds share
-// (scripts/gameplay/pickups.cs). The kinds are "AmmoPile", "Health" and "Repair".
+// (scripts/gameplay/pickups.cs). The kinds are "AmmoPile", "Health", "Repair" and "Gun".
 // The amounts of each kind are in ammo.cs, health.cs and repair.cs.
 //
 // main.cs loads this file. All values apply when the code next reads them.
@@ -28,7 +28,12 @@ $IDR::Pickup::TrackEnabled["Repair"] = 1;
 $IDR::Pickup::SpacingMin["Repair"] = 450;
 $IDR::Pickup::SpacingMax["Repair"] = 900;
 
-$IDR::Pickup::EdgeMargin = 4;          // keep a pickup at least this far inside the road edge
+// A gun pickup is a random gun of the shop list.
+$IDR::Pickup::TrackEnabled["Gun"] = 1;
+$IDR::Pickup::SpacingMin["Gun"] = 450;
+$IDR::Pickup::SpacingMax["Gun"] = 900;
+
+$IDR::Pickup::EdgeMargin = 4;         // keep a pickup at least this far inside the road edge
 $IDR::Pickup::ObstacleClearance = 3;   // no pickup this near to a spike, obstacle ramp or hole
 $IDR::Pickup::HeightAboveRoad = 0.2;
 
@@ -52,6 +57,7 @@ $IDR::Pickup::DropChanceVehicle = 100;  // a destroyed vehicle of the minigame
 $IDR::Pickup::DropWeight["AmmoPile"] = 3;
 $IDR::Pickup::DropWeight["Health"] = 1;
 $IDR::Pickup::DropWeight["Repair"] = 1;
+$IDR::Pickup::DropWeight["Gun"] = 0;
 // A drop is a static pickup on the brick under the body or the vehicle. No brick
 // under it (water or ground) = no drop.
 // A drop stays until a player takes it, or until the road under it is removed (a
