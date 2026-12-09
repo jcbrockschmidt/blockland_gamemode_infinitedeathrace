@@ -108,3 +108,8 @@ player, but does not save their points.
 
 The model and the textures of the ammo pile (`shapes/ammo_pile/`) are from
 *Tier+Tactical - Tier 1* (`Weapon_Package_Tier1`), by Bushido and Space Guy.
+
+The model and the textures of the health pickup (`shapes/health_pickup/`) are the
+"Plus" model of *Health Pickups* (`Item_HealthPickups`), by Demian
+([link](https://blockland.online/rtb/addons/3395/health-pickups)). The add-on
+itself is not needed.

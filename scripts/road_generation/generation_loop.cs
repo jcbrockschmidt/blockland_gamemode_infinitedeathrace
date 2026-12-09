@@ -148,7 +148,7 @@ function IDRPipeline::onSegmentEnd(%chain, %p1, %p2)
 		%p2.checkpoint = %cp;
 		%work.checkpoint = %cp;
 		// Before seal(), which can arm the checkpoint.
-		IDRAmmoPiles::plan(%chain, %cp, %p2, $IDR::Pipeline::Sample[mFloor($IDR::Pipeline::SampleCount / 2)]);
+		IDRPickups::plan(%chain, %cp, %p2, $IDR::Pipeline::Sample[mFloor($IDR::Pipeline::SampleCount / 2)]);
 		IDRWalkers::plan(%chain, %cp, %p2, $IDR::Pipeline::Sample[mFloor($IDR::Pipeline::SampleCount / 2)]);
 	}
 	%work.seal();

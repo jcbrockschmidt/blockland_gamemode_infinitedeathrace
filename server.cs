@@ -54,8 +54,12 @@
 //   scripts/spawn_room/loadout.cs         the loadout: saved at Start Racing,
 //                                         given back at a spawn in the room
 //   scripts/gameplay/item_drops.cs        what a drop does
-//   scripts/gameplay/ammo_pile.cs         the ammo pile item: track piles,
-//                                         pickup, drop on death
+//   scripts/gameplay/pickups.cs           code that all pickup items share:
+//                                         track spawn, pickup by a player or
+//                                         a vehicle, random drop on death
+//   scripts/gameplay/ammo_pile.cs         the ammo pile item
+//   scripts/gameplay/health_pickup.cs     the health pickup item (player health)
+//   scripts/gameplay/repair_pickup.cs     the vehicle repair item (wrench)
 //   scripts/hud/*                         the HUD at the bottom of the screen:
 //                                         score, placement, ammo, player and
 //                                         vehicle health;
@@ -195,7 +199,10 @@ exec("./scripts/shop/pickup.cs");
 
 exec("./scripts/spawn_room/loadout.cs");
 exec("./scripts/gameplay/item_drops.cs");
+exec("./scripts/gameplay/pickups.cs");
 exec("./scripts/gameplay/ammo_pile.cs");
+exec("./scripts/gameplay/health_pickup.cs");
+exec("./scripts/gameplay/repair_pickup.cs");
 exec("./scripts/hud/format.cs");
 exec("./scripts/hud/hud.cs");
 exec("./scripts/hud/hitmarker.cs");
