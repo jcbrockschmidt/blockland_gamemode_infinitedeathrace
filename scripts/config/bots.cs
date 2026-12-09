@@ -24,7 +24,7 @@ $IDR::Bot::StuckMS = 30000;
 $IDR::Bot::StuckDistance = 4.0;
 // The health of a new bot jeep, as a fraction (0 to 1) of the full health of
 // the vehicle datablock.
-$IDR::Bot::VehicleHealthFraction = 0.2;
+$IDR::Bot::VehicleHealthFraction = 0.5;
 // How long an abandoned jeep (its bot died or left it) stays, in milliseconds,
 // if no player gets in it. It does not count as a bot.
 $IDR::Bot::VehicleLingerMS = 10000;
@@ -69,7 +69,7 @@ $IDR::Bot::PlayerDatablock = "PlayerNoJet";     // body of a bot ("No-Jet Player
 // driver of its own jeep (its team).
 //
 // The chance (0 to 1) that a new bot jeep has a gunner. 0 turns gunners off.
-$IDR::Gunner::Chance = 0.3;
+$IDR::Gunner::Chance = 0.6;
 // The item datablock of the gun of every gunner. "" selects a random gun (see
 // PriceOffset).
 $IDR::Gunner::Gun = "";
@@ -86,8 +86,10 @@ $IDR::Gunner::SightRange = 64;                  // world units
 // The aim is not exact. The largest error on each axis, in world units, is
 // AimError + AimErrorPerUnit * distance to the target. Larger values: more
 // misses.
-$IDR::Gunner::AimError = 0.3;
-$IDR::Gunner::AimErrorPerUnit = 0.3;
+// Example with the defaults: at 5 units the error is 1.1, at 20 units 3.8, at
+// 64 units 11.7.
+$IDR::Gunner::AimError = 0.2;
+$IDR::Gunner::AimErrorPerUnit = 0.18;
 // A new random error after this time.
 $IDR::Gunner::AimErrorMS = 700;
 // The time before the first shot at a new target.
