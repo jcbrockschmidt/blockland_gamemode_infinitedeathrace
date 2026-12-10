@@ -245,7 +245,6 @@ function serverCmdIDRShopConfirm(%client)
 
 	if (%reason !$= "")
 	{
-		echo("Infinite Death Race: shop refused" SPC %name SPC "for" SPC %client.getPlayerName() @ ":" SPC %reason);
 		IDRShop::refusalMessage(%client, %reason);
 		return;
 	}
@@ -267,7 +266,6 @@ function IDRShop::buy(%client, %name)
 	// points do not change, because the score goes down.
 	%client.setScore(%points);
 	IDRSave::write(%save, "purchase");
-	echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "bought" SPC %name SPC "for" SPC %price @ ", owns" SPC IDRShop::savedCount(%client, %name) @ ", points" SPC IDRSave::get(%save, "currentPoints"));
 	IDRShop::playSound(%client, $IDR::Shop::BuySound);
 
 	// The brick that offered the item can be gone. Any shop item with this

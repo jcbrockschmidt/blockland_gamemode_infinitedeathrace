@@ -38,9 +38,7 @@ function IDRScore::give(%client, %points, %reason)
 {
 	if (!isObject(%client) || %points == 0)
 		return;
-	%before = %client.score;
 	%client.incScore(%points);
-	echo("Infinite Death Race: score" SPC %client.getPlayerName() SPC "+" @ (%client.score - %before) SPC "(" @ %reason @ ") total=" @ %client.score);
 }
 
 // Gives %points to each player with credit for %target, but not to %killer or
@@ -200,7 +198,6 @@ package IDRScoring
 				%credit = IDRCredit::latest(%body, %client);
 				if (isObject(%credit))
 				{
-					echo("Infinite Death Race: kill credit for" SPC %client.getPlayerName() SPC "goes to" SPC %credit.getPlayerName());
 					%sourceClient = %credit;
 					// A suicide damage type has no message for a kill.
 					if (%body.idrHitByVehicle[%credit])

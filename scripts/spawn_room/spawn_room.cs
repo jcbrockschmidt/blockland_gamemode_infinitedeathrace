@@ -108,7 +108,6 @@ function IDRSpawnRoomFirstLoad()
 		error("Infinite Death Race:" SPC %reason);
 		return;
 	}
-	echo("Infinite Death Race: spawn room load waits:" SPC %reason);
 	$IDR::SpawnRoom::LoadSchedule = schedule(500, 0, "IDRSpawnRoomFirstLoad");
 }
 
@@ -211,7 +210,6 @@ function IDRSpawnRoom::killStrays()
 			continue;
 		if (getWord(%player.getPosition(), 2) >= %minZ)
 			continue;
-		echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "left the spawn room, at" SPC %player.getPosition() @ " -- killing the player.");
 		// The player type of the room is invincible. Change it first.
 		%player.changeDataBlock($IDR::Spawn::PlayerDatablock);
 		IDRHazards::killPlayer(%player);

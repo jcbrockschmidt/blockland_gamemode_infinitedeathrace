@@ -8,9 +8,7 @@
 // are not launches (see isLaunched and the measurements in config/spawn.cs).
 //
 // The guard watches only the vehicles that carry a player racer (the driver or
-// a passenger). Bot jeeps fly as the engine moves them. (The launch test of
-// scripts/debug/launch_test.cs sets $IDR::Launch::DebugBots to also watch bot
-// jeeps.)
+// a passenger). Bot jeeps fly as the engine moves them.
 //
 // Each $IDR::Launch::CheckMS, for each watched vehicle that still works:
 //   - If it is launched, the guard moves it to a spawn point near its last safe
@@ -38,7 +36,6 @@ cancel($IDR::Launch::Schedule);
 $IDR::Launch::Schedule = 0;
 $IDR::Launch::CheckId = 0;
 $IDR::Launch::Count = 0;
-$IDR::Launch::DebugBots = false;
 
 // Starts the check loop. It is safe to call again.
 function IDRLaunchGuard::init()
@@ -75,18 +72,6 @@ function IDRLaunchGuard::update()
 		%vehicle.idrLaunchCheck = %id;
 		IDRLaunchGuard::check(%vehicle);
 	}
-
-	if (!$IDR::Launch::DebugBots || !isObject($IDR::BotSet))
-		return;
-	for (%i = 0; %i < $IDR::BotSet.getCount(); %i++)
-	{
-		%vehicle = $IDR::BotSet.getObject(%i).idrVehicle;
-		if (isObject(%vehicle) && %vehicle.idrLaunchCheck != %id)
-		{
-			%vehicle.idrLaunchCheck = %id;
-			IDRLaunchGuard::check(%vehicle);
-		}
-	}
 }
 
 // Returns true if a vehicle at %height above the road, with the upward speed %up
@@ -111,14 +96,12 @@ function IDRLaunchGuard::check(%vehicle)
 	%speed = vectorLen(%velocity);
 	if (IDRLaunchGuard::isLaunched(%height, %up, %speed))
 	{
-		%why = "height=" @ mFloatLength(%height, 1) SPC "up=" @ mFloatLength(%up, 1) SPC "speed=" @ mFloatLength(%speed, 1);
-		IDRLaunchGuard::putBack(%vehicle, %why);
+		IDRLaunchGuard::putBack(%vehicle);
 		return;
 	}
 	if (%height < $IDR::Launch::SafeHeight && %speed < $IDR::Launch::Speed)
 	{
 		%vehicle.idrLaunchSafePos = %pos;
-		%vehicle.idrLaunchFailed = false;
 	}
 }
 
@@ -144,9 +127,9 @@ function IDRLaunchGuard::safeArclen(%vehicle)
 }
 
 // Moves the launched %vehicle, with its riders, to a free spawn point near its
-// last safe position. %why is for the log line. If no point is free, nothing
-// changes, and the next check tries again.
-function IDRLaunchGuard::putBack(%vehicle, %why)
+// last safe position. If no point is free, nothing changes, and the next check
+// tries again.
+function IDRLaunchGuard::putBack(%vehicle)
 {
 	%arclen = IDRLaunchGuard::safeArclen(%vehicle);
 	%point = "";
@@ -156,34 +139,25 @@ function IDRLaunchGuard::putBack(%vehicle, %why)
 		%near = $IDR::Launch::SearchRange;
 		%wide = $IDR::Launch::WideRange;
 		%point = IDRVehicleSpawn::findPointNear(%arclen, %near, %near, "spaced");
-		%rules = "spaced";
 		if (%point $= "")
 		{
 			%point = IDRVehicleSpawn::findPointNear(%arclen, %near, %near, "clear");
-			%rules = "clear";
 		}
 		// In a long obstacle zone, no road near the vehicle is free: the
 		// nearest free road behind it, else ahead of it.
 		if (%point $= "")
 		{
 			%point = IDRVehicleSpawn::findPointNear(%arclen, %wide, 0, "clear");
-			%rules = "clear behind";
 		}
 		if (%point $= "")
 		{
 			%point = IDRVehicleSpawn::findPointNear(%arclen, 0, %wide, "clear");
-			%rules = "clear ahead";
 		}
 	}
 	if (%point $= "")
 	{
-		// Write the line once for each launch, not at each check.
-		if (!%vehicle.idrLaunchFailed)
-			echo("Infinite Death Race: vehicle" SPC %vehicle SPC "launched (" @ %why @ ") -- no free point near arclen=" @ %arclen @ ", trying again");
-		%vehicle.idrLaunchFailed = true;
 		return;
 	}
-	%vehicle.idrLaunchFailed = false;
 
 	%pos = getWords(%point, 0, 2);
 	%newArclen = getWord(%point, 4);
@@ -195,7 +169,6 @@ function IDRLaunchGuard::putBack(%vehicle, %why)
 	IDRVehicle::spawnEffect(%vehicle);
 	$IDR::Launch::Count++;
 
-	%names = "";
 	for (%i = 0; %i < %vehicle.getMountedObjectCount(); %i++)
 	{
 		%rider = %vehicle.getMountedObject(%i);
@@ -207,14 +180,8 @@ function IDRLaunchGuard::putBack(%vehicle, %why)
 		{
 			IDRSegments::onTeleport(%client);
 			commandToClient(%client, 'centerPrint', $IDR::Launch::Message, $IDR::Launch::MessageSeconds);
-			%names = trim(%names SPC %client.getPlayerName());
 		}
 		else if (%rider.idrBotRacer && %rider.idrVehicle == %vehicle)
 			IDRBots::startDriving(%rider, %vehicle, IDRRoad::nodeAfter(%newArclen));
 	}
-
-	echo("Infinite Death Race: vehicle" SPC %vehicle SPC "launched (" @ %why @ ") -- put back at" SPC %pos SPC "arclen=" @ mFloatLength(%newArclen, 1) SPC "(safe arclen=" @ mFloatLength(%arclen, 1) @ ", rules=" @ %rules @ ") players=[" @ %names @ "] launches=" @ $IDR::Launch::Count);
-	// TEMPORARY: the measurements of the launch test (scripts/debug/launch_test.cs).
-	if (isFunction("IDRLaunchTest_onLaunch"))
-		call("IDRLaunchTest_onLaunch", %vehicle, %why);
 }

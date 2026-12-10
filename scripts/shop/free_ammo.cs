@@ -29,7 +29,6 @@ function IDRShop::setFreeAmmo()
 		%typeCount = getWordCount(%data.AEAmmoTypes);
 		for (%t = 0; %t < %typeCount; %t++)
 			%data.AENoReserve[getWord(%data.AEAmmoTypes, %t)] = true;
-		echo("Infinite Death Race: unlimited ammo for" SPC %name);
 	}
 }
 

@@ -62,7 +62,6 @@ function IDRObstacleModifyBricks_Holes(%obstacle, %cellSet)
 	%count = %cellSet.getCount();
 	if (%count == 0)
 		return;
-	%startMs = getRealTime();
 	%spacing = getMax(1, $IDR::Obstacle::Holes::Spacing);
 
 	// removeCell() takes cells out of %cellSet. Thus, copy the coordinates first.
@@ -151,9 +150,6 @@ function IDRObstacleModifyBricks_Holes(%obstacle, %cellSet)
 			%holeCount[%kind]++;
 		}
 	}
-	echo("Infinite Death Race: holes placed=" @ %obstacle.holeCount SPC "cells=" @ %count
-		SPC "1x1=" @ %holeCount["1x1"] SPC "1x2=" @ %holeCount["1x2"] SPC "2x2=" @ %holeCount["2x2"] SPC "wedges=" @ %wedgeCount SPC "removed=" @ %removedCount
-		SPC "tries=" @ %tries SPC "ms=" @ (getRealTime() - %startMs));
 }
 
 // True if each road cell within %spacing cells of a %w x %h hole at cell

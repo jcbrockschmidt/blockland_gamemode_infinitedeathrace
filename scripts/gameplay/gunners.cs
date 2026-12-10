@@ -169,7 +169,6 @@ function IDRGunners::add(%vehicle, %seg)
 	%bot.mountImage(%gun.image, 0);
 	fixArmReady(%bot);
 
-	echo("Infinite Death Race: gunner" SPC %bot SPC "with" SPC %gun.getName() SPC "in" SPC %vehicle);
 	return %bot;
 }
 
@@ -266,7 +265,6 @@ function IDRGunners::takeDriver(%bot)
 		%bot.mountImage(%gun.image, 0);
 		fixArmReady(%bot);
 	}
-	echo("Infinite Death Race: driver" SPC %bot SPC "is now a gunner on foot with" SPC (isObject(%gun) ? %gun.getName() : "no gun"));
 }
 
 // One update of %bot, a gunner on foot whose time ended (FootLifeMS): it stops
@@ -285,7 +283,6 @@ function IDRGunners::giveUp(%bot)
 		%bot.stop();
 		if (isObject(HateImage))
 			%bot.emote(HateImage);
-		echo("Infinite Death Race: gunner" SPC %bot SPC "gives up at" SPC %bot.getPosition());
 		return;
 	}
 	%age = %now - %bot.idrGiveUpTime;

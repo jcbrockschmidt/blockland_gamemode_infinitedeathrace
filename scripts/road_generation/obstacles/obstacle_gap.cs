@@ -36,7 +36,6 @@ function IDRObstacleModifyBricks_Gap(%obstacle, %cellSet)
 	%firstGy = IDRGapObstacle_findFirstGapRow(%cellSet, %length + 2);
 	if (%firstGy == $IDR::NoRow)
 	{
-		echo("Infinite Death Race: gap skipped, no straight run of" SPC (%length + 2) SPC "cells");
 		return;
 	}
 	%rampGy = %firstGy + %length;  // south neighbor of the deleted rows
@@ -92,7 +91,6 @@ function IDRObstacleModifyBricks_Gap(%obstacle, %cellSet)
 			%ramps++;
 		}
 	}
-	echo("Infinite Death Race: gap cut at rows" SPC %firstGy SPC "to" SPC (%rampGy - 1) SPC "removed=" @ %removed SPC "ramps=" @ %ramps);
 }
 
 // Finds the first run (lowest grid x, then lowest grid y) of %runLen

@@ -57,7 +57,6 @@ function IDRPipeline::init()
 
 	IDRCheckpoints::init();
 
-	echo("Infinite Death Race: IDRPipeline::init() complete. brickCount=" @ $IDR::Grid::BrickSet.getCount() SPC "spawnOK=" @ $IDR::Debug::SpawnSuccessCount SPC "spawnFail=" @ $IDR::Debug::SpawnFailureCount SPC "iteration=" @ IDRPathGenerator::iteration() SPC "checkpoints=" @ IDRCheckpoints::count());
 }
 
 // Deletes every checkpoint, every spawned brick, all data of pending cells,
@@ -178,7 +177,6 @@ function IDRPipelineArmCheckpoint(%token)
 	if (!isObject(%cp))
 		return;  // a prune or a reset removed it before its bricks were done
 	IDRCheckpoints::arm(%cp);
-	echo("Infinite Death Race: checkpoint armed section=" @ %cp.sectionId SPC "lag=" @ (IDRPathGenerator::iteration() - %cp.sectionId) SPC "W=" @ IDRCheckpoints::watermark());
 }
 
 function IDRPipeline_onReached(%sectionId, %advanceBy, %anchor)
@@ -221,8 +219,6 @@ function IDRPipeline::topUp()
 		IDRPipeline::runIteration();
 		%extra++;
 	}
-	if (%extra > 0)
-		echo("Infinite Death Race: topUp ran" SPC %extra SPC "extra iteration(s) -- live=" @ IDRCheckpoints::liveCount() SPC "W=" @ IDRCheckpoints::watermark() SPC "iteration=" @ IDRPathGenerator::iteration());
 	return %extra;
 }
 
@@ -304,22 +300,11 @@ function IDRPipeline::advance(%iterations, %leaderArclen)
 {
 	for (%i = 0; %i < %iterations; %i++)
 		IDRPipeline::runIteration();
-	%extra = IDRPipeline::topUp();
+	IDRPipeline::topUp();
 
 	%old = $IDR::Pipeline::LeaderArclen;
 	$IDR::Pipeline::LeaderArclen = getMax($IDR::Pipeline::LeaderArclen, %leaderArclen);
-	%leader = $IDR::Pipeline::LeaderArclen;
-	%trail = IDRRacers::trailBehind();
-	IDRPipeline::noteLeaderMove(%leader - %old);
+	IDRPipeline::noteLeaderMove($IDR::Pipeline::LeaderArclen - %old);
 	// The prune does not happen here. IDRPipelinePruneTick moves the prune
 	// cutoff toward (leader - trail) over time.
-
-	// Debug summary: one line for each advance, so that console.log shows the
-	// state of the whole pipeline.
-	echo("Infinite Death Race: advance n=" @ %iterations SPC "topUp=" @ %extra SPC "iteration=" @ IDRPathGenerator::iteration() SPC "W=" @ IDRCheckpoints::watermark()
-		SPC "leaderArclen=" @ %leader SPC "trail=" @ %trail SPC "frontArclen=" @ IDRPathGenerator::frontArclen()
-		SPC "checkpoints=" @ IDRCheckpoints::count() SPC "work=" @ $IDR::Pipeline::WorkGroup.getCount()
-		SPC "sampleQueue=" @ $IDR::Grid::SampleQueue.getCount() SPC "pending=" @ $IDR::Grid::Pending.getCount()
-		SPC "ready=" @ $IDR::Grid::Ready.getCount() SPC "bricks=" @ $IDR::Grid::BrickSet.getCount()
-		SPC "spawnOK=" @ $IDR::Debug::SpawnSuccessCount SPC "spawnFail=" @ $IDR::Debug::SpawnFailureCount);
 }

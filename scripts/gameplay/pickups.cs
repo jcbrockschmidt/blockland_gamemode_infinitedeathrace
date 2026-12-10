@@ -247,7 +247,6 @@ function IDRPickups::clearAll()
 		%item.delete();
 		%count++;
 	}
-	echo("Infinite Death Race: IDRPickups::clearAll() deleted" SPC %count SPC "pickup(s).");
 }
 
 //-----------------------------------------------------------------------------
@@ -302,7 +301,6 @@ function IDRPickups::onPickup(%item, %player)
 		return false;
 	if (!call("IDRPickup_" @ %kind @ "_takeOnFoot", %item, %player))
 		return false;
-	echo("Infinite Death Race:" SPC %player.client.getPlayerName() SPC "took" SPC %kind SPC "pickup" SPC %item SPC "on foot");
 	IDRPickups::consume(%item);
 	return true;
 }
@@ -382,7 +380,6 @@ function IDRPickups::takeByVehicle(%item, %vehicle)
 	%kind = IDRPickups::kindOf(%item);
 	if (!call("IDRPickup_" @ %kind @ "_takeByVehicle", %item, %vehicle))
 		return false;
-	echo("Infinite Death Race: vehicle" SPC %vehicle SPC "took" SPC %kind SPC "pickup" SPC %item);
 	IDRPickups::consume(%item);
 	return true;
 }
@@ -485,11 +482,9 @@ function IDRPickups_onArmed(%cp)
 	%z = IDRVehicleSpawn::roadSurfaceZ(%x, %y);
 	if (%z $= "" || IDRObstacle_isNear(%x, %y, $IDR::Pickup::ObstacleClearance))
 	{
-		echo("Infinite Death Race: no" SPC %kind SPC "pickup at" SPC %x SPC %y SPC "-- no free road there");
 		return;
 	}
 	%cp.idrPickup = IDRPickups::createOnBrick(%kind, %x SPC %y SPC %z);
-	echo("Infinite Death Race:" SPC %kind SPC "pickup" SPC %cp.idrPickup SPC "at" SPC %x SPC %y SPC %z SPC "section=" @ %cp.sectionId);
 }
 
 // Checkpoint listener: a prune removes the section.
@@ -567,11 +562,9 @@ function IDRPickups::drop(%pos, %source, %chance)
 	%item = IDRPickups::createOnBrick(%kind, %pos);
 	if (!%item)
 	{
-		echo("Infinite Death Race:" SPC %source.getClassName() SPC %source SPC "dropped no" SPC %kind SPC "pickup -- no brick under" SPC %pos);
 		return 0;
 	}
 	IDRPickups::applyDropLifetime(%item);
-	echo("Infinite Death Race:" SPC %source.getClassName() SPC %source SPC "dropped" SPC %kind SPC "pickup" SPC %item SPC "at" SPC %item.getPosition());
 	return %item;
 }
 

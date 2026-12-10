@@ -40,13 +40,11 @@ $IDR::ResetPending = false;
 // $IDR::ResetPending prevents Start Racing (no vehicles on the old road).
 function IDRScheduledReset()
 {
-	echo("Infinite Death Race: IDRScheduledReset firing, calling IDRPipeline::resetAndRegenerate()...");
 	IDRStartWait::cancelAll();
 	IDRVehicleSpawn::clearAll();
 	IDRBots::clearAll();
 	IDRWalkers::clearAll();
 	IDRPipeline::resetAndRegenerate();
-	echo("Infinite Death Race: IDRPipeline::resetAndRegenerate() returned. Main chain object:" SPC $IDR::Road::Main SPC "placedNodes:" SPC (isObject($IDR::Road::Main) ? $IDR::Road::Main.placedCount() : "N/A"));
 	$IDR::ResetPending = false;
 	// A minigame reset already spawned everyone again. /dreset did not.
 	IDRSpawnRoom::respawnMembers(false);
@@ -116,7 +114,6 @@ function Slayer_InfiniteDeathrace::onMiniGameReset(%this, %client)
 {
 	if (%this.miniGame != IDRMinigame() || !$IDR::Initialized)
 		return;
-	echo("Infinite Death Race: minigame reset, scheduling IDRScheduledReset...");
 	schedule(0, 0, "IDRScheduledReset");
 }
 
@@ -135,7 +132,6 @@ function Slayer_InfiniteDeathrace::onPlayerSpawn(%this, %client)
 	{
 		$IDR::Initialized = true;
 		$IDR::ResetPending = true;
-		echo("Infinite Death Race: first player spawned, building the track...");
 		schedule(0, 0, "IDRScheduledReset");
 	}
 }

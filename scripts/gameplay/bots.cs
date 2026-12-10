@@ -94,7 +94,6 @@ function IDRBots::init()
 	IDRSpawnQueue::delay($IDR::Spawn::IntervalMS);
 	cancel($IDR::Bot::TickSchedule);
 	$IDR::Bot::TickSchedule = schedule($IDR::Bot::ThinkMS, 0, "IDRBotTick");
-	echo("Infinite Death Race: IDRBots::init() -- minRacers=" @ $IDR::Bot::MinRacers SPC "moveSpeed=" @ $IDR::Bot::MoveSpeed);
 }
 
 // A plain name (no namespace), so that schedule() can call it.
@@ -124,7 +123,6 @@ function IDRBots::clearAll()
 	}
 	IDRGunners::clearAll();
 	IDRSpawnQueue::delay($IDR::Spawn::IntervalMS);
-	echo("Infinite Death Race: IDRBots::clearAll() deleted" SPC %count SPC "bot(s).");
 }
 
 // Returns the number of bots that the race needs: the racers that are missing
@@ -238,7 +236,6 @@ function IDRBots::excessBot()
 function IDRBots::remove(%bot, %reason)
 {
 	$IDR::Bot::RemoveCount++;
-	echo("Infinite Death Race: bot" SPC %bot SPC "removed (" @ %reason @ ") at" SPC %bot.getPosition() SPC "seg=" @ %bot.idrSeg SPC "leaderArclen=" @ IDRPipeline::leaderArclen() SPC "alive=" @ ($IDR::BotSet.getCount() - 1) SPC "spawned=" @ $IDR::Bot::SpawnCount SPC "removed=" @ $IDR::Bot::RemoveCount);
 	if (%reason $= "dead")
 	{
 		$IDR::BotSet.remove(%bot);
@@ -299,7 +296,6 @@ function IDRBots::blowUp(%vehicle)
 // Kills a stuck bot. If it is still the driver, its jeep also blows up.
 function IDRBots::suicide(%bot)
 {
-	echo("Infinite Death Race: bot" SPC %bot SPC "is stuck at" SPC %bot.getPosition() SPC "seg=" @ %bot.idrSeg SPC "onFoot=" @ (%bot.idrOnFoot + 0) SPC "waiting=" @ (%bot.idrWaiting + 0) SPC "jeepRot=" @ (isObject(%bot.idrVehicle) ? getWords(%bot.idrVehicle.getTransform(), 3, 6) : "none"));
 	if (!%bot.idrOnFoot && isObject(%bot.idrVehicle))
 		IDRBots::blowUp(%bot.idrVehicle);
 	IDRHazards::killPlayer(%bot);
@@ -333,7 +329,6 @@ function IDRBots::bail(%bot)
 		%vehicle.idrBot = 0;
 		IDRBots::leaveVehicle(%vehicle);
 	}
-	echo("Infinite Death Race: bot" SPC %bot SPC "left jeep" SPC %vehicle SPC "at" SPC %bot.getPosition() SPC "seg=" @ %bot.idrSeg SPC "alive=" @ $IDR::BotSet.getCount());
 	IDRGunners::takeDriver(%bot);
 }
 
@@ -385,7 +380,6 @@ function IDRBots::updateWrecks()
 		{
 			$IDR::BotWrecks.remove(%vehicle);
 			$IDR::Vehicles.add(%vehicle);
-			echo("Infinite Death Race: a player took the abandoned jeep" SPC %vehicle);
 		}
 		else if (%vehicle.getDamageState() !$= "Enabled")
 			continue;
@@ -393,13 +387,11 @@ function IDRBots::updateWrecks()
 		{
 			if (IDRBots::isStuck(%vehicle, false))
 			{
-				echo("Infinite Death Race: abandoned jeep" SPC %vehicle SPC "with a gunner is stuck -- blowing up");
 				IDRBots::blowUp(%vehicle);
 			}
 		}
 		else if (getSimTime() >= %vehicle.idrExpireTime)
 		{
-			echo("Infinite Death Race: abandoned jeep" SPC %vehicle SPC "expired");
 			%vehicle.delete();
 		}
 	}
@@ -477,7 +469,6 @@ function IDRBots::steer(%bot)
 	{
 		%bot.idrWaiting = true;
 		%bot.stop();
-		echo("Infinite Death Race: bot" SPC %bot SPC "waits at seg=" @ %bot.idrSeg SPC "-- the next segment is not ready");
 	}
 }
 
@@ -517,7 +508,6 @@ function IDRBots::spawn()
 	if (%point $= "")
 	{
 		$IDR::Bot::SpawnFailCount++;
-		echo("Infinite Death Race: IDRBots::spawn() found no clear spawn point -- range=" @ IDRVehicleSpawn::searchRange() SPC "leaderArclen=" @ IDRPipeline::leaderArclen());
 		return 0;
 	}
 	%pos = getWords(%point, 0, 2);
@@ -576,7 +566,6 @@ function IDRBots::spawn()
 	IDRVehicle::spawnEffect(%vehicle);
 
 	$IDR::Bot::SpawnCount++;
-	echo("Infinite Death Race: bot" SPC %bot SPC "spawned in" SPC %vehicle SPC "at" SPC %pos SPC "arclen=" @ %arclen SPC "leaderArclen=" @ IDRPipeline::leaderArclen() SPC "tail=" @ $IDR::Road::Main.placedAt(0).arclen SPC "alive=" @ $IDR::BotSet.getCount() SPC "target=" @ IDRBots::targetCount() SPC "spawned=" @ $IDR::Bot::SpawnCount);
 	return %bot;
 }
 

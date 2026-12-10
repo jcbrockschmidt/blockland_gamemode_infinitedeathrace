@@ -85,7 +85,6 @@ function IDRWalkers::clearAll()
 	%count = $IDR::WalkerSet.getCount();
 	for (%i = %count - 1; %i >= 0; %i--)
 		$IDR::WalkerSet.getObject(%i).delete();
-	echo("Infinite Death Race: IDRWalkers::clearAll() deleted" SPC %count SPC "walker(s).");
 }
 
 function IDRWalkers::update()
@@ -206,8 +205,6 @@ function IDRWalkers::spawnGroup(%sample)
 		if (isObject(IDRWalkers::spawn(%x SPC %y SPC %z, %color, %weapon)))
 			%made++;
 	}
-	if (%made > 0)
-		echo("Infinite Death Race: spawned" SPC %made SPC (isObject(%weapon) ? "hostile (" @ %weapon.getName() @ ")" : "passive") SPC "walker(s) at arclen=" @ getWord(%sample, 4) SPC "alive=" @ $IDR::WalkerSet.getCount());
 	return %made;
 }
 

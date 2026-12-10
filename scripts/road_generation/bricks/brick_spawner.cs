@@ -35,11 +35,6 @@
 function IDRBrickSpawner::init()
 {
 	$IDR::Grid::BrickSet = new SimSet();
-	// Debug counters. Every IDRPipeline::init(), also on a reset, sets them to
-	// 0. The summary lines of IDRPipeline::init() and
-	// advance() print them.
-	$IDR::Debug::SpawnSuccessCount = 0;
-	$IDR::Debug::SpawnFailureCount = 0;
 }
 
 // Returns the axis-angle rotation for a brick angleID (0-3). It builds the
@@ -138,13 +133,11 @@ function IDRBrickSpawner::plantBrick(%dataBlock, %position, %angleID, %colorId, 
 	{
 		// 1=overlap 2=float 3=stuck 4=unstable 5=buried 6=toofar 7=tooloud 8=limit
 		error("IDRBrickSpawner: plant() failed at" SPC %position SPC "datablock" SPC %dataBlock SPC "error code" SPC %error);
-		$IDR::Debug::SpawnFailureCount++;
 		%brick.delete();
 		return 0;
 	}
 	%brick.setTrusted(1);
 	%brick.setPrint($printNameTable[%printName]);
-	$IDR::Debug::SpawnSuccessCount++;
 	return %brick;
 }
 

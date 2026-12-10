@@ -40,8 +40,6 @@ function IDRSpawnQueue::enqueue(%client)
 	$IDR::SpawnQueue::Client[$IDR::SpawnQueue::Count + 0] = %client;
 	$IDR::SpawnQueue::Count++;
 	IDRSpawnQueue::serve();
-	if (%client.idrQueued)
-		echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "waits in the spawn queue. Players in the queue:" SPC $IDR::SpawnQueue::Count);
 }
 
 // Removes %client from the queue. It is safe if they are not in it.
@@ -96,7 +94,6 @@ function IDRSpawnQueue::serve()
 				IDRSpawnQueue::delay($IDR::Spawn::RetryMS);
 			else
 			{
-				echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "leaves the spawn queue after" SPC (getSimTime() - %client.idrQueueTime) SPC "ms");
 				IDRSpawnQueue::delay($IDR::Spawn::IntervalMS);
 				IDRStartWait::finish(%client, %point);
 			}

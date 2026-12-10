@@ -84,14 +84,6 @@ function IDRRacers::measure(%body)
 	return %body.idrArclen;
 }
 
-// Returns the name of the racer %body, for log lines.
-function IDRRacers::name(%body)
-{
-	if (isObject(%body.client))
-		return %body.client.getPlayerName();
-	return "bot" SPC %body;
-}
-
 // Returns the number of players in the gamemode minigame, also the players in the
 // spawn room.
 function IDRRacers::playerCount()

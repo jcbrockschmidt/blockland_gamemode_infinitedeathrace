@@ -155,7 +155,6 @@ function IDRStats::showOnline(%client, %target)
 		messageClient(%client, '', "\c3" @ %target.getPlayerName() SPC "\c0has no save data.");
 		return;
 	}
-	echo("Infinite Death Race: /stats by" SPC %client.getPlayerName() SPC "for" SPC %target.getPlayerName());
 	IDRStats::send(%client, %target.idrSave, %target.getPlayerName(), "now");
 }
 
@@ -164,7 +163,6 @@ function IDRStats::showOnline(%client, %target)
 function IDRStats::showSaved(%client, %data)
 {
 	%name = IDRSave::get(%data, "name");
-	echo("Infinite Death Race: /stats by" SPC %client.getPlayerName() SPC "for" SPC %name SPC "(not in the game)");
 	IDRStats::send(%client, %data, %name, getWord(IDRSave::get(%data, "lastSeen"), 0));
 }
 

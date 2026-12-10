@@ -92,7 +92,6 @@ function IDRStartWait::begin(%client)
 	// The bricks that the client does not have yet. It can be none: the camera
 	// still shows for MinMS.
 	%bricks = IDRStartWait::nearBricks(%point);
-	%total = %bricks.getCount();
 	IDRStartWait::countMissing(%client, %bricks);
 
 	%body = %client.player;
@@ -118,7 +117,6 @@ function IDRStartWait::begin(%client)
 	IDRStartWait::park(%body);
 	%client.setControlObject(%viewer);
 
-	echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "waits for ghosting:" SPC %bricks.getCount() SPC "of" SPC %total SPC "road brick(s) missing, camera" SPC %camera);
 	%client.idrWaitSchedule = %client.schedule($IDR::StartWait::PollMS, "idrStartWaitTick");
 }
 
@@ -428,7 +426,6 @@ function IDRStartWait::tick(%client)
 		return;
 	}
 
-	echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "wait ended after" SPC %time SPC "ms," SPC %missing SPC "road brick(s) missing.");
 	// Schedule the next step first: a spawn from the queue cancels it.
 	%client.idrWaitSchedule = %client.schedule($IDR::StartWait::PollMS, "idrStartWaitTick");
 	IDRSpawnQueue::enqueue(%client);
@@ -525,7 +522,6 @@ function IDRStartWait::cancel(%client)
 		%body.setTransform(%home);
 		%body.setVelocity("0 0 0");
 	}
-	echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "wait cancelled.");
 }
 
 // Before a track reset.

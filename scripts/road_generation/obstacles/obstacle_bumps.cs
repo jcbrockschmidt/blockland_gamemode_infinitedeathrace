@@ -65,7 +65,6 @@ function IDRObstacleModifyBricks_Bumps(%obstacle, %cellSet)
 	%maxY = (%maxGy + 1) * %size - %q;
 	if (%maxX < %minX || %maxY < %minY)
 	{
-		echo("Infinite Death Race: bumps skipped, obstacle is too small (" @ %count SPC "cells)");
 		return;
 	}
 
@@ -98,8 +97,6 @@ function IDRObstacleModifyBricks_Bumps(%obstacle, %cellSet)
 		else
 			%failed++;
 	}
-	echo("Infinite Death Race: bumps placed=" @ %placed SPC "target=" @ %target SPC "cells=" @ %count
-		SPC "tries=" @ %t SPC "rejectSupport=" @ %rejectSupport SPC "rejectClear=" @ %rejectClear SPC "plantFailed=" @ %failed);
 }
 
 // Returns the L1 (|dx| + |dy|) distance from the point (%px, %py) to grid cell

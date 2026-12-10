@@ -65,12 +65,6 @@
 //                                         score, placement, ammo, player and
 //                                         vehicle health;
 //                                         the hit marker (sound and nametag)
-//   scripts/debug/debug_harness.cs        TEMPORARY test commands
-//   scripts/debug/checkpoint_debug.cs     TEMPORARY checkpoint outlines/tools
-//   scripts/debug/spawn_test.cs           TEMPORARY spawn test with bots as
-//                                         simulated players
-//   scripts/debug/launch_test.cs          TEMPORARY launch test: a bot rams
-//                                         another jeep
 //   scripts/hooks.cs                      the Slayer game mode; starts the
 //                                         pipeline on the first player spawn
 //
@@ -82,8 +76,8 @@
 // file loads, and for packages:
 //   - config/main.cs is before all other files.
 //   - util/* is before all other script files.
-//   - progress/* is before generation_loop.cs and checkpoint_debug.cs, because
-//     both register checkpoint listeners when they load.
+//   - progress/* is before generation_loop.cs, because it registers
+//     checkpoint listeners when it loads.
 //   - path/* is before obstacles/*, because the obstacle files reference
 //     IDRControlNode.
 //   - brick_spawner.cs is before brick_grid.cs, because brick_grid.cs calls
@@ -210,9 +204,5 @@ exec("./scripts/hud/format.cs");
 exec("./scripts/hud/hud.cs");
 exec("./scripts/hud/hitmarker.cs");
 
-exec("./scripts/debug/debug_harness.cs");
-exec("./scripts/debug/checkpoint_debug.cs");
-exec("./scripts/debug/spawn_test.cs");
-exec("./scripts/debug/launch_test.cs");
 
 exec("./scripts/hooks.cs");

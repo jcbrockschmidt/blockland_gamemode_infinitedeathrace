@@ -74,7 +74,6 @@ function IDRHazards::explodeVehicle(%vehicle)
 	%riders = IDRVehicle::riders(%vehicle);
 	%count = getWordCount(%riders);
 
-	echo("Infinite Death Race: vehicle" SPC %vehicle SPC "touched liquid -- exploding, riders=" @ %count);
 	%vehicle.damage(%vehicle, %vehicle.getPosition(), 10000, $DamageType::Default);
 	%vehicle.finalExplosion();
 
@@ -129,7 +128,6 @@ package IDRHazards
 				// as lastDamageClient. The type is $DamageType::Default, as in
 				// SpeedKart: a $Damage::VehicleDamageScale for a specific type
 				// could decrease the damage of other types.
-				echo("Infinite Death Race: /suicide by" SPC %client.getPlayerName() SPC "in vehicle" SPC %vehicle SPC "-- destroying the vehicle instead");
 				%vehicle.damage(%player, %vehicle.getPosition(), 10000, $DamageType::Default);
 				return;
 			}

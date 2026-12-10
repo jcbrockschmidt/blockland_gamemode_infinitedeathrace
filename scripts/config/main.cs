@@ -42,7 +42,6 @@ exec("./points.cs");
 exec("./hud.cs");
 exec("./checkpoints.cs");
 exec("./persistence.cs");
-exec("./debug.cs");
 
 // bricks.cs set the values that depend on the brick size to 0. If the brick grid
 // already read that size, calculate them again. At the first load, brick_grid.cs
@@ -50,4 +49,3 @@ exec("./debug.cs");
 if (isFunction("IDRDeriveGridConfig") && $IDR::Grid::BrickSize !$= "")
 	IDRDeriveGridConfig();
 
-echo("Infinite Death Race: config loaded.");

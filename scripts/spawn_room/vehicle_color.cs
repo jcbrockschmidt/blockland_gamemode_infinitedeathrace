@@ -76,5 +76,4 @@ function fxDTSBrick::ChooseVehicleColor(%brick, %client)
 	IDRVehicleColor::set(%client, %colorID);
 	%hex = IDRVehicleColor::hex(getColorIDTable(%colorID));
 	commandToClient(%client, 'centerPrint', $IDR::VehicleColor::MessageFont @ "<color:" @ %hex @ ">" @ $IDR::VehicleColor::Message, $IDR::VehicleColor::MessageSeconds);
-	echo("Infinite Death Race:" SPC %client.getPlayerName() SPC "selected vehicle color" SPC %colorID);
 }

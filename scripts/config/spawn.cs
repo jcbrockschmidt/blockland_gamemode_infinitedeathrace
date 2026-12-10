@@ -100,8 +100,8 @@ $IDR::Spawn::PublicOwnerPosition = "0 0 -50";
 // launch, with all its riders. Bot jeeps are not moved.
 //
 // Heights are of the vehicle origin above the road surface ($IDR::Grid::RoadTopZ).
-// A jeep on the road is at about 0.6. Measured 2026-12-08 (scripts/debug/
-// launch_test.cs): normal driving, ramps, bumps and ram hits reached a height of
+// A jeep on the road is at about 0.6. Measured 2026-12-08 with a temporary
+// launch test: normal driving, ramps, bumps and ram hits reached a height of
 // 4.8, an upward speed of 9.3 and a speed of 40.6. A ramp jump at full throttle
 // can reach about 9. A glitch launch had an upward speed of 47.5 and a speed of
 // 99.6, and was 10.4 high 100 ms later. A speed of 100 for one tick also occurred

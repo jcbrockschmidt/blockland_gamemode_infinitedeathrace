@@ -50,7 +50,6 @@ function IDRLoadout::save(%client)
 	if (!isObject(%save) || !isObject(%client.player))
 		return;
 	IDRSave::set(%save, "loadout", IDRLoadout::text(%client.player));
-	echo("Infinite Death Race: loadout of" SPC %client.getPlayerName() SPC "=" SPC IDRSave::get(%save, "loadout"));
 }
 
 // Gives the saved loadout of %client to its player. Call at a normal spawn in the
@@ -80,11 +79,7 @@ function IDRLoadout::apply(%client)
 		%reason = IDRLoadout::giveEntry(%client, %name, %charges, %i);
 		if (%reason $= "")
 			%given++;
-		else
-			echo("Infinite Death Race: loadout of" SPC %client.getPlayerName() SPC "skipped" SPC %name @ ":" SPC %reason);
 	}
-	if (%given > 0)
-		echo("Infinite Death Race: gave" SPC %given SPC "loadout item(s) to" SPC %client.getPlayerName());
 	return %given;
 }
 

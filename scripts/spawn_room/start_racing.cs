@@ -32,7 +32,6 @@ function IDRStartRacing::refusal(%client)
 
 function IDRStartRacing::refuse(%client, %reason)
 {
-	echo("Infinite Death Race: Start Racing refused for" SPC %client.getPlayerName() @ ":" SPC %reason);
 	commandToClient(%client, 'centerPrint', "\c6" @ %reason, 3);
 }
 

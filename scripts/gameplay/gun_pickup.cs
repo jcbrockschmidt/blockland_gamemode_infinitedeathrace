@@ -124,7 +124,6 @@ function IDRGunPickups::dropOnTrack(%player, %slot)
 	if (!%item)
 		return false;
 	IDRInventory::removeTool(%player, %slot);
-	echo("Infinite Death Race:" SPC %player.client.getPlayerName() SPC "dropped" SPC %data.getName() SPC "as pickup" SPC %item);
 	return true;
 }
 
@@ -151,9 +150,7 @@ function IDRGunPickups::dropHeld(%player)
 	// A second pickup (the random drop) can be at the same place: use a random side.
 	%angle = getRandom() * 6.2832;
 	%offset = vectorScale(mCos(%angle) SPC mSin(%angle) SPC 0, $IDR::Gun::DropOffset);
-	%item = IDRGunPickups::place(%data, %player.getPosition(), %offset, %player, %slot);
-	if (%item)
-		echo("Infinite Death Race:" SPC %player.getClassName() SPC %player SPC "dropped its" SPC %data.getName() SPC "as pickup" SPC %item);
+	IDRGunPickups::place(%data, %player.getPosition(), %offset, %player, %slot);
 }
 
 // Kind functions of gameplay/pickups.cs.

@@ -179,6 +179,5 @@ function IDRVehicle::publicOwnerBrick()
 	%brick.setColliding(0);
 	%brick.setRaycasting(0);
 	$IDR::Spawn::PublicOwner = %brick;
-	echo("Infinite Death Race: made the public vehicle owner brick" SPC %brick SPC "in" SPC %brick.getGroup().getName());
 	return %brick;
 }

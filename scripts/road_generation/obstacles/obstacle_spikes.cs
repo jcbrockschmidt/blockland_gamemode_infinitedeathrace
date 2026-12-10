@@ -60,7 +60,6 @@ function IDRObstacleModifyBricks_Spikes(%obstacle, %cellSet)
 	%maxY = (%maxGy + 1) * %size - %half;
 	if (%maxX < %minX || %maxY < %minY)
 	{
-		echo("Infinite Death Race: spikes skipped, obstacle is too small (" @ %count SPC "cells)");
 		return;
 	}
 
@@ -93,8 +92,6 @@ function IDRObstacleModifyBricks_Spikes(%obstacle, %cellSet)
 		else
 			%failed++;
 	}
-	echo("Infinite Death Race: spikes placed=" @ %placed SPC "target=" @ %target SPC "cells=" @ %count
-		SPC "tries=" @ %t SPC "rejectSupport=" @ %rejectSupport SPC "rejectSpread=" @ %rejectSpread SPC "plantFailed=" @ %failed);
 }
 
 // True if every cell that the bounding box of a spike at (%px, %py) touches is a

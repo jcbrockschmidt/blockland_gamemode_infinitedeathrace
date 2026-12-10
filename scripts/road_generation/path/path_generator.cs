@@ -22,7 +22,6 @@ function IDRPathGenerator::allocControlId()
 
 function IDRPathGenerator::init()
 {
-	echo("Infinite Death Race: IDRPathGenerator::init() starting...");
 	$IDR::Road::NextControlId = 0;
 	$IDR::Road::NextBranchId = 1;
 	$IDR::Road::Iteration = 0;
@@ -49,7 +48,6 @@ function IDRPathGenerator::init()
 	$IDR::Road::ForkChunksElapsed = 0;
 
 	IDRPathGenerator::seedStart();
-	echo("Infinite Death Race: IDRPathGenerator::init() done. frontArclen=" @ IDRPathGenerator::frontArclen() SPC "placedNodes=" @ $IDR::Road::Main.placedCount());
 }
 
 // Makes an initial window of road immediately at startup, so that the very
@@ -113,12 +111,6 @@ function IDRPathGenerator::advance(%iterations)
 	}
 	for (%i = 0; %i < %iterations; %i++)
 		IDRPathGenerator::tick();
-}
-
-// Returns the number of the last generator iteration (= the newest section id).
-function IDRPathGenerator::iteration()
-{
-	return $IDR::Road::Iteration;
 }
 
 // Returns the chain object for a branch id (0 = main), or 0 if that branch no

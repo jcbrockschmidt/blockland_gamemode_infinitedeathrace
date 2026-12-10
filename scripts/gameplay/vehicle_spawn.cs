@@ -259,9 +259,6 @@ function IDRVehicleSpawn::recordSpawn(%point, %vehicle)
 	$IDR::Reserve::Point[%i] = getWords(%point, 0, 3);
 	$IDR::Reserve::Vehicle[%i] = %vehicle;
 	$IDR::Reserve::Count = %i + 1;
-	// TEMPORARY: the measurements of the spawn test (scripts/debug/spawn_test.cs).
-	if (isFunction("IDRSpawnTest_onSpawn"))
-		call("IDRSpawnTest_onSpawn", %point, %vehicle);
 }
 
 //-----------------------------------------------------------------------------
@@ -515,7 +512,6 @@ function IDRVehicleSpawn::spawnClient(%client)
 	%point = IDRVehicleSpawn::findSpawnPoint(%client, "full");
 	if (%point $= "")
 	{
-		echo("Infinite Death Race: IDRVehicleSpawn::spawnClient(" @ %client.getPlayerName() @ ") -- no free spawn point.");
 		return 0;
 	}
 	return IDRVehicleSpawn::spawnAt(%client, %point);
@@ -581,7 +577,6 @@ function IDRVehicleSpawn::spawnAt(%client, %point)
 	// The player is on the track: no ghosting icon until the next respawn.
 	IDRGhostIcon::setOnTrack(%client, true);
 
-	echo("Infinite Death Race: spawned" SPC %client.getPlayerName() SPC "in" SPC %vehicle SPC "at" SPC %pos SPC "-- arclen=" @ getWord(%point, 4) SPC "lane=" @ getWord(%point, 6) SPC "leader=" @ IDRPipeline::leaderArclen() SPC "tail=" @ $IDR::Road::Main.placedAt(0).arclen SPC "mounted=" @ (%player.getObjectMount() == %vehicle) SPC "vehicles=" @ $IDR::Vehicles.getCount());
 	return %vehicle;
 }
 
@@ -595,5 +590,4 @@ function IDRVehicleSpawn::clearAll()
 	for (%i = %count - 1; %i >= 0; %i--)
 		$IDR::Vehicles.getObject(%i).delete();
 	$IDR::Reserve::Count = 0;
-	echo("Infinite Death Race: IDRVehicleSpawn::clearAll() deleted" SPC %count SPC "vehicle(s).");
 }

@@ -118,7 +118,6 @@ function IDRCheckpoints::init()
 		$IDR::CP::Set = new SimSet();
 	cancel($IDR::CP::PollSchedule);
 	$IDR::CP::PollSchedule = schedule($IDR::Checkpoint::PollMS, 0, "IDRCheckpointPoll");
-	echo("Infinite Death Race: IDRCheckpoints::init() -- checkpoints=" @ $IDR::CP::Set.getCount() SPC "W=" @ $IDR::CP::Watermark SPC "listeners=" @ $IDR::CP::ListenerCount);
 }
 
 // Deletes every checkpoint and sets W to 0 again. The poll continues to run.
@@ -132,12 +131,6 @@ function IDRCheckpoints::clear()
 		$IDR::CP::Set.deleteAll();
 	}
 	$IDR::CP::Watermark = 0;
-	echo("Infinite Death Race: IDRCheckpoints::clear() deleted" SPC %count SPC "checkpoint(s), W=0.");
-}
-
-function IDRCheckpoints::watermark()
-{
-	return $IDR::CP::Watermark;
 }
 
 function IDRCheckpoints::count()
@@ -276,7 +269,6 @@ function IDRCheckpoints::reach(%cp, %body)
 	%sectionId = %cp.sectionId;
 	%advanceBy = %sectionId - %old;
 	$IDR::CP::Watermark = %sectionId;
-	echo("Infinite Death Race: checkpoint reached by" SPC IDRRacers::name(%body) SPC "section=" @ %sectionId SPC "W" SPC %old @ "->" @ %sectionId SPC "advance=" @ %advanceBy SPC "at" SPC %body.getPosition());
 	IDRCheckpoints::notify3("onReached", %sectionId, %advanceBy, %cp.anchor);
 }
 
